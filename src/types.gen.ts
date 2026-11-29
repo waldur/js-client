@@ -2865,7 +2865,6 @@ export type AuthMethodEnum = 'api_token' | 'personal_access_token' | 'basic' | '
 export type AuthResult = {
     readonly uuid: string;
     readonly token: string;
-    phone: string;
     /**
      * This message will be shown to user.
      */
@@ -3468,7 +3467,7 @@ export type BaseProviderPlan = {
     /**
      * Forbids creation of new resources.
      */
-    archived?: boolean;
+    readonly archived: boolean;
     /**
      * How the offering's builtin components are billed under this plan. Custom components keep their own accounting type.
      */
@@ -3504,10 +3503,6 @@ export type BaseProviderPlanRequest = {
      */
     max_amount?: number | null;
     /**
-     * Forbids creation of new resources.
-     */
-    archived?: boolean;
-    /**
      * How the offering's builtin components are billed under this plan. Custom components keep their own accounting type.
      */
     billing_mode?: PlanBillingMode;
@@ -3529,7 +3524,7 @@ export type BasePublicPlan = {
     /**
      * Forbids creation of new resources.
      */
-    archived?: boolean;
+    readonly archived: boolean;
     /**
      * How the offering's builtin components are billed under this plan. Custom components keep their own accounting type.
      */
@@ -3565,10 +3560,6 @@ export type BasePublicPlanRequest = {
      * Maximum number of plans that could be active. Plan is disabled when maximum amount is reached.
      */
     max_amount?: number | null;
-    /**
-     * Forbids creation of new resources.
-     */
-    archived?: boolean;
     /**
      * How the offering's builtin components are billed under this plan. Custom components keep their own accounting type.
      */
@@ -16515,12 +16506,12 @@ export type MarketplaceProviderCustomer = {
      * Email address
      */
     email?: string;
-    readonly payment_profiles: Array<PaymentProfile>;
     readonly projects_count: number;
     readonly users_count: number;
     readonly projects: Array<ProviderProject>;
     readonly users: Array<ProviderUser>;
     billing_price_estimate: NestedPriceEstimate;
+    readonly payment_profiles: Array<PaymentProfile>;
 };
 
 export type MarketplaceProviderCustomerProject = {
@@ -27292,7 +27283,6 @@ export type PatchedCommentRequest = {
 };
 
 export type PatchedComponentUserUsageLimitRequest = {
-    resource?: string;
     component?: string;
     user?: string;
     limit?: string;
@@ -27307,8 +27297,6 @@ export type PatchedConflictOfInterestRequest = {
 };
 
 export type PatchedCreateCustomerAffiliateRequest = {
-    customer?: string;
-    affiliate?: string;
     fee_percent?: string;
     is_active?: boolean;
     start_date?: string | null;
@@ -27317,7 +27305,6 @@ export type PatchedCreateCustomerAffiliateRequest = {
 
 export type PatchedCreateCustomerCreditRequest = {
     value?: string;
-    customer?: string;
     /**
      * Offerings the credit may be drawn against. Leave empty to allow all offerings: an empty list means unrestricted, not none. Cost on any other offering is invoiced normally and is never compensated from this credit.
      */
@@ -28842,10 +28829,6 @@ export type PatchedProviderPlanDetailsRequest = {
      */
     max_amount?: number | null;
     /**
-     * Forbids creation of new resources.
-     */
-    archived?: boolean;
-    /**
      * How the offering's builtin components are billed under this plan. Custom components keep their own accounting type.
      */
     billing_mode?: PlanBillingMode;
@@ -29255,7 +29238,6 @@ export type PatchedReviewerPublicationRequest = {
 export type PatchedRobotAccountRequest = {
     username?: string;
     description?: string;
-    resource?: string;
     /**
      * Type of the robot account.
      */
@@ -33492,7 +33474,7 @@ export type ProviderPlanDetails = {
     /**
      * Forbids creation of new resources.
      */
-    archived?: boolean;
+    readonly archived: boolean;
     /**
      * How the offering's builtin components are billed under this plan. Custom components keep their own accounting type.
      */
@@ -33528,10 +33510,6 @@ export type ProviderPlanDetailsRequest = {
      * Maximum number of plans that could be active. Plan is disabled when maximum amount is reached.
      */
     max_amount?: number | null;
-    /**
-     * Forbids creation of new resources.
-     */
-    archived?: boolean;
     /**
      * How the offering's builtin components are billed under this plan. Custom components keep their own accounting type.
      */
