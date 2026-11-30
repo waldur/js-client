@@ -10099,11 +10099,11 @@ export type DailyOrderStats = {
      */
     total: number;
     /**
-     * Total cost of orders
+     * Total cost of orders. A renewal counts its charge; a limit change of prepaid components quoted on the order counts its one-off prepaid charge (negative for a credit) plus the estimated change of the recurring cost of its other components.
      */
     total_cost: string | null;
     /**
-     * Revenue from create/update orders
+     * Revenue from create/update orders. A renewal counts its charge; a limit change of prepaid components quoted on the order counts its one-off prepaid charge (negative for a credit) plus the estimated change of the recurring cost of its other components.
      */
     revenue: string | null;
     /**
@@ -20225,6 +20225,10 @@ export type Offering = {
     readonly user_has_offering_user: boolean;
     readonly is_accessible: boolean;
     readonly open_for_proposals: boolean;
+    /**
+     * The provider organization's contact details (name, address, phone, email, VAT and registration numbers, contact details), with only the fields that are set. The service provider chooses to show them to every signed-in user who can see its offerings; null when it does not, and for anonymous visitors.
+     */
+    supplier_details: SupplierDetails | null;
 };
 
 export type OfferingAccessSubnet = {
@@ -26130,9 +26134,12 @@ export type OrderDetails = {
     readonly old_plan_billing_mode: string | null;
     readonly new_plan_billing_mode: string | null;
     /**
-     * Cost estimate for the old limits, snapshotted when the order was created.
+     * Cost estimate for the old limits, snapshotted when the order was created. 0 for a limit change of prepaid components quoted on the order, whose new_cost_estimate is what it charges.
      */
     readonly old_cost_estimate: number;
+    /**
+     * Cost estimate for the new limits. For a renewal it is what the order charges. For a limit change of prepaid components quoted on the order (attributes.cost_lines) it is the one-off prepaid charge plus the estimated change of the recurring cost of the other components; old_cost_estimate is then 0.
+     */
     readonly new_cost_estimate: string | null;
     readonly can_terminate: boolean;
     readonly fixed_price: number;
@@ -26369,11 +26376,11 @@ export type OrderStatsSummary = {
      */
     total: number;
     /**
-     * Total cost of orders
+     * Total cost of orders. A renewal counts its charge; a limit change of prepaid components quoted on the order counts its one-off prepaid charge (negative for a credit) plus the estimated change of the recurring cost of its other components.
      */
     total_cost: string | null;
     /**
-     * Total revenue from create/update orders
+     * Total revenue from create/update orders. A renewal counts its charge; a limit change of prepaid components quoted on the order counts its one-off prepaid charge (negative for a credit) plus the estimated change of the recurring cost of its other components.
      */
     total_revenue: string | null;
     /**
@@ -29546,6 +29553,10 @@ export type PatchedServiceProviderAccountRequest = {
 export type PatchedServiceProviderRequest = {
     description?: string;
     enable_notifications?: boolean;
+    /**
+     * Show the provider organization's contact details (name, address, phone, email, VAT and registration numbers, contact details) to every signed-in user who can see its offerings.
+     */
+    show_supplier_details?: boolean;
     image?: Blob | File | null;
     /**
      * List of allowed domains for offering endpoints. Only staff can modify this field.
@@ -34283,6 +34294,10 @@ export type PublicOfferingDetails = {
     readonly user_has_offering_user: boolean;
     readonly is_accessible: boolean;
     readonly open_for_proposals: boolean;
+    /**
+     * The provider organization's contact details (name, address, phone, email, VAT and registration numbers, contact details), with only the fields that are set. The service provider chooses to show them to every signed-in user who can see its offerings; null when it does not, and for anonymous visitors.
+     */
+    supplier_details: SupplierDetails | null;
     readonly config_drive_default: boolean;
     readonly promotion_campaigns: Array<NestedCampaign>;
 };
@@ -40740,6 +40755,10 @@ export type ServiceProvider = {
     readonly created: string;
     description?: string;
     enable_notifications?: boolean;
+    /**
+     * Show the provider organization's contact details (name, address, phone, email, VAT and registration numbers, contact details) to every signed-in user who can see its offerings.
+     */
+    show_supplier_details?: boolean;
     customer: string;
     readonly customer_name: string;
     readonly customer_uuid: string;
@@ -40927,6 +40946,10 @@ export type ServiceProviderProjectGroupOffering = {
 export type ServiceProviderRequest = {
     description?: string;
     enable_notifications?: boolean;
+    /**
+     * Show the provider organization's contact details (name, address, phone, email, VAT and registration numbers, contact details) to every signed-in user who can see its offerings.
+     */
+    show_supplier_details?: boolean;
     customer: string;
     image?: Blob | File | null;
     /**
@@ -42807,6 +42830,27 @@ export type SuggestionRejectRequest = {
      * Reason for rejecting the suggestion
      */
     reason?: string;
+};
+
+export type SupplierDetails = {
+    name?: string;
+    address?: string;
+    street?: string;
+    house_nr?: string;
+    city?: string;
+    postal?: string;
+    country?: string;
+    phone_number?: string;
+    email?: string;
+    /**
+     * VAT number
+     */
+    vat_code?: string;
+    /**
+     * Company registration number
+     */
+    registration_code?: string;
+    contact_details?: string;
 };
 
 export type SupportStats = {
@@ -47319,6 +47363,10 @@ export type ScreenshotRequestMultipart = {
 export type ServiceProviderRequestForm = {
     description?: string;
     enable_notifications?: boolean;
+    /**
+     * Show the provider organization's contact details (name, address, phone, email, VAT and registration numbers, contact details) to every signed-in user who can see its offerings.
+     */
+    show_supplier_details?: boolean;
     customer: string;
     image?: Blob | File | null;
     /**
@@ -47334,6 +47382,10 @@ export type ServiceProviderRequestForm = {
 export type ServiceProviderRequestMultipart = {
     description?: string;
     enable_notifications?: boolean;
+    /**
+     * Show the provider organization's contact details (name, address, phone, email, VAT and registration numbers, contact details) to every signed-in user who can see its offerings.
+     */
+    show_supplier_details?: boolean;
     customer: string;
     image?: Blob | File | null;
     /**
@@ -47349,6 +47401,10 @@ export type ServiceProviderRequestMultipart = {
 export type PatchedServiceProviderRequestForm = {
     description?: string;
     enable_notifications?: boolean;
+    /**
+     * Show the provider organization's contact details (name, address, phone, email, VAT and registration numbers, contact details) to every signed-in user who can see its offerings.
+     */
+    show_supplier_details?: boolean;
     image?: Blob | File | null;
     /**
      * List of allowed domains for offering endpoints. Only staff can modify this field.
@@ -47363,6 +47419,10 @@ export type PatchedServiceProviderRequestForm = {
 export type PatchedServiceProviderRequestMultipart = {
     description?: string;
     enable_notifications?: boolean;
+    /**
+     * Show the provider organization's contact details (name, address, phone, email, VAT and registration numbers, contact details) to every signed-in user who can see its offerings.
+     */
+    show_supplier_details?: boolean;
     image?: Blob | File | null;
     /**
      * List of allowed domains for offering endpoints. Only staff can modify this field.
@@ -49398,7 +49458,7 @@ export type AwsVolumeFieldEnum = 'access_url' | 'backend_id' | 'created' | 'cust
 
 export type BackendResourceReqOEnum = '-created' | 'created';
 
-export type OfferingFieldEnum = 'access_url' | 'account_settings' | 'agent_configuration' | 'attributes' | 'backend_id' | 'backend_metadata' | 'billable' | 'billing_mode_components' | 'billing_period_applies' | 'billing_type_classification' | 'can_update_integration' | 'can_update_options' | 'category' | 'category_title' | 'category_uuid' | 'citation_count' | 'compliance_checklist' | 'compliance_checklist_details' | 'components' | 'country' | 'created' | 'customer' | 'customer_name' | 'customer_uuid' | 'datacite_doi' | 'default_access_subnets' | 'description' | 'documentation_url' | 'effective_available_limits' | 'endpoints' | 'files' | 'full_description' | 'getting_started' | 'has_compliance_requirements' | 'helpdesk_url' | 'image' | 'integration_guide' | 'is_accessible' | 'latitude' | 'longitude' | 'name' | 'offering_group' | 'offering_group_title' | 'offering_group_uuid' | 'open_for_proposals' | 'options' | 'order_count' | 'organization_groups' | 'parent_description' | 'parent_name' | 'parent_uuid' | 'partitions' | 'paused_reason' | 'plans' | 'plugin_options' | 'privacy_policy_link' | 'profile_name' | 'profile_uuid' | 'project' | 'project_name' | 'project_uuid' | 'qos_profiles' | 'quotas' | 'resource_options' | 'scope' | 'scope_error_message' | 'scope_name' | 'scope_resource' | 'scope_resource_name' | 'scope_resource_uuid' | 'scope_state' | 'scope_uuid' | 'screenshots' | 'secret_options' | 'service_attributes' | 'shared' | 'slug' | 'software_catalogs' | 'state' | 'tags' | 'thumbnail' | 'total_cost' | 'total_cost_estimated' | 'total_customers' | 'type' | 'url' | 'user_has_consent' | 'user_has_offering_user' | 'uuid' | 'vendor_details';
+export type OfferingFieldEnum = 'access_url' | 'account_settings' | 'agent_configuration' | 'attributes' | 'backend_id' | 'backend_metadata' | 'billable' | 'billing_mode_components' | 'billing_period_applies' | 'billing_type_classification' | 'can_update_integration' | 'can_update_options' | 'category' | 'category_title' | 'category_uuid' | 'citation_count' | 'compliance_checklist' | 'compliance_checklist_details' | 'components' | 'country' | 'created' | 'customer' | 'customer_name' | 'customer_uuid' | 'datacite_doi' | 'default_access_subnets' | 'description' | 'documentation_url' | 'effective_available_limits' | 'endpoints' | 'files' | 'full_description' | 'getting_started' | 'has_compliance_requirements' | 'helpdesk_url' | 'image' | 'integration_guide' | 'is_accessible' | 'latitude' | 'longitude' | 'name' | 'offering_group' | 'offering_group_title' | 'offering_group_uuid' | 'open_for_proposals' | 'options' | 'order_count' | 'organization_groups' | 'parent_description' | 'parent_name' | 'parent_uuid' | 'partitions' | 'paused_reason' | 'plans' | 'plugin_options' | 'privacy_policy_link' | 'profile_name' | 'profile_uuid' | 'project' | 'project_name' | 'project_uuid' | 'qos_profiles' | 'quotas' | 'resource_options' | 'scope' | 'scope_error_message' | 'scope_name' | 'scope_resource' | 'scope_resource_name' | 'scope_resource_uuid' | 'scope_state' | 'scope_uuid' | 'screenshots' | 'secret_options' | 'service_attributes' | 'shared' | 'slug' | 'software_catalogs' | 'state' | 'supplier_details' | 'tags' | 'thumbnail' | 'total_cost' | 'total_cost_estimated' | 'total_customers' | 'type' | 'url' | 'user_has_consent' | 'user_has_offering_user' | 'uuid' | 'vendor_details';
 
 export type BookingResourceFieldEnum = 'api_key_counts' | 'attributes' | 'available_actions' | 'backend_id' | 'backend_metadata' | 'can_terminate' | 'category_icon' | 'category_title' | 'category_uuid' | 'consumer_reviewed_by' | 'consumer_reviewed_by_full_name' | 'consumer_reviewed_by_username' | 'created' | 'created_by' | 'created_by_full_name' | 'created_by_username' | 'creation_order' | 'current_usages' | 'customer_abbreviation' | 'customer_name' | 'customer_slug' | 'customer_uuid' | 'description' | 'display_limits' | 'downscaled' | 'effective_id' | 'end_date' | 'end_date_requested_by' | 'end_date_updated_at' | 'endpoints' | 'error_message' | 'error_traceback' | 'grace_period_end_date' | 'has_api_keys' | 'is_in_grace_period' | 'is_limit_based' | 'is_usage_based' | 'last_sync' | 'limit_usage' | 'limits' | 'modified' | 'name' | 'offering' | 'offering_account_settings' | 'offering_backend_id' | 'offering_billable' | 'offering_components' | 'offering_description' | 'offering_image' | 'offering_name' | 'offering_plugin_options' | 'offering_shared' | 'offering_slug' | 'offering_state' | 'offering_thumbnail' | 'offering_type' | 'offering_uuid' | 'option_secrets' | 'options' | 'order_in_progress' | 'parent_name' | 'parent_offering_name' | 'parent_offering_slug' | 'parent_offering_uuid' | 'parent_uuid' | 'paused' | 'plan' | 'plan_description' | 'plan_name' | 'plan_unit' | 'plan_uuid' | 'prepaid_total_component_types' | 'project' | 'project_description' | 'project_effective_end_date' | 'project_end_date' | 'project_end_date_requested_by' | 'project_is_in_grace_period' | 'project_name' | 'project_slug' | 'project_start_date' | 'project_uuid' | 'provider_description' | 'provider_name' | 'provider_slug' | 'provider_uuid' | 'renewal_date' | 'report' | 'resource_effective_end_date' | 'resource_type' | 'resource_uuid' | 'restrict_member_access' | 'scope' | 'service_settings_uuid' | 'slots' | 'slug' | 'spending_limit_status' | 'spending_limits' | 'state' | 'terminated_at' | 'url' | 'usage_limit_restriction' | 'usage_limit_resumes_at' | 'user_requires_reconsent' | 'username' | 'uuid';
 
@@ -49458,7 +49518,7 @@ export type CustomerUserFieldEnum = 'email' | 'expiration_time' | 'full_name' | 
 
 export type CustomerUserOEnum = 'concatenated_name' | '-concatenated_name';
 
-export type ServiceProviderFieldEnum = 'account_options' | 'allowed_domains' | 'created' | 'customer' | 'customer_abbreviation' | 'customer_country' | 'customer_image' | 'customer_name' | 'customer_native_name' | 'customer_slug' | 'customer_uuid' | 'description' | 'enable_notifications' | 'image' | 'offering_count' | 'organization_groups' | 'url' | 'uuid';
+export type ServiceProviderFieldEnum = 'account_options' | 'allowed_domains' | 'created' | 'customer' | 'customer_abbreviation' | 'customer_country' | 'customer_image' | 'customer_name' | 'customer_native_name' | 'customer_slug' | 'customer_uuid' | 'description' | 'enable_notifications' | 'image' | 'offering_count' | 'organization_groups' | 'show_supplier_details' | 'url' | 'uuid';
 
 export type GlobalUserDataAccessLogOEnum = '-accessor_type' | '-accessor_username' | '-timestamp' | '-user_username' | 'accessor_type' | 'accessor_username' | 'timestamp' | 'user_username';
 
@@ -49546,7 +49606,7 @@ export type OrderDetailsFieldEnum = 'accepting_terms_of_service' | 'activation_p
 
 export type OrderDetailsOEnum = '-consumer_reviewed_at' | '-cost' | '-created' | '-state' | 'consumer_reviewed_at' | 'cost' | 'created' | 'state';
 
-export type PublicOfferingDetailsFieldEnum = 'access_url' | 'account_settings' | 'agent_configuration' | 'attributes' | 'backend_id' | 'backend_metadata' | 'billable' | 'billing_mode_components' | 'billing_period_applies' | 'billing_type_classification' | 'can_update_integration' | 'can_update_options' | 'category' | 'category_title' | 'category_uuid' | 'citation_count' | 'compliance_checklist' | 'compliance_checklist_details' | 'components' | 'config_drive_default' | 'country' | 'created' | 'customer' | 'customer_name' | 'customer_uuid' | 'datacite_doi' | 'default_access_subnets' | 'description' | 'documentation_url' | 'effective_available_limits' | 'endpoints' | 'files' | 'full_description' | 'getting_started' | 'has_compliance_requirements' | 'helpdesk_url' | 'image' | 'integration_guide' | 'is_accessible' | 'latitude' | 'longitude' | 'name' | 'offering_group' | 'offering_group_title' | 'offering_group_uuid' | 'open_for_proposals' | 'options' | 'order_count' | 'organization_groups' | 'parent_description' | 'parent_name' | 'parent_uuid' | 'partitions' | 'paused_reason' | 'plans' | 'plugin_options' | 'privacy_policy_link' | 'profile_name' | 'profile_uuid' | 'project' | 'project_name' | 'project_uuid' | 'promotion_campaigns' | 'qos_profiles' | 'quotas' | 'resource_options' | 'scope' | 'scope_error_message' | 'scope_name' | 'scope_resource' | 'scope_resource_name' | 'scope_resource_uuid' | 'scope_state' | 'scope_uuid' | 'screenshots' | 'secret_options' | 'service_attributes' | 'shared' | 'slug' | 'software_catalogs' | 'state' | 'tags' | 'thumbnail' | 'total_cost' | 'total_cost_estimated' | 'total_customers' | 'type' | 'url' | 'user_has_consent' | 'user_has_offering_user' | 'uuid' | 'vendor_details';
+export type PublicOfferingDetailsFieldEnum = 'access_url' | 'account_settings' | 'agent_configuration' | 'attributes' | 'backend_id' | 'backend_metadata' | 'billable' | 'billing_mode_components' | 'billing_period_applies' | 'billing_type_classification' | 'can_update_integration' | 'can_update_options' | 'category' | 'category_title' | 'category_uuid' | 'citation_count' | 'compliance_checklist' | 'compliance_checklist_details' | 'components' | 'config_drive_default' | 'country' | 'created' | 'customer' | 'customer_name' | 'customer_uuid' | 'datacite_doi' | 'default_access_subnets' | 'description' | 'documentation_url' | 'effective_available_limits' | 'endpoints' | 'files' | 'full_description' | 'getting_started' | 'has_compliance_requirements' | 'helpdesk_url' | 'image' | 'integration_guide' | 'is_accessible' | 'latitude' | 'longitude' | 'name' | 'offering_group' | 'offering_group_title' | 'offering_group_uuid' | 'open_for_proposals' | 'options' | 'order_count' | 'organization_groups' | 'parent_description' | 'parent_name' | 'parent_uuid' | 'partitions' | 'paused_reason' | 'plans' | 'plugin_options' | 'privacy_policy_link' | 'profile_name' | 'profile_uuid' | 'project' | 'project_name' | 'project_uuid' | 'promotion_campaigns' | 'qos_profiles' | 'quotas' | 'resource_options' | 'scope' | 'scope_error_message' | 'scope_name' | 'scope_resource' | 'scope_resource_name' | 'scope_resource_uuid' | 'scope_state' | 'scope_uuid' | 'screenshots' | 'secret_options' | 'service_attributes' | 'shared' | 'slug' | 'software_catalogs' | 'state' | 'supplier_details' | 'tags' | 'thumbnail' | 'total_cost' | 'total_cost_estimated' | 'total_customers' | 'type' | 'url' | 'user_has_consent' | 'user_has_offering_user' | 'uuid' | 'vendor_details';
 
 export type PosixIdPoolFieldEnum = 'created' | 'customer_name' | 'customer_uuid' | 'description' | 'gid_used' | 'gid_utilization' | 'group_gid_used' | 'group_gid_utilization' | 'max_gid' | 'max_group_gid' | 'max_uid' | 'min_gid' | 'min_group_gid' | 'min_uid' | 'next_gid' | 'next_group_gid' | 'next_uid' | 'offering' | 'scope' | 'service_provider' | 'uid_used' | 'uid_utilization' | 'url' | 'uuid';
 
