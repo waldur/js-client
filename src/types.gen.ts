@@ -15812,6 +15812,64 @@ export type LifecycleStateEnum = 'evaluating' | 'deciding' | 'results_published'
 
 export type LikertScaleLengthEnum = 3 | 5 | 7;
 
+export type LimitChangeEstimateLine = {
+    component_type: string;
+    component_name: string;
+    current_limit: number;
+    new_limit: number;
+    /**
+     * The plan's price per unit per month.
+     */
+    unit_price: string;
+    measured_unit: string;
+    period_start: string;
+    period_end: string;
+    /**
+     * The months left of the term, a partial month counted as a whole one.
+     */
+    months: number;
+    /**
+     * The units charged: the limit difference x months.
+     */
+    quantity: string;
+    /**
+     * The line's price before any volume discount; negative for a credit.
+     */
+    total: string;
+    discount_percent: string;
+    /**
+     * The volume discount on this line, with the line's sign.
+     */
+    discount_total: string;
+    /**
+     * A volume discount may apply on the invoice that cannot be priced now, because it is aggregated over the organization's resources.
+     */
+    discount_deferred: boolean;
+};
+
+export type LimitChangeEstimateRequestRequest = {
+    limits: {
+        [key: string]: number;
+    };
+};
+
+export type LimitChangeEstimateResponse = {
+    lines: Array<LimitChangeEstimateLine>;
+    remaining_months: number;
+    end_date: string | null;
+    /**
+     * The end date after the change: later than end_date when the offering moves the end date out for a lowered limit instead of crediting it.
+     */
+    new_end_date: string | null;
+    discount_total: string;
+    /**
+     * What the limit change is charged now, less known discounts; negative for a credit.
+     */
+    total: string;
+};
+
+export type LimitDecreasePolicyEnum = 'credit' | 'stretch_paid_term';
+
 export type LimitPeriodEnum = 'month' | 'quarterly' | 'annual' | 'total';
 
 export type LimitTypeEnum = 'GrpTRESMins' | 'MaxTRESMins' | 'GrpTRES';
@@ -17151,6 +17209,10 @@ export type MergedPluginOptions = {
      */
     resource_projects_limit_policy?: ResourceProjectsLimitPolicyEnum | BlankEnum | NullEnum | null;
     /**
+     * What lowering a prepaid limit outside a renewal does with the value already paid for the rest of the term: 'credit' (the difference is credited for the months left, default) or 'stretch_paid_term' (nothing is credited and the end date moves out: the days left x the old limit / the new limit, from the day the new limits apply, at most by the components' maximum renewal duration). Staff only.
+     */
+    limit_decrease_policy?: LimitDecreasePolicyEnum | NullEnum | null;
+    /**
      * What a renewal that only lowers prepaid limits does with the value already paid for the rest of the current term: 'no_credit' (the lower limits apply at once and the extension starts at the current end date, default) or 'stretch_paid_term' (the value is spread over the lower limits, so the paid-up period lasts longer, and the extension starts when it runs out). Neither refunds or credits anything.
      */
     renewal_limit_decrease_policy?: RenewalLimitDecreasePolicyEnum | NullEnum | null;
@@ -17665,6 +17727,10 @@ export type MergedPluginOptionsRequest = {
      * How parent resource limits are enforced on child resource projects: 'none' (accepted as-is, default), 'per_project' (each resource project limit must be within the parent resource limit), or 'aggregate' (the sum of all resource project limits must be within the parent limit).
      */
     resource_projects_limit_policy?: ResourceProjectsLimitPolicyEnum | BlankEnum | NullEnum | null;
+    /**
+     * What lowering a prepaid limit outside a renewal does with the value already paid for the rest of the term: 'credit' (the difference is credited for the months left, default) or 'stretch_paid_term' (nothing is credited and the end date moves out: the days left x the old limit / the new limit, from the day the new limits apply, at most by the components' maximum renewal duration). Staff only.
+     */
+    limit_decrease_policy?: LimitDecreasePolicyEnum | NullEnum | null;
     /**
      * What a renewal that only lowers prepaid limits does with the value already paid for the rest of the current term: 'no_credit' (the lower limits apply at once and the extension starts at the current end date, default) or 'stretch_paid_term' (the value is spread over the lower limits, so the paid-up period lasts longer, and the extension starts when it runs out). Neither refunds or credits anything.
      */
@@ -86030,6 +86096,21 @@ export type MarketplaceResourcesDetailsRetrieveResponses = {
 };
 
 export type MarketplaceResourcesDetailsRetrieveResponse = MarketplaceResourcesDetailsRetrieveResponses[keyof MarketplaceResourcesDetailsRetrieveResponses];
+
+export type MarketplaceResourcesEstimateLimitChangeData = {
+    body: LimitChangeEstimateRequestRequest;
+    path: {
+        uuid: string;
+    };
+    query?: never;
+    url: '/api/marketplace-resources/{uuid}/estimate_limit_change/';
+};
+
+export type MarketplaceResourcesEstimateLimitChangeResponses = {
+    200: LimitChangeEstimateResponse;
+};
+
+export type MarketplaceResourcesEstimateLimitChangeResponse = MarketplaceResourcesEstimateLimitChangeResponses[keyof MarketplaceResourcesEstimateLimitChangeResponses];
 
 export type MarketplaceResourcesEstimateRenewalData = {
     body: RenewalEstimateRequestRequest;
