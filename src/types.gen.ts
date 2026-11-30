@@ -8255,6 +8255,9 @@ export type ConstanceSettings = {
     DISABLED_OFFERING_TYPES?: Array<OfferingTypeEnum | BlankEnum>;
     ONBOARDING_VALIDATION_METHODS?: Array<OnboardingValidationEnum | BlankEnum>;
     ONBOARDING_VERIFICATION_EXPIRY_HOURS?: number;
+    OPERATOR_REPORT_EMAILS?: string;
+    OPERATOR_REPORT_DAY_OF_WEEK?: OperatorreportdayofweekEnum;
+    OPERATOR_REPORT_MAX_EMAIL_SIZE_MB?: number;
     ONBOARDING_NOTIFICATION_EMAILS?: string;
     ONBOARDING_ARIREGISTER_BASE_URL?: string;
     ONBOARDING_ARIREGISTER_USERNAME?: string;
@@ -8632,6 +8635,9 @@ export type ConstanceSettingsRequest = {
     DISABLED_OFFERING_TYPES?: Array<OfferingTypeEnum | BlankEnum>;
     ONBOARDING_VALIDATION_METHODS?: Array<OnboardingValidationEnum | BlankEnum>;
     ONBOARDING_VERIFICATION_EXPIRY_HOURS?: number;
+    OPERATOR_REPORT_EMAILS?: string;
+    OPERATOR_REPORT_DAY_OF_WEEK?: OperatorreportdayofweekEnum;
+    OPERATOR_REPORT_MAX_EMAIL_SIZE_MB?: number;
     ONBOARDING_NOTIFICATION_EMAILS?: string;
     ONBOARDING_ARIREGISTER_BASE_URL?: string;
     ONBOARDING_ARIREGISTER_USERNAME?: string;
@@ -17093,6 +17099,10 @@ export type MergedPluginOptions = {
      */
     require_purchase_order_upload?: boolean;
     /**
+     * If set to True, the weekly operator report lists this offering's orders with a purchase order and attaches the documents. Only staff can change this option.
+     */
+    include_purchase_orders_in_operator_report?: boolean;
+    /**
      * If set to True, pricing and components tab would be concealed.
      */
     conceal_billing_data?: boolean;
@@ -17603,6 +17613,10 @@ export type MergedPluginOptionsRequest = {
      * If set to True, users will be required to upload purchase orders.
      */
     require_purchase_order_upload?: boolean;
+    /**
+     * If set to True, the weekly operator report lists this offering's orders with a purchase order and attaches the documents. Only staff can change this option.
+     */
+    include_purchase_orders_in_operator_report?: boolean;
     /**
      * If set to True, pricing and components tab would be concealed.
      */
@@ -20003,6 +20017,8 @@ export type NotifySystemEnum = 'AdminAnnouncement' | 'BroadcastMessage';
 export type NullEnum = never;
 
 export type OpenportalmembershipsyncmodeEnum = 'invitation' | 'direct';
+
+export type OperatorreportdayofweekEnum = 'monday' | 'tuesday' | 'wednesday' | 'thursday' | 'friday' | 'saturday' | 'sunday';
 
 export type ObservableObjectTypeEnum = 'order' | 'user_role' | 'resource' | 'offering_user' | 'importable_resources' | 'service_account' | 'course_account' | 'resource_periodic_limits' | 'offering_resources_sync' | 'resource_api_key_rotation' | 'resource_end_date_change_request' | 'user_profile' | 'user_ssh_key' | 'user_lifecycle' | 'service_provider_account' | 'service_provider_project_group' | 'call' | 'proposal';
 
@@ -47780,6 +47796,9 @@ export type ConstanceSettingsRequestForm = {
     DISABLED_OFFERING_TYPES?: Array<OfferingTypeEnum | BlankEnum>;
     ONBOARDING_VALIDATION_METHODS?: Array<OnboardingValidationEnum | BlankEnum>;
     ONBOARDING_VERIFICATION_EXPIRY_HOURS?: number;
+    OPERATOR_REPORT_EMAILS?: string;
+    OPERATOR_REPORT_DAY_OF_WEEK?: OperatorreportdayofweekEnum;
+    OPERATOR_REPORT_MAX_EMAIL_SIZE_MB?: number;
     ONBOARDING_NOTIFICATION_EMAILS?: string;
     ONBOARDING_ARIREGISTER_BASE_URL?: string;
     ONBOARDING_ARIREGISTER_USERNAME?: string;
@@ -48157,6 +48176,9 @@ export type ConstanceSettingsRequestMultipart = {
     DISABLED_OFFERING_TYPES?: Array<OfferingTypeEnum | BlankEnum>;
     ONBOARDING_VALIDATION_METHODS?: Array<OnboardingValidationEnum | BlankEnum>;
     ONBOARDING_VERIFICATION_EXPIRY_HOURS?: number;
+    OPERATOR_REPORT_EMAILS?: string;
+    OPERATOR_REPORT_DAY_OF_WEEK?: OperatorreportdayofweekEnum;
+    OPERATOR_REPORT_MAX_EMAIL_SIZE_MB?: number;
     ONBOARDING_NOTIFICATION_EMAILS?: string;
     ONBOARDING_ARIREGISTER_BASE_URL?: string;
     ONBOARDING_ARIREGISTER_USERNAME?: string;
