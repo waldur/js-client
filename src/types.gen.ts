@@ -25771,7 +25771,13 @@ export type OptionDefaultConfigs = {
      * Cluster topology: one site with three controllers (1-datacenter), three sites with one controller each (3-datacenter) or the customer's pick (customer_choice). Treated as customer_choice when omitted.
      */
     topology_mode?: TopologyModeEnum;
+    /**
+     * Smallest vCPU count of a flavor for worker and combined worker + storage node groups.
+     */
     minimal_worker_vcpus?: number;
+    /**
+     * Smallest RAM, in GB, of a flavor for worker and combined worker + storage node groups.
+     */
     minimal_worker_ram_gb?: number;
     default_worker_data_disk_gb?: number;
     default_storage_data_disk_gb?: number;
@@ -25901,7 +25907,13 @@ export type OptionDefaultConfigsRequest = {
      * Cluster topology: one site with three controllers (1-datacenter), three sites with one controller each (3-datacenter) or the customer's pick (customer_choice). Treated as customer_choice when omitted.
      */
     topology_mode?: TopologyModeEnum;
+    /**
+     * Smallest vCPU count of a flavor for worker and combined worker + storage node groups.
+     */
     minimal_worker_vcpus?: number;
+    /**
+     * Smallest RAM, in GB, of a flavor for worker and combined worker + storage node groups.
+     */
     minimal_worker_ram_gb?: number;
     default_worker_data_disk_gb?: number;
     default_storage_data_disk_gb?: number;
@@ -26152,7 +26164,7 @@ export type OptionValidatorTypeEnum = 'gt' | 'gte' | 'lt' | 'lte';
 
 export type OptionVisibleIf = {
     /**
-     * Key of an earlier option whose value controls visibility.
+     * Key of an earlier option whose value controls visibility, or a dotted path to a key inside an earlier Kubernetes cluster option, such as k8s_cluster.install_longhorn.
      */
     field: string;
     /**
@@ -26163,7 +26175,7 @@ export type OptionVisibleIf = {
 
 export type OptionVisibleIfRequest = {
     /**
-     * Key of an earlier option whose value controls visibility.
+     * Key of an earlier option whose value controls visibility, or a dotted path to a key inside an earlier Kubernetes cluster option, such as k8s_cluster.install_longhorn.
      */
     field: string;
     /**
