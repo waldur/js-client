@@ -8354,6 +8354,7 @@ export type ConstanceSettings = {
     VAT_TAXATION_ENABLED?: boolean;
     VAT_OSS_ENABLED?: boolean;
     MATRIX_ENABLED?: boolean;
+    MATRIX_CHAT_NOTIFICATIONS_ENABLED?: boolean;
     MATRIX_AUTO_CREATE_PROJECT_ROOMS?: boolean;
     MATRIX_HOMESERVER_URL?: string;
     MATRIX_HOMESERVER_PUBLIC_URL?: string;
@@ -8367,6 +8368,7 @@ export type ConstanceSettings = {
     MATRIX_TICKET_CONTEXT_MESSAGES?: number;
     MATRIX_TICKET_DRAFT_TTL_MINUTES?: number;
     MATRIX_HISTORY_EXPORT_RETENTION_DAYS?: number;
+    MATRIX_CHAT_MAIL_MORNING_HOUR?: number;
     MATRIX_USER_REGISTRATION_SECRET?: string;
     MATRIX_USER_ID_FORMAT?: string;
     MATRIX_EXTERNAL_LOGIN_METHOD?: MatrixExternalLoginMethodEnum;
@@ -8735,6 +8737,7 @@ export type ConstanceSettingsRequest = {
     VAT_TAXATION_ENABLED?: boolean;
     VAT_OSS_ENABLED?: boolean;
     MATRIX_ENABLED?: boolean;
+    MATRIX_CHAT_NOTIFICATIONS_ENABLED?: boolean;
     MATRIX_AUTO_CREATE_PROJECT_ROOMS?: boolean;
     MATRIX_HOMESERVER_URL?: string;
     MATRIX_HOMESERVER_PUBLIC_URL?: string;
@@ -8748,6 +8751,7 @@ export type ConstanceSettingsRequest = {
     MATRIX_TICKET_CONTEXT_MESSAGES?: number;
     MATRIX_TICKET_DRAFT_TTL_MINUTES?: number;
     MATRIX_HISTORY_EXPORT_RETENTION_DAYS?: number;
+    MATRIX_CHAT_MAIL_MORNING_HOUR?: number;
     MATRIX_USER_REGISTRATION_SECRET?: string;
     MATRIX_USER_ID_FORMAT?: string;
     MATRIX_EXTERNAL_LOGIN_METHOD?: MatrixExternalLoginMethodEnum;
@@ -11840,6 +11844,8 @@ export type EmailInvitationRequest = {
     invitation_message?: string;
     max_assignments?: number;
 };
+
+export type EmailLevelEnum = 'off' | 'mentions' | 'all';
 
 export type EmailLog = {
     readonly uuid: string;
@@ -17072,6 +17078,32 @@ export type MatrixDiagnosticCheck = {
 export type MatrixDiagnosticsResponse = {
     ok: boolean;
     checks: Array<MatrixDiagnosticCheck>;
+};
+
+export type MatrixEmailSettings = {
+    /**
+     * Which chat activity the user is emailed about.
+     */
+    email_level: EmailLevelEnum;
+    /**
+     * No chat mail is sent before this time; at most 7 days ahead. A past time ends the pause.
+     */
+    pause_until: string | null;
+    /**
+     * Whether the operator has switched chat mail on; if not, no level sends anything.
+     */
+    readonly mail_available: boolean;
+};
+
+export type MatrixEmailUnsubscribeRequest = {
+    /**
+     * The token of the unsubscribe link in a chat mail.
+     */
+    token?: string;
+};
+
+export type MatrixEmailUnsubscribeResult = {
+    email_level: EmailLevelEnum;
 };
 
 export type MatrixExternalLoginMethodEnum = 'none' | 'password' | 'oidc';
@@ -28198,6 +28230,17 @@ export type PatchedMatchingConfigurationRequest = {
     min_affinity_threshold?: number;
     use_reviewer_bids?: boolean;
     bid_weight?: number;
+};
+
+export type PatchedMatrixEmailSettingsRequest = {
+    /**
+     * Which chat activity the user is emailed about.
+     */
+    email_level?: EmailLevelEnum;
+    /**
+     * No chat mail is sent before this time; at most 7 days ahead. A past time ends the pause.
+     */
+    pause_until?: string | null;
 };
 
 export type PatchedMessageTemplateRequest = {
@@ -48387,6 +48430,7 @@ export type ConstanceSettingsRequestForm = {
     VAT_TAXATION_ENABLED?: boolean;
     VAT_OSS_ENABLED?: boolean;
     MATRIX_ENABLED?: boolean;
+    MATRIX_CHAT_NOTIFICATIONS_ENABLED?: boolean;
     MATRIX_AUTO_CREATE_PROJECT_ROOMS?: boolean;
     MATRIX_HOMESERVER_URL?: string;
     MATRIX_HOMESERVER_PUBLIC_URL?: string;
@@ -48400,6 +48444,7 @@ export type ConstanceSettingsRequestForm = {
     MATRIX_TICKET_CONTEXT_MESSAGES?: number;
     MATRIX_TICKET_DRAFT_TTL_MINUTES?: number;
     MATRIX_HISTORY_EXPORT_RETENTION_DAYS?: number;
+    MATRIX_CHAT_MAIL_MORNING_HOUR?: number;
     MATRIX_USER_REGISTRATION_SECRET?: string;
     MATRIX_USER_ID_FORMAT?: string;
     MATRIX_EXTERNAL_LOGIN_METHOD?: MatrixExternalLoginMethodEnum;
@@ -48768,6 +48813,7 @@ export type ConstanceSettingsRequestMultipart = {
     VAT_TAXATION_ENABLED?: boolean;
     VAT_OSS_ENABLED?: boolean;
     MATRIX_ENABLED?: boolean;
+    MATRIX_CHAT_NOTIFICATIONS_ENABLED?: boolean;
     MATRIX_AUTO_CREATE_PROJECT_ROOMS?: boolean;
     MATRIX_HOMESERVER_URL?: string;
     MATRIX_HOMESERVER_PUBLIC_URL?: string;
@@ -48781,6 +48827,7 @@ export type ConstanceSettingsRequestMultipart = {
     MATRIX_TICKET_CONTEXT_MESSAGES?: number;
     MATRIX_TICKET_DRAFT_TTL_MINUTES?: number;
     MATRIX_HISTORY_EXPORT_RETENTION_DAYS?: number;
+    MATRIX_CHAT_MAIL_MORNING_HOUR?: number;
     MATRIX_USER_REGISTRATION_SECRET?: string;
     MATRIX_USER_ID_FORMAT?: string;
     MATRIX_EXTERNAL_LOGIN_METHOD?: MatrixExternalLoginMethodEnum;
@@ -98003,6 +98050,75 @@ export type MatrixCryptoLeaseReleaseResponses = {
 };
 
 export type MatrixCryptoLeaseReleaseResponse = MatrixCryptoLeaseReleaseResponses[keyof MatrixCryptoLeaseReleaseResponses];
+
+export type MatrixEmailSettingsRetrieveData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/matrix/email-settings/';
+};
+
+export type MatrixEmailSettingsRetrieveErrors = {
+    /**
+     * The user has no chat account.
+     */
+    404: unknown;
+};
+
+export type MatrixEmailSettingsRetrieveResponses = {
+    200: MatrixEmailSettings;
+};
+
+export type MatrixEmailSettingsRetrieveResponse = MatrixEmailSettingsRetrieveResponses[keyof MatrixEmailSettingsRetrieveResponses];
+
+export type MatrixEmailSettingsPartialUpdateData = {
+    body?: PatchedMatrixEmailSettingsRequest;
+    path?: never;
+    query?: never;
+    url: '/api/matrix/email-settings/';
+};
+
+export type MatrixEmailSettingsPartialUpdateErrors = {
+    /**
+     * The user has no chat account, or Matrix is off.
+     */
+    404: unknown;
+    /**
+     * Chat notifications are off.
+     */
+    409: unknown;
+};
+
+export type MatrixEmailSettingsPartialUpdateResponses = {
+    200: MatrixEmailSettings;
+};
+
+export type MatrixEmailSettingsPartialUpdateResponse = MatrixEmailSettingsPartialUpdateResponses[keyof MatrixEmailSettingsPartialUpdateResponses];
+
+export type MatrixEmailUnsubscribeData = {
+    body?: MatrixEmailUnsubscribeRequest;
+    path?: never;
+    query?: {
+        /**
+         * The token, for the one-click POST of mail providers (RFC 8058); one in the body is used first.
+         */
+        token?: string;
+    };
+    url: '/api/matrix/email-unsubscribe/';
+};
+
+export type MatrixEmailUnsubscribeErrors = {
+    /**
+     * The token is missing, invalid or expired, or the user has changed their chat email level since the mail.
+     */
+    400: unknown;
+};
+
+export type MatrixEmailUnsubscribeResponses = {
+    200: MatrixEmailUnsubscribeResult;
+};
+
+export type MatrixEmailUnsubscribeResponse = MatrixEmailUnsubscribeResponses[keyof MatrixEmailUnsubscribeResponses];
 
 export type MatrixExportsListData = {
     body?: never;
