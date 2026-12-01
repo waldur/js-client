@@ -15825,11 +15825,19 @@ export type LimitChangeEstimateLine = {
     period_start: string;
     period_end: string;
     /**
-     * The months left of the term, a partial month counted as a whole one.
+     * The months left of the term, a partial month counted as a whole one. Kept for older clients: the line is priced on months_exact.
      */
     months: number;
     /**
-     * The units charged: the limit difference x months.
+     * The calendar months left of the term, which the line is priced for: whole months counted back from the end date, and the days left over as the fraction of the month they fall in.
+     */
+    months_exact: string;
+    /**
+     * The days left of the term.
+     */
+    days: number;
+    /**
+     * The units charged: the limit difference x months_exact; negative for a credit.
      */
     quantity: string;
     /**
@@ -15855,7 +15863,18 @@ export type LimitChangeEstimateRequestRequest = {
 
 export type LimitChangeEstimateResponse = {
     lines: Array<LimitChangeEstimateLine>;
+    /**
+     * The months left of the term, a partial month counted as a whole one. Kept for older clients: the change is priced on remaining_months_exact.
+     */
     remaining_months: number;
+    /**
+     * The calendar months left of the term, a partial month as the fraction of its own days, which the change is priced for.
+     */
+    remaining_months_exact: string;
+    /**
+     * The days left of the term.
+     */
+    remaining_days: number;
     end_date: string | null;
     /**
      * The end date after the change: later than end_date when the offering moves the end date out for a lowered limit instead of crediting it.
@@ -17209,7 +17228,7 @@ export type MergedPluginOptions = {
      */
     resource_projects_limit_policy?: ResourceProjectsLimitPolicyEnum | BlankEnum | NullEnum | null;
     /**
-     * What lowering a prepaid limit outside a renewal does with the value already paid for the rest of the term: 'credit' (the difference is credited for the months left, default) or 'stretch_paid_term' (nothing is credited and the end date moves out: the days left x the old limit / the new limit, from the day the new limits apply, at most by the components' maximum renewal duration). Staff only.
+     * What lowering a prepaid limit outside a renewal does with the value already paid for the rest of the term: 'credit' (the difference is credited for the calendar months left, a partial month as the fraction of its own days, default) or 'stretch_paid_term' (nothing is credited and the end date moves out: the days left x the old limit / the new limit, from the day the new limits apply, at most by the components' maximum renewal duration). Staff only.
      */
     limit_decrease_policy?: LimitDecreasePolicyEnum | NullEnum | null;
     /**
@@ -17728,7 +17747,7 @@ export type MergedPluginOptionsRequest = {
      */
     resource_projects_limit_policy?: ResourceProjectsLimitPolicyEnum | BlankEnum | NullEnum | null;
     /**
-     * What lowering a prepaid limit outside a renewal does with the value already paid for the rest of the term: 'credit' (the difference is credited for the months left, default) or 'stretch_paid_term' (nothing is credited and the end date moves out: the days left x the old limit / the new limit, from the day the new limits apply, at most by the components' maximum renewal duration). Staff only.
+     * What lowering a prepaid limit outside a renewal does with the value already paid for the rest of the term: 'credit' (the difference is credited for the calendar months left, a partial month as the fraction of its own days, default) or 'stretch_paid_term' (nothing is credited and the end date moves out: the days left x the old limit / the new limit, from the day the new limits apply, at most by the components' maximum renewal duration). Staff only.
      */
     limit_decrease_policy?: LimitDecreasePolicyEnum | NullEnum | null;
     /**
@@ -36493,7 +36512,15 @@ export type RenewalEstimateComponent = {
     period_start: string | null;
     period_end: string | null;
     /**
-     * For a prepaid line, the units charged: limit x months.
+     * For the rest of the current term, the days left to period_end. Null for the extension and for limit-based components.
+     */
+    days: number | null;
+    /**
+     * For a prepaid line, the calendar months it is priced for, a partial month as the fraction of its own days: whole months for the extension. Null for limit-based components.
+     */
+    months_exact: string | null;
+    /**
+     * For a prepaid line, the units charged: limit x months_exact.
      */
     quantity: string | null;
     /**
@@ -44791,6 +44818,15 @@ export type UserResidenceCountryStats = {
      * Number of users
      */
     count: number;
+};
+
+export type UserResourceRole = {
+    scope_type: MemberSyncStatusEntryScopeTypeEnum;
+    role_name: string;
+    resource_uuid: string;
+    resource_backend_id: string;
+    resource_project_uuid: string | null;
+    resource_project_backend_id: string | null;
 };
 
 export type UserRoleCreateRequest = {
@@ -80342,6 +80378,34 @@ export type MarketplaceProviderOfferingsUserHasResourceAccessRetrieveResponses =
 };
 
 export type MarketplaceProviderOfferingsUserHasResourceAccessRetrieveResponse = MarketplaceProviderOfferingsUserHasResourceAccessRetrieveResponses[keyof MarketplaceProviderOfferingsUserHasResourceAccessRetrieveResponses];
+
+export type MarketplaceProviderOfferingsUserResourceRolesListData = {
+    body?: never;
+    path: {
+        uuid: string;
+    };
+    query: {
+        /**
+         * Civil number of the user.
+         */
+        civil_number: string;
+        /**
+         * A page number within the paginated result set.
+         */
+        page?: number;
+        /**
+         * Number of results to return per page.
+         */
+        page_size?: number;
+    };
+    url: '/api/marketplace-provider-offerings/{uuid}/user_resource_roles/';
+};
+
+export type MarketplaceProviderOfferingsUserResourceRolesListResponses = {
+    200: Array<UserResourceRole>;
+};
+
+export type MarketplaceProviderOfferingsUserResourceRolesListResponse = MarketplaceProviderOfferingsUserResourceRolesListResponses[keyof MarketplaceProviderOfferingsUserResourceRolesListResponses];
 
 export type MarketplaceProviderOfferingsAggregatedAccessSubnetsRetrieveData = {
     body?: never;
