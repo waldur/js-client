@@ -20277,6 +20277,8 @@ export type NetworkRbacPolicyRequest = {
     policy_type?: PolicyTypeEnum;
 };
 
+export type NodeConfigurationModeEnum = 'node_groups' | 'workers_per_site';
+
 export type NodeDiskDriverEnum = 'sd' | 'vd';
 
 export type Note = {
@@ -25874,6 +25876,18 @@ export type OptionDefaultConfigs = {
      */
     minimal_worker_ram_gb?: number;
     /**
+     * How customers order the cluster's nodes: node groups per site (node_groups) or a number of workers used on every site with one flavor (workers_per_site). Treated as node_groups when omitted.
+     */
+    node_configuration_mode?: NodeConfigurationModeEnum;
+    /**
+     * Fewest workers per site with workers_per_site. 1 when omitted.
+     */
+    min_workers_per_site?: number;
+    /**
+     * Most workers per site with workers_per_site. No limit when omitted.
+     */
+    max_workers_per_site?: number;
+    /**
      * Largest vCPU count of a flavor for worker and combined worker + storage node groups. No limit when omitted.
      */
     maximal_worker_vcpus?: number;
@@ -26033,6 +26047,18 @@ export type OptionDefaultConfigsRequest = {
      * Smallest RAM, in GB, of a flavor for worker and combined worker + storage node groups.
      */
     minimal_worker_ram_gb?: number;
+    /**
+     * How customers order the cluster's nodes: node groups per site (node_groups) or a number of workers used on every site with one flavor (workers_per_site). Treated as node_groups when omitted.
+     */
+    node_configuration_mode?: NodeConfigurationModeEnum;
+    /**
+     * Fewest workers per site with workers_per_site. 1 when omitted.
+     */
+    min_workers_per_site?: number;
+    /**
+     * Most workers per site with workers_per_site. No limit when omitted.
+     */
+    max_workers_per_site?: number;
     /**
      * Largest vCPU count of a flavor for worker and combined worker + storage node groups. No limit when omitted.
      */
