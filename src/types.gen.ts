@@ -2931,6 +2931,8 @@ export type AuthTypeEnum = 'password' | 'v3applicationcredential';
 
 export type AuthorizedViaEnum = 'staff' | 'support' | 'customer_owner' | 'offering_manager' | 'identity_manager' | 'scope_role' | 'self';
 
+export type AutoApprovedByRuleScopeEnum = 'project' | 'customer';
+
 export type AutomaticDecisionGuardEnum = 'earlier_step' | 'provider_fulfilment';
 
 export type AvailabilityZoneResponse = {
@@ -8040,6 +8042,7 @@ export type ConstanceSettings = {
     MARKETPLACE_LAYOUT_MODE?: MarketplacelayoutmodeEnum;
     MARKETPLACE_CARD_STYLE?: MarketplacecardstyleEnum;
     ENABLE_STALE_RESOURCE_NOTIFICATIONS?: boolean;
+    SEND_INVOICES_ON_FINALIZATION?: boolean;
     ENABLE_ISSUES_FOR_USER_SSH_KEY_CHANGES?: boolean;
     TELEMETRY_URL?: string;
     TELEMETRY_VERSION?: number;
@@ -8423,6 +8426,7 @@ export type ConstanceSettingsRequest = {
     MARKETPLACE_LAYOUT_MODE?: MarketplacelayoutmodeEnum;
     MARKETPLACE_CARD_STYLE?: MarketplacecardstyleEnum;
     ENABLE_STALE_RESOURCE_NOTIFICATIONS?: boolean;
+    SEND_INVOICES_ON_FINALIZATION?: boolean;
     ENABLE_ISSUES_FOR_USER_SSH_KEY_CHANGES?: boolean;
     TELEMETRY_URL?: string;
     TELEMETRY_VERSION?: number;
@@ -9864,6 +9868,42 @@ export type CustomerOecdCodeStats = {
      */
     readonly abbreviation: string;
     oecd: string;
+};
+
+export type CustomerOrderAutoApproval = {
+    readonly uuid: string;
+    readonly url: string;
+    customer: string;
+    readonly customer_name: string;
+    readonly customer_uuid: string;
+    /**
+     * Orders whose estimated monthly cost is at most this are approved on the consumer side. Termination orders count as costing nothing, so every termination is approved while the rule is enabled.
+     */
+    monthly_cost_limit: string;
+    enabled?: boolean;
+    readonly created: string;
+    readonly modified: string;
+    readonly created_by_uuid: string;
+    /**
+     * Required. 128 characters or fewer. Lowercase letters, numbers and @/./+/-/_ characters
+     */
+    readonly created_by_username: string;
+    readonly created_by_full_name: string;
+    readonly modified_by_uuid: string;
+    /**
+     * Required. 128 characters or fewer. Lowercase letters, numbers and @/./+/-/_ characters
+     */
+    readonly modified_by_username: string;
+    readonly modified_by_full_name: string;
+};
+
+export type CustomerOrderAutoApprovalRequest = {
+    customer: string;
+    /**
+     * Orders whose estimated monthly cost is at most this are approved on the consumer side. Termination orders count as costing nothing, so every termination is approved while the rule is enabled.
+     */
+    monthly_cost_limit: string;
+    enabled?: boolean;
 };
 
 export type CustomerPermissionReview = {
@@ -13489,8 +13529,6 @@ export type GlobalUserRoleCreateRequest = {
 
 export type GoodDirectionEnum = 'up' | 'down' | 'neutral';
 
-export type GroupEnum = 'all_users' | 'authenticated_users';
-
 export type GroupInvitation = {
     /**
      * UUID of the invitation scope (Customer or Project)
@@ -14769,7 +14807,7 @@ export type ImportedPolicy = {
     reason: string | null;
 };
 
-export type InfrastructureModeEnum = 'customer_choice' | 'provider_fixed';
+export type InfrastructureModeEnum = 'customer_choice' | 'provider_fixed' | 'customer_vpc';
 
 export type InheritedAccountSetting = {
     /**
@@ -15179,6 +15217,10 @@ export type Invoice = {
      * Reference number associated with the invoice.
      */
     reference_number?: string;
+    /**
+     * When the invoice was last emailed to its recipients.
+     */
+    readonly notification_sent_at: string | null;
     readonly compensations: number;
     readonly incurred_costs: number;
     /**
@@ -17674,6 +17716,10 @@ export type MergedPluginOptions = {
      */
     enable_issues_for_membership_changes?: boolean;
     /**
+     * How a create-order ticket describes the request. 'text' (default) writes a line per option; 'yaml' writes the order, organization, project, resource and every option as one YAML document, with a Kubernetes cluster's sites named and the project's tenants there listed.
+     */
+    ticket_description_format?: TicketDescriptionFormatEnum;
+    /**
      * Rancher deployment mode
      */
     deployment_mode?: DeploymentModeEnum;
@@ -18196,6 +18242,10 @@ export type MergedPluginOptionsRequest = {
      * Enable issues for membership changes
      */
     enable_issues_for_membership_changes?: boolean;
+    /**
+     * How a create-order ticket describes the request. 'text' (default) writes a line per option; 'yaml' writes the order, organization, project, resource and every option as one YAML document, with a Kubernetes cluster's sites named and the project's tenants there listed.
+     */
+    ticket_description_format?: TicketDescriptionFormatEnum;
     /**
      * Rancher deployment mode
      */
@@ -23643,6 +23693,10 @@ export type OpenStackCreateFloatingIpRequest = {
      */
     ip_address?: string | string;
     subnet: string;
+    /**
+     * Backend ID of the external network a new floating IP is allocated from. It must be the uplink of a router connected to the subnet. When omitted, the uplink of the router on the subnet's gateway IP is used, falling back to the tenant's external network.
+     */
+    external_network?: string;
 };
 
 export type OpenStackCreatePortRequest = {
@@ -25799,6 +25853,14 @@ export type OptionDefaultConfigs = {
      * Whether clusters get a load balancer: always (required), at the customer's choice (optional) or never (disabled). Treated as required when omitted.
      */
     load_balancer_mode?: LoadBalancerModeEnum;
+    default_firewall_vcpus?: number;
+    default_firewall_ram_gb?: number;
+    default_firewall_system_disk_gb?: number;
+    default_firewall_logs_disk_gb?: number;
+    /**
+     * Whether clusters get firewall nodes: always (required), at the customer's choice (optional) or never (disabled). Treated as disabled when omitted.
+     */
+    firewall_mode?: LoadBalancerModeEnum;
     /**
      * Cluster topology: one site with three controllers (1-datacenter), three sites with one controller each (3-datacenter) or the customer's pick (customer_choice). Treated as customer_choice when omitted.
      */
@@ -25811,6 +25873,14 @@ export type OptionDefaultConfigs = {
      * Smallest RAM, in GB, of a flavor for worker and combined worker + storage node groups.
      */
     minimal_worker_ram_gb?: number;
+    /**
+     * Largest vCPU count of a flavor for worker and combined worker + storage node groups. No limit when omitted.
+     */
+    maximal_worker_vcpus?: number;
+    /**
+     * Largest RAM, in GB, of a flavor for worker and combined worker + storage node groups. No limit when omitted.
+     */
+    maximal_worker_ram_gb?: number;
     default_worker_data_disk_gb?: number;
     default_storage_data_disk_gb?: number;
     default_storage_san_disk_gb?: number;
@@ -25818,6 +25888,14 @@ export type OptionDefaultConfigs = {
      * Comma-separated list of Kubernetes versions (e.g., 1.32.0,1.33.0,1.34.0)
      */
     available_kubernetes_versions?: string;
+    /**
+     * Whether customers may give public access rules (inbound traffic to the cluster's services). On when omitted.
+     */
+    public_access_rules_enabled?: boolean;
+    /**
+     * Whether customers may give administrative access rules (inbound SSH and Kubernetes API access). On when omitted.
+     */
+    administrative_access_rules_enabled?: boolean;
     /**
      * Whether customers may restrict the cluster's outbound traffic to a list of destinations (egress_rules). Off when omitted.
      */
@@ -25831,7 +25909,7 @@ export type OptionDefaultConfigs = {
      */
     egress_baseline_rules?: Array<K8sEgressRule>;
     /**
-     * Who picks the OpenStack infrastructure of each site: the customer, from the tenant offerings they can order (customer_choice), or the provider, in fixed_openstack_offerings (provider_fixed). Treated as customer_choice when omitted.
+     * Who picks the OpenStack infrastructure of each site: the customer, from the tenant offerings they can order, the VPC being created with the order (customer_choice); the provider, in fixed_openstack_offerings (provider_fixed); or the customer, from the project's existing VPCs, with a network and subnet of each (customer_vpc). Treated as customer_choice when omitted.
      */
     infrastructure_mode?: InfrastructureModeEnum;
     /**
@@ -25935,6 +26013,14 @@ export type OptionDefaultConfigsRequest = {
      * Whether clusters get a load balancer: always (required), at the customer's choice (optional) or never (disabled). Treated as required when omitted.
      */
     load_balancer_mode?: LoadBalancerModeEnum;
+    default_firewall_vcpus?: number;
+    default_firewall_ram_gb?: number;
+    default_firewall_system_disk_gb?: number;
+    default_firewall_logs_disk_gb?: number;
+    /**
+     * Whether clusters get firewall nodes: always (required), at the customer's choice (optional) or never (disabled). Treated as disabled when omitted.
+     */
+    firewall_mode?: LoadBalancerModeEnum;
     /**
      * Cluster topology: one site with three controllers (1-datacenter), three sites with one controller each (3-datacenter) or the customer's pick (customer_choice). Treated as customer_choice when omitted.
      */
@@ -25947,6 +26033,14 @@ export type OptionDefaultConfigsRequest = {
      * Smallest RAM, in GB, of a flavor for worker and combined worker + storage node groups.
      */
     minimal_worker_ram_gb?: number;
+    /**
+     * Largest vCPU count of a flavor for worker and combined worker + storage node groups. No limit when omitted.
+     */
+    maximal_worker_vcpus?: number;
+    /**
+     * Largest RAM, in GB, of a flavor for worker and combined worker + storage node groups. No limit when omitted.
+     */
+    maximal_worker_ram_gb?: number;
     default_worker_data_disk_gb?: number;
     default_storage_data_disk_gb?: number;
     default_storage_san_disk_gb?: number;
@@ -25954,6 +26048,14 @@ export type OptionDefaultConfigsRequest = {
      * Comma-separated list of Kubernetes versions (e.g., 1.32.0,1.33.0,1.34.0)
      */
     available_kubernetes_versions?: string;
+    /**
+     * Whether customers may give public access rules (inbound traffic to the cluster's services). On when omitted.
+     */
+    public_access_rules_enabled?: boolean;
+    /**
+     * Whether customers may give administrative access rules (inbound SSH and Kubernetes API access). On when omitted.
+     */
+    administrative_access_rules_enabled?: boolean;
     /**
      * Whether customers may restrict the cluster's outbound traffic to a list of destinations (egress_rules). Off when omitted.
      */
@@ -25967,7 +26069,7 @@ export type OptionDefaultConfigsRequest = {
      */
     egress_baseline_rules?: Array<K8sEgressRuleRequest>;
     /**
-     * Who picks the OpenStack infrastructure of each site: the customer, from the tenant offerings they can order (customer_choice), or the provider, in fixed_openstack_offerings (provider_fixed). Treated as customer_choice when omitted.
+     * Who picks the OpenStack infrastructure of each site: the customer, from the tenant offerings they can order, the VPC being created with the order (customer_choice); the provider, in fixed_openstack_offerings (provider_fixed); or the customer, from the project's existing VPCs, with a network and subnet of each (customer_vpc). Treated as customer_choice when omitted.
      */
     infrastructure_mode?: InfrastructureModeEnum;
     /**
@@ -26061,6 +26163,10 @@ export type OptionDefaultConfigsRequest = {
 export type OptionField = {
     type: OptionFieldTypeEnum;
     label: string;
+    /**
+     * The group the input is shown in; each group is a step of the order form. Inputs without a group are in the main group.
+     */
+    group?: OptionGroupEnum | BlankEnum | NullEnum | null;
     help_text?: string;
     required?: boolean;
     choices?: Array<string>;
@@ -26107,6 +26213,10 @@ export type OptionField = {
 export type OptionFieldRequest = {
     type: OptionFieldTypeEnum;
     label: string;
+    /**
+     * The group the input is shown in; each group is a step of the order form. Inputs without a group are in the main group.
+     */
+    group?: OptionGroupEnum | BlankEnum | NullEnum | null;
     help_text?: string;
     required?: boolean;
     choices?: Array<string>;
@@ -26147,6 +26257,8 @@ export type OptionFieldRequest = {
 };
 
 export type OptionFieldTypeEnum = 'boolean' | 'integer' | 'money' | 'string' | 'text' | 'html_text' | 'select_string' | 'select_string_multi' | 'select_openstack_tenant' | 'select_multiple_openstack_tenants' | 'select_openstack_instance' | 'select_multiple_openstack_instances' | 'date' | 'time' | 'conditional_cascade' | 'component_multiplier' | 'component_formula' | 'component_sum' | 'k8s_cluster_config' | 'k8s_egress_rules' | 'storage_folder_manager' | 'cidr' | 'ipsec_vpn_config' | 'secret';
+
+export type OptionGroupEnum = 'main' | 'compute' | 'networking' | 'access' | 'storage' | 'addons' | 'credentials' | 'security' | 'support' | 'billing' | 'advanced';
 
 export type OptionSecretSourceEnum = 'customer' | 'provider';
 
@@ -26471,7 +26583,14 @@ export type OrderDetails = {
     readonly consumer_rejection_comment: string;
     readonly provider_rejection_comment: string;
     readonly auto_approved: boolean;
+    /**
+     * The auto-approval rule that approved the order: the project's or the organization's, as auto_approved_by_rule_scope says.
+     */
     readonly auto_approved_by_rule_uuid: string | null;
+    /**
+     * Whose auto-approval rule approved the order: 'project' or 'customer'; null when no rule did.
+     */
+    auto_approved_by_rule_scope: AutoApprovedByRuleScopeEnum | NullEnum | null;
     readonly auto_approved_cost_limit_snapshot: string | null;
     /**
      * Of the order's resource: whether each secret option of the offering is set, by option name. Never the value.
@@ -26582,7 +26701,7 @@ export type OrderFlowSource = {
     } | null;
 };
 
-export type OrderFlowSourceKindEnum = 'plugin_option' | 'offering' | 'constance' | 'project' | 'orderer' | 'order' | 'role' | 'engine';
+export type OrderFlowSourceKindEnum = 'plugin_option' | 'offering' | 'constance' | 'project' | 'customer' | 'orderer' | 'order' | 'role' | 'engine';
 
 export type OrderFlowStateCount = {
     state: string;
@@ -27742,6 +27861,15 @@ export type PatchedCustomerEstimatedCostPolicyRequest = {
     };
     limit_cost?: number;
     period?: PolicyPeriodEnum;
+};
+
+export type PatchedCustomerOrderAutoApprovalRequest = {
+    customer?: string;
+    /**
+     * Orders whose estimated monthly cost is at most this are approved on the consumer side. Termination orders count as costing nothing, so every termination is approved while the rule is enabled.
+     */
+    monthly_cost_limit?: string;
+    enabled?: boolean;
 };
 
 export type PatchedCustomerRequest = {
@@ -28921,6 +29049,9 @@ export type PatchedProjectInfoRequest = {
 
 export type PatchedProjectOrderAutoApprovalRequest = {
     project?: string;
+    /**
+     * Orders whose estimated monthly cost is at most this are approved on the consumer side. Termination orders count as costing nothing, so every termination is approved while the rule is enabled.
+     */
     monthly_cost_limit?: string;
     enabled?: boolean;
 };
@@ -31705,6 +31836,9 @@ export type ProjectOrderAutoApproval = {
     readonly project_uuid: string;
     readonly customer_name: string;
     readonly customer_uuid: string;
+    /**
+     * Orders whose estimated monthly cost is at most this are approved on the consumer side. Termination orders count as costing nothing, so every termination is approved while the rule is enabled.
+     */
     monthly_cost_limit: string;
     enabled?: boolean;
     readonly created: string;
@@ -31725,6 +31859,9 @@ export type ProjectOrderAutoApproval = {
 
 export type ProjectOrderAutoApprovalRequest = {
     project: string;
+    /**
+     * Orders whose estimated monthly cost is at most this are approved on the consumer side. Termination orders count as costing nothing, so every termination is approved while the rule is enabled.
+     */
     monthly_cost_limit: string;
     enabled?: boolean;
 };
@@ -40590,9 +40727,11 @@ export type S3Grant = {
     /**
      * Set when the grant is to a public group.
      */
-    group: GroupEnum | NullEnum | null;
+    group: S3GrantGroupEnum | NullEnum | null;
     permission: string;
 };
+
+export type S3GrantGroupEnum = 'all_users' | 'authenticated_users';
 
 export type S3LifecycleRule = {
     id: string;
@@ -43821,6 +43960,8 @@ export type Throttled = {
      */
     retry_after: number;
 };
+
+export type TicketDescriptionFormatEnum = 'text' | 'yaml';
 
 export type TimeSeriesToSData = {
     /**
@@ -48116,6 +48257,7 @@ export type ConstanceSettingsRequestForm = {
     MARKETPLACE_LAYOUT_MODE?: MarketplacelayoutmodeEnum;
     MARKETPLACE_CARD_STYLE?: MarketplacecardstyleEnum;
     ENABLE_STALE_RESOURCE_NOTIFICATIONS?: boolean;
+    SEND_INVOICES_ON_FINALIZATION?: boolean;
     ENABLE_ISSUES_FOR_USER_SSH_KEY_CHANGES?: boolean;
     TELEMETRY_URL?: string;
     TELEMETRY_VERSION?: number;
@@ -48499,6 +48641,7 @@ export type ConstanceSettingsRequestMultipart = {
     MARKETPLACE_LAYOUT_MODE?: MarketplacelayoutmodeEnum;
     MARKETPLACE_CARD_STYLE?: MarketplacecardstyleEnum;
     ENABLE_STALE_RESOURCE_NOTIFICATIONS?: boolean;
+    SEND_INVOICES_ON_FINALIZATION?: boolean;
     ENABLE_ISSUES_FOR_USER_SSH_KEY_CHANGES?: boolean;
     TELEMETRY_URL?: string;
     TELEMETRY_VERSION?: number;
@@ -49953,7 +50096,7 @@ export type WebHookContentTypeEnum1 = 1 | 2;
 
 export type HpcJobTimeWindowEnum = '1h' | '8h' | '24h' | '3d' | '7d';
 
-export type InvoiceFieldEnum = 'backend_id' | 'compensations' | 'customer' | 'customer_details' | 'due_date' | 'incurred_costs' | 'invoice_date' | 'issuer_details' | 'items' | 'month' | 'number' | 'payment_url' | 'price' | 'reference_number' | 'state' | 'tax' | 'total' | 'url' | 'uuid' | 'volume_discounts' | 'year';
+export type InvoiceFieldEnum = 'backend_id' | 'compensations' | 'customer' | 'customer_details' | 'due_date' | 'incurred_costs' | 'invoice_date' | 'issuer_details' | 'items' | 'month' | 'notification_sent_at' | 'number' | 'payment_url' | 'price' | 'reference_number' | 'state' | 'tax' | 'total' | 'url' | 'uuid' | 'volume_discounts' | 'year';
 
 export type InvoiceOEnum = '-created' | '-month' | '-year' | 'created' | 'month' | 'year';
 
@@ -50015,7 +50158,7 @@ export type OfferingUserFieldEnum = 'consent_data' | 'created' | 'customer_name'
 
 export type OfferingUserOEnum = '-created' | '-modified' | '-user_first_name' | '-user_last_name' | '-username' | 'created' | 'modified' | 'user_first_name' | 'user_last_name' | 'username';
 
-export type OrderDetailsFieldEnum = 'accepting_terms_of_service' | 'activation_price' | 'attachment' | 'attributes' | 'auto_approved' | 'auto_approved_by_rule_uuid' | 'auto_approved_cost_limit_snapshot' | 'award' | 'backend_id' | 'callback_url' | 'can_terminate' | 'category_icon' | 'category_title' | 'category_uuid' | 'completed_at' | 'consumer_message' | 'consumer_message_attachment' | 'consumer_message_updated_at' | 'consumer_rejection_comment' | 'consumer_reviewed_at' | 'consumer_reviewed_by' | 'consumer_reviewed_by_full_name' | 'consumer_reviewed_by_username' | 'cost' | 'created' | 'created_by_civil_number' | 'created_by_email' | 'created_by_full_name' | 'created_by_organization' | 'created_by_organization_address' | 'created_by_organization_country' | 'created_by_organization_registry_code' | 'created_by_organization_vat_code' | 'created_by_username' | 'customer_name' | 'customer_slug' | 'customer_uuid' | 'error_message' | 'error_traceback' | 'error_updated_at' | 'fixed_price' | 'issue' | 'limits' | 'marketplace_resource_uuid' | 'modified' | 'new_cost_estimate' | 'new_plan_billing_mode' | 'new_plan_name' | 'new_plan_uuid' | 'offering' | 'offering_billable' | 'offering_description' | 'offering_image' | 'offering_name' | 'offering_plugin_options' | 'offering_shared' | 'offering_thumbnail' | 'offering_type' | 'offering_uuid' | 'old_cost_estimate' | 'old_plan_billing_mode' | 'old_plan_name' | 'old_plan_uuid' | 'option_secrets' | 'order_subtype' | 'output' | 'output_updated_at' | 'plan' | 'plan_description' | 'plan_name' | 'plan_unit' | 'plan_uuid' | 'project_description' | 'project_name' | 'project_slug' | 'project_uuid' | 'provider_description' | 'provider_message' | 'provider_message_attachment' | 'provider_message_updated_at' | 'provider_message_url' | 'provider_name' | 'provider_rejection_comment' | 'provider_reviewed_at' | 'provider_reviewed_by' | 'provider_reviewed_by_full_name' | 'provider_reviewed_by_username' | 'provider_slug' | 'provider_uuid' | 'request_comment' | 'resource_end_date' | 'resource_name' | 'resource_type' | 'resource_uuid' | 'slug' | 'start_date' | 'state' | 'termination_comment' | 'type' | 'url' | 'uuid';
+export type OrderDetailsFieldEnum = 'accepting_terms_of_service' | 'activation_price' | 'attachment' | 'attributes' | 'auto_approved' | 'auto_approved_by_rule_scope' | 'auto_approved_by_rule_uuid' | 'auto_approved_cost_limit_snapshot' | 'award' | 'backend_id' | 'callback_url' | 'can_terminate' | 'category_icon' | 'category_title' | 'category_uuid' | 'completed_at' | 'consumer_message' | 'consumer_message_attachment' | 'consumer_message_updated_at' | 'consumer_rejection_comment' | 'consumer_reviewed_at' | 'consumer_reviewed_by' | 'consumer_reviewed_by_full_name' | 'consumer_reviewed_by_username' | 'cost' | 'created' | 'created_by_civil_number' | 'created_by_email' | 'created_by_full_name' | 'created_by_organization' | 'created_by_organization_address' | 'created_by_organization_country' | 'created_by_organization_registry_code' | 'created_by_organization_vat_code' | 'created_by_username' | 'customer_name' | 'customer_slug' | 'customer_uuid' | 'error_message' | 'error_traceback' | 'error_updated_at' | 'fixed_price' | 'issue' | 'limits' | 'marketplace_resource_uuid' | 'modified' | 'new_cost_estimate' | 'new_plan_billing_mode' | 'new_plan_name' | 'new_plan_uuid' | 'offering' | 'offering_billable' | 'offering_description' | 'offering_image' | 'offering_name' | 'offering_plugin_options' | 'offering_shared' | 'offering_thumbnail' | 'offering_type' | 'offering_uuid' | 'old_cost_estimate' | 'old_plan_billing_mode' | 'old_plan_name' | 'old_plan_uuid' | 'option_secrets' | 'order_subtype' | 'output' | 'output_updated_at' | 'plan' | 'plan_description' | 'plan_name' | 'plan_unit' | 'plan_uuid' | 'project_description' | 'project_name' | 'project_slug' | 'project_uuid' | 'provider_description' | 'provider_message' | 'provider_message_attachment' | 'provider_message_updated_at' | 'provider_message_url' | 'provider_name' | 'provider_rejection_comment' | 'provider_reviewed_at' | 'provider_reviewed_by' | 'provider_reviewed_by_full_name' | 'provider_reviewed_by_username' | 'provider_slug' | 'provider_uuid' | 'request_comment' | 'resource_end_date' | 'resource_name' | 'resource_type' | 'resource_uuid' | 'slug' | 'start_date' | 'state' | 'termination_comment' | 'type' | 'url' | 'uuid';
 
 export type OrderDetailsOEnum = '-consumer_reviewed_at' | '-cost' | '-created' | '-state' | 'consumer_reviewed_at' | 'cost' | 'created' | 'state';
 
@@ -70149,6 +70292,137 @@ export type MarketplaceCustomerEstimatedCostPoliciesActionsCountResponses = {
     200: unknown;
 };
 
+export type MarketplaceCustomerOrderAutoApprovalsListData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Customer UUID
+         */
+        customer_uuid?: string;
+        enabled?: boolean;
+        /**
+         * A page number within the paginated result set.
+         */
+        page?: number;
+        /**
+         * Number of results to return per page.
+         */
+        page_size?: number;
+    };
+    url: '/api/marketplace-customer-order-auto-approvals/';
+};
+
+export type MarketplaceCustomerOrderAutoApprovalsListResponses = {
+    200: Array<CustomerOrderAutoApproval>;
+};
+
+export type MarketplaceCustomerOrderAutoApprovalsListResponse = MarketplaceCustomerOrderAutoApprovalsListResponses[keyof MarketplaceCustomerOrderAutoApprovalsListResponses];
+
+export type MarketplaceCustomerOrderAutoApprovalsCountData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Customer UUID
+         */
+        customer_uuid?: string;
+        enabled?: boolean;
+        /**
+         * A page number within the paginated result set.
+         */
+        page?: number;
+        /**
+         * Number of results to return per page.
+         */
+        page_size?: number;
+    };
+    url: '/api/marketplace-customer-order-auto-approvals/';
+};
+
+export type MarketplaceCustomerOrderAutoApprovalsCountResponses = {
+    /**
+     * No response body
+     */
+    200: unknown;
+};
+
+export type MarketplaceCustomerOrderAutoApprovalsCreateData = {
+    body: CustomerOrderAutoApprovalRequest;
+    path?: never;
+    query?: never;
+    url: '/api/marketplace-customer-order-auto-approvals/';
+};
+
+export type MarketplaceCustomerOrderAutoApprovalsCreateResponses = {
+    201: CustomerOrderAutoApproval;
+};
+
+export type MarketplaceCustomerOrderAutoApprovalsCreateResponse = MarketplaceCustomerOrderAutoApprovalsCreateResponses[keyof MarketplaceCustomerOrderAutoApprovalsCreateResponses];
+
+export type MarketplaceCustomerOrderAutoApprovalsDestroyData = {
+    body?: never;
+    path: {
+        uuid: string;
+    };
+    query?: never;
+    url: '/api/marketplace-customer-order-auto-approvals/{uuid}/';
+};
+
+export type MarketplaceCustomerOrderAutoApprovalsDestroyResponses = {
+    /**
+     * No response body
+     */
+    204: void;
+};
+
+export type MarketplaceCustomerOrderAutoApprovalsDestroyResponse = MarketplaceCustomerOrderAutoApprovalsDestroyResponses[keyof MarketplaceCustomerOrderAutoApprovalsDestroyResponses];
+
+export type MarketplaceCustomerOrderAutoApprovalsRetrieveData = {
+    body?: never;
+    path: {
+        uuid: string;
+    };
+    query?: never;
+    url: '/api/marketplace-customer-order-auto-approvals/{uuid}/';
+};
+
+export type MarketplaceCustomerOrderAutoApprovalsRetrieveResponses = {
+    200: CustomerOrderAutoApproval;
+};
+
+export type MarketplaceCustomerOrderAutoApprovalsRetrieveResponse = MarketplaceCustomerOrderAutoApprovalsRetrieveResponses[keyof MarketplaceCustomerOrderAutoApprovalsRetrieveResponses];
+
+export type MarketplaceCustomerOrderAutoApprovalsPartialUpdateData = {
+    body?: PatchedCustomerOrderAutoApprovalRequest;
+    path: {
+        uuid: string;
+    };
+    query?: never;
+    url: '/api/marketplace-customer-order-auto-approvals/{uuid}/';
+};
+
+export type MarketplaceCustomerOrderAutoApprovalsPartialUpdateResponses = {
+    200: CustomerOrderAutoApproval;
+};
+
+export type MarketplaceCustomerOrderAutoApprovalsPartialUpdateResponse = MarketplaceCustomerOrderAutoApprovalsPartialUpdateResponses[keyof MarketplaceCustomerOrderAutoApprovalsPartialUpdateResponses];
+
+export type MarketplaceCustomerOrderAutoApprovalsUpdateData = {
+    body: CustomerOrderAutoApprovalRequest;
+    path: {
+        uuid: string;
+    };
+    query?: never;
+    url: '/api/marketplace-customer-order-auto-approvals/{uuid}/';
+};
+
+export type MarketplaceCustomerOrderAutoApprovalsUpdateResponses = {
+    200: CustomerOrderAutoApproval;
+};
+
+export type MarketplaceCustomerOrderAutoApprovalsUpdateResponse = MarketplaceCustomerOrderAutoApprovalsUpdateResponses[keyof MarketplaceCustomerOrderAutoApprovalsUpdateResponses];
+
 export type MarketplaceCustomerServiceAccountsListData = {
     body?: never;
     path?: never;
@@ -85139,28 +85413,6 @@ export type MarketplaceResourceApiKeysS3BucketsListData = {
     };
     query?: {
         /**
-         * Consumer organization UUID
-         */
-        customer_uuid?: string;
-        /**
-         * Has a pending command
-         */
-        has_pending_action?: boolean;
-        /**
-         * Modified before
-         */
-        modified_before?: string;
-        /**
-         * Ordering
-         *
-         *
-         */
-        o?: Array<ResourceApiKeyStatusOEnum>;
-        /**
-         * Offering UUID
-         */
-        offering_uuid?: string;
-        /**
          * A page number within the paginated result set.
          */
         page?: number;
@@ -85168,38 +85420,6 @@ export type MarketplaceResourceApiKeysS3BucketsListData = {
          * Number of results to return per page.
          */
         page_size?: number;
-        /**
-         * Paused by a spending limit
-         */
-        paused_by_limit?: boolean;
-        /**
-         * Pending command
-         *
-         *
-         */
-        pending_action?: Array<ResourceApiKeyAction>;
-        /**
-         * Project UUID
-         */
-        project_uuid?: string;
-        /**
-         * Keys of resources of the offerings of this service provider organization, to callers the provider resource list shows those resources to.
-         */
-        provider_uuid?: string;
-        /**
-         * Resource UUID
-         */
-        resource_uuid?: string;
-        /**
-         * API key state
-         *
-         *
-         */
-        state?: Array<ResourceApiKeyState>;
-        /**
-         * Assignee UUID
-         */
-        user_uuid?: string;
     };
     url: '/api/marketplace-resource-api-keys/{uuid}/s3/buckets/';
 };
