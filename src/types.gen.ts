@@ -8340,6 +8340,8 @@ export type ConstanceSettings = {
     METRICS_ARCHIVE_GRACE_DAYS?: number;
     USAGE_POLL_RECORD_RETENTION_MONTHS?: number;
     SLURM_POLICY_EVALUATION_LOG_RETENTION_DAYS?: number;
+    SLURM_POLICY_COMMAND_HISTORY_RETENTION_DAYS?: number;
+    SLURM_POLICY_COMMAND_HISTORY_MAX_PER_RESOURCE?: number;
     FIRECREST_ALLOWED_API_URLS?: string;
     SLURM_MONITOR_ALLOWED_API_URLS?: string;
     OIDC_TOKEN_MAX_IDLE_DAYS?: number;
@@ -8724,6 +8726,8 @@ export type ConstanceSettingsRequest = {
     METRICS_ARCHIVE_GRACE_DAYS?: number;
     USAGE_POLL_RECORD_RETENTION_MONTHS?: number;
     SLURM_POLICY_EVALUATION_LOG_RETENTION_DAYS?: number;
+    SLURM_POLICY_COMMAND_HISTORY_RETENTION_DAYS?: number;
+    SLURM_POLICY_COMMAND_HISTORY_MAX_PER_RESOURCE?: number;
     FIRECREST_ALLOWED_API_URLS?: string;
     SLURM_MONITOR_ALLOWED_API_URLS?: string;
     OIDC_TOKEN_MAX_IDLE_DAYS?: number;
@@ -17815,7 +17819,7 @@ export type MergedPluginOptions = {
      */
     enable_display_of_order_actions_for_service_provider?: boolean;
     /**
-     * Enable SLURM periodic usage policy configuration. When enabled, allows configuring QoS-based threshold enforcement, carryover logic, and fairshare decay for site-agent managed SLURM offerings.
+     * Enable SLURM periodic usage policy configuration. When enabled, allows configuring QoS-based threshold enforcement, carryover logic, and raw usage resets for site-agent managed SLURM offerings.
      */
     slurm_periodic_policy_enabled?: boolean;
     /**
@@ -18342,7 +18346,7 @@ export type MergedPluginOptionsRequest = {
      */
     enable_display_of_order_actions_for_service_provider?: boolean;
     /**
-     * Enable SLURM periodic usage policy configuration. When enabled, allows configuring QoS-based threshold enforcement, carryover logic, and fairshare decay for site-agent managed SLURM offerings.
+     * Enable SLURM periodic usage policy configuration. When enabled, allows configuring QoS-based threshold enforcement, carryover logic, and raw usage resets for site-agent managed SLURM offerings.
      */
     slurm_periodic_policy_enabled?: boolean;
     /**
@@ -48691,6 +48695,8 @@ export type ConstanceSettingsRequestForm = {
     METRICS_ARCHIVE_GRACE_DAYS?: number;
     USAGE_POLL_RECORD_RETENTION_MONTHS?: number;
     SLURM_POLICY_EVALUATION_LOG_RETENTION_DAYS?: number;
+    SLURM_POLICY_COMMAND_HISTORY_RETENTION_DAYS?: number;
+    SLURM_POLICY_COMMAND_HISTORY_MAX_PER_RESOURCE?: number;
     FIRECREST_ALLOWED_API_URLS?: string;
     SLURM_MONITOR_ALLOWED_API_URLS?: string;
     OIDC_TOKEN_MAX_IDLE_DAYS?: number;
@@ -49075,6 +49081,8 @@ export type ConstanceSettingsRequestMultipart = {
     METRICS_ARCHIVE_GRACE_DAYS?: number;
     USAGE_POLL_RECORD_RETENTION_MONTHS?: number;
     SLURM_POLICY_EVALUATION_LOG_RETENTION_DAYS?: number;
+    SLURM_POLICY_COMMAND_HISTORY_RETENTION_DAYS?: number;
+    SLURM_POLICY_COMMAND_HISTORY_MAX_PER_RESOURCE?: number;
     FIRECREST_ALLOWED_API_URLS?: string;
     SLURM_MONITOR_ALLOWED_API_URLS?: string;
     OIDC_TOKEN_MAX_IDLE_DAYS?: number;
