@@ -26218,6 +26218,10 @@ export type OptionField = {
      */
     display_limit_config?: DisplayLimitConfig;
     storage_folder_config?: StorageFolderConfig;
+    /**
+     * For a resource_reference input: which resources it accepts.
+     */
+    resource_reference_config?: ResourceReferenceConfig;
     default_configs?: OptionDefaultConfigs;
     /**
      * For a k8s_egress_rules resource option: the Kubernetes cluster order option it pairs with. Set by the server.
@@ -26268,6 +26272,10 @@ export type OptionFieldRequest = {
      */
     display_limit_config?: DisplayLimitConfigRequest;
     storage_folder_config?: StorageFolderConfigRequest;
+    /**
+     * For a resource_reference input: which resources it accepts.
+     */
+    resource_reference_config?: ResourceReferenceConfigRequest;
     default_configs?: OptionDefaultConfigsRequest;
     validators?: Array<OptionValidatorRequest>;
     /**
@@ -26292,7 +26300,7 @@ export type OptionFieldRequest = {
     transform?: OptionTransformRequest | null;
 };
 
-export type OptionFieldTypeEnum = 'boolean' | 'integer' | 'money' | 'string' | 'text' | 'html_text' | 'select_string' | 'select_string_multi' | 'select_openstack_tenant' | 'select_multiple_openstack_tenants' | 'select_openstack_instance' | 'select_multiple_openstack_instances' | 'date' | 'time' | 'conditional_cascade' | 'component_multiplier' | 'component_formula' | 'component_sum' | 'k8s_cluster_config' | 'k8s_egress_rules' | 'storage_folder_manager' | 'cidr' | 'ipsec_vpn_config' | 'secret';
+export type OptionFieldTypeEnum = 'boolean' | 'integer' | 'money' | 'string' | 'text' | 'html_text' | 'select_string' | 'select_string_multi' | 'select_openstack_tenant' | 'select_multiple_openstack_tenants' | 'select_openstack_instance' | 'select_multiple_openstack_instances' | 'resource_reference' | 'date' | 'time' | 'conditional_cascade' | 'component_multiplier' | 'component_formula' | 'component_sum' | 'k8s_cluster_config' | 'k8s_egress_rules' | 'storage_folder_manager' | 'cidr' | 'ipsec_vpn_config' | 'secret';
 
 export type OptionGroupEnum = 'main' | 'compute' | 'networking' | 'access' | 'storage' | 'addons' | 'credentials' | 'security' | 'support' | 'billing' | 'advanced';
 
@@ -38305,6 +38313,56 @@ export type ResourceReallocateTargetRequest = {
         [key: string]: number;
     };
 };
+
+export type ResourceReferenceConfig = {
+    /**
+     * Offerings whose resources may be referred to; the provider's own.
+     */
+    offering_uuids: Array<string>;
+    /**
+     * Where the resources must be: the order's project, or any project of the ordering organization.
+     */
+    scope?: ResourceReferenceScopeEnum;
+    /**
+     * Resource states that count. OK when omitted.
+     */
+    allowed_states?: Array<ResourceReferenceStateEnum>;
+    /**
+     * Fewest resources to select when any is selected.
+     */
+    min_count?: number;
+    /**
+     * Most resources to select. 1 when omitted.
+     */
+    max_count?: number;
+};
+
+export type ResourceReferenceConfigRequest = {
+    /**
+     * Offerings whose resources may be referred to; the provider's own.
+     */
+    offering_uuids: Array<string>;
+    /**
+     * Where the resources must be: the order's project, or any project of the ordering organization.
+     */
+    scope?: ResourceReferenceScopeEnum;
+    /**
+     * Resource states that count. OK when omitted.
+     */
+    allowed_states?: Array<ResourceReferenceStateEnum>;
+    /**
+     * Fewest resources to select when any is selected.
+     */
+    min_count?: number;
+    /**
+     * Most resources to select. 1 when omitted.
+     */
+    max_count?: number;
+};
+
+export type ResourceReferenceScopeEnum = 'project' | 'organization';
+
+export type ResourceReferenceStateEnum = 'Creating' | 'OK' | 'Erred' | 'Updating' | 'Terminating';
 
 export type ResourceRenewRequest = {
     /**
