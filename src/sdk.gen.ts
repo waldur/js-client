@@ -6755,6 +6755,9 @@ export const eventSubscriptionsCreateQueue = <ThrowOnError extends boolean = tru
     }
 });
 
+/**
+ * Events, newest first. The total in `X-Result-Count` is exact up to 10,000. Past that it is 10,000, the `last` link in the `Link` header carries `capped="true"`, and pages beyond it are not served: narrow the filter to reach the rest, for example by period with `created_from` / `created_to` (Unix seconds; `created_to` is exclusive).
+ */
 export const eventsList = <ThrowOnError extends boolean = true>(options?: Options<EventsListData, ThrowOnError>) => (options?.client ?? client).get<EventsListResponses, unknown, ThrowOnError>({
     security: [
         { name: 'Authorization', type: 'apiKey' },
