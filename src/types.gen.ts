@@ -9512,13 +9512,13 @@ export type Customer = {
      * Template for project slugs. Supports: {customer_slug}, {project_name}, {year}, {month}, {counter}, {counter_padded}. Default: slugified project name
      */
     project_slug_template?: string | null;
+    readonly is_service_provider: boolean;
+    readonly service_provider: string | null;
+    readonly service_provider_uuid: string | null;
     readonly payment_profiles: Array<PaymentProfile>;
     readonly customer_credit: string | null;
     readonly customer_unallocated_credit: string | null;
     readonly has_affiliate_links: boolean;
-    readonly is_service_provider: boolean;
-    readonly service_provider: string | null;
-    readonly service_provider_uuid: string | null;
     billing_price_estimate: NestedPriceEstimate;
     readonly has_active_helpdesk: boolean;
     readonly call_managing_organization_uuid: string | null;
