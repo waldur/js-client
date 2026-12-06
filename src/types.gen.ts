@@ -7637,6 +7637,18 @@ export type ComponentUsage = {
     readonly customer_uuid: string;
     billing_period: string;
     modified_by?: number | null;
+    /**
+     * Plan period this usage is billed under.
+     */
+    readonly plan_period_uuid: string | null;
+    /**
+     * Plan this usage is billed under.
+     */
+    readonly plan_uuid: string | null;
+    /**
+     * Name of the plan this usage is billed under.
+     */
+    readonly plan_name: string | null;
 };
 
 export type ComponentUsageCreateRequest = {
@@ -9512,13 +9524,13 @@ export type Customer = {
      * Template for project slugs. Supports: {customer_slug}, {project_name}, {year}, {month}, {counter}, {counter_padded}. Default: slugified project name
      */
     project_slug_template?: string | null;
-    readonly is_service_provider: boolean;
-    readonly service_provider: string | null;
-    readonly service_provider_uuid: string | null;
     readonly payment_profiles: Array<PaymentProfile>;
     readonly customer_credit: string | null;
     readonly customer_unallocated_credit: string | null;
     readonly has_affiliate_links: boolean;
+    readonly is_service_provider: boolean;
+    readonly service_provider: string | null;
+    readonly service_provider_uuid: string | null;
     billing_price_estimate: NestedPriceEstimate;
     readonly has_active_helpdesk: boolean;
     readonly call_managing_organization_uuid: string | null;
@@ -19054,6 +19066,10 @@ export type MicroAppSetting = {
         [key: string]: unknown;
     };
     /**
+     * Whether the app offers its users the feedback launcher, when an open feedback collector targets them.
+     */
+    feedback_enabled?: boolean;
+    /**
      * The feature_key of the rules that pick this app's audience.
      */
     readonly feature_key: string;
@@ -19074,6 +19090,10 @@ export type MicroAppSettingRequest = {
     config?: {
         [key: string]: unknown;
     };
+    /**
+     * Whether the app offers its users the feedback launcher, when an open feedback collector targets them.
+     */
+    feedback_enabled?: boolean;
 };
 
 export type MigrationCreate = {
@@ -28503,6 +28523,10 @@ export type PatchedMicroAppSettingRequest = {
     config?: {
         [key: string]: unknown;
     };
+    /**
+     * Whether the app offers its users the feedback launcher, when an open feedback collector targets them.
+     */
+    feedback_enabled?: boolean;
 };
 
 export type PatchedNotificationRequest = {
@@ -45238,6 +45262,10 @@ export type UserMe = {
             [key: string]: unknown;
         };
     };
+    /**
+     * The micro-apps this user may open that collect feedback.
+     */
+    readonly micro_app_feedback: Array<string>;
 };
 
 export type UserMicroAppState = {
@@ -50290,7 +50318,7 @@ export type CategoryGroupFieldEnum = 'description' | 'icon' | 'title' | 'url' | 
 
 export type ComponentUsageMonthlyFieldEnum = 'billing_period' | 'billing_type' | 'category_title' | 'category_uuid' | 'component_name' | 'component_type' | 'limit_amount' | 'limit_period' | 'measured_unit' | 'offering_name' | 'offering_type' | 'offering_uuid' | 'service_provider_name' | 'service_provider_uuid' | 'total_allocated' | 'total_consumed' | 'usage_percent';
 
-export type ComponentUsageFieldEnum = 'billing_period' | 'created' | 'customer_name' | 'customer_uuid' | 'date' | 'description' | 'measured_unit' | 'missing_usage_policy' | 'modified_by' | 'name' | 'offering_name' | 'offering_uuid' | 'project_name' | 'project_uuid' | 'recurring' | 'resource_name' | 'resource_uuid' | 'type' | 'usage' | 'uuid';
+export type ComponentUsageFieldEnum = 'billing_period' | 'created' | 'customer_name' | 'customer_uuid' | 'date' | 'description' | 'measured_unit' | 'missing_usage_policy' | 'modified_by' | 'name' | 'offering_name' | 'offering_uuid' | 'plan_name' | 'plan_period_uuid' | 'plan_uuid' | 'project_name' | 'project_uuid' | 'recurring' | 'resource_name' | 'resource_uuid' | 'type' | 'usage' | 'uuid';
 
 export type ComponentUsageOEnum = '-billing_period' | '-missing_usage_policy' | '-usage' | 'billing_period' | 'missing_usage_policy' | 'usage';
 
@@ -50558,7 +50586,7 @@ export type SystemLogOEnum = '-created' | '-instance' | '-level_number' | 'creat
 
 export type InvitationOEnum = '-created' | '-created_by' | '-email' | '-state' | 'created' | 'created_by' | 'email' | 'state';
 
-export type UserMeFieldEnum = 'active_isds' | 'address' | 'affiliations' | 'agree_with_policy' | 'agreement_date' | 'attribute_sources' | 'birth_date' | 'can_use_personal_access_tokens' | 'civil_number' | 'country_of_residence' | 'date_joined' | 'deactivation_reason' | 'description' | 'details' | 'eduperson_assurance' | 'email' | 'features' | 'first_name' | 'full_name' | 'gender' | 'has_active_session' | 'has_passkey' | 'has_usable_password' | 'identity_provider_fields' | 'identity_provider_label' | 'identity_provider_management_url' | 'identity_provider_name' | 'identity_source' | 'image' | 'ip_address' | 'is_active' | 'is_admin_deactivated' | 'is_identity_manager' | 'is_service_account' | 'is_staff' | 'is_support' | 'job_title' | 'last_name' | 'managed_isds' | 'micro_app_config' | 'micro_apps' | 'nationalities' | 'nationality' | 'native_name' | 'notifications_enabled' | 'organization' | 'organization_address' | 'organization_country' | 'organization_registry_code' | 'organization_type' | 'organization_vat_code' | 'passkey_count' | 'permissions' | 'personal_title' | 'phone_number' | 'place_of_birth' | 'preferred_language' | 'primary_gid' | 'profile_completeness' | 'registration_method' | 'requested_email' | 'should_protect_user_details' | 'slug' | 'token' | 'token_expires_at' | 'token_lifetime' | 'uid_number' | 'url' | 'username' | 'uuid';
+export type UserMeFieldEnum = 'active_isds' | 'address' | 'affiliations' | 'agree_with_policy' | 'agreement_date' | 'attribute_sources' | 'birth_date' | 'can_use_personal_access_tokens' | 'civil_number' | 'country_of_residence' | 'date_joined' | 'deactivation_reason' | 'description' | 'details' | 'eduperson_assurance' | 'email' | 'features' | 'first_name' | 'full_name' | 'gender' | 'has_active_session' | 'has_passkey' | 'has_usable_password' | 'identity_provider_fields' | 'identity_provider_label' | 'identity_provider_management_url' | 'identity_provider_name' | 'identity_source' | 'image' | 'ip_address' | 'is_active' | 'is_admin_deactivated' | 'is_identity_manager' | 'is_service_account' | 'is_staff' | 'is_support' | 'job_title' | 'last_name' | 'managed_isds' | 'micro_app_config' | 'micro_app_feedback' | 'micro_apps' | 'nationalities' | 'nationality' | 'native_name' | 'notifications_enabled' | 'organization' | 'organization_address' | 'organization_country' | 'organization_registry_code' | 'organization_type' | 'organization_vat_code' | 'passkey_count' | 'permissions' | 'personal_title' | 'phone_number' | 'place_of_birth' | 'preferred_language' | 'primary_gid' | 'profile_completeness' | 'registration_method' | 'requested_email' | 'should_protect_user_details' | 'slug' | 'token' | 'token_expires_at' | 'token_lifetime' | 'uid_number' | 'url' | 'username' | 'uuid';
 
 export type VmwareDiskFieldEnum = 'access_url' | 'backend_id' | 'created' | 'customer' | 'customer_abbreviation' | 'customer_name' | 'customer_native_name' | 'customer_uuid' | 'description' | 'error_message' | 'error_traceback' | 'is_limit_based' | 'is_usage_based' | 'marketplace_category_name' | 'marketplace_category_uuid' | 'marketplace_offering_name' | 'marketplace_offering_plugin_options' | 'marketplace_offering_type' | 'marketplace_offering_uuid' | 'marketplace_plan_uuid' | 'marketplace_resource_state' | 'marketplace_resource_uuid' | 'modified' | 'name' | 'project' | 'project_name' | 'project_uuid' | 'resource_type' | 'service_name' | 'service_settings' | 'service_settings_error_message' | 'service_settings_state' | 'service_settings_uuid' | 'size' | 'state' | 'url' | 'uuid' | 'vm' | 'vm_name' | 'vm_uuid';
 
@@ -64072,6 +64100,7 @@ export type FeedbackReportsListData = {
         created_before?: string;
         customer_uuid?: string;
         has_screenshot?: boolean;
+        micro_app?: string;
         /**
          * Ordering
          *
@@ -64112,6 +64141,7 @@ export type FeedbackReportsCountData = {
         created_before?: string;
         customer_uuid?: string;
         has_screenshot?: boolean;
+        micro_app?: string;
         /**
          * Ordering
          *
