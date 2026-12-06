@@ -104,6 +104,11 @@ export type AccessorUser = {
     full_name: string;
 };
 
+export type AccountCreationFailure = {
+    reason: string;
+    created: string;
+};
+
 export type AccountExample = {
     /**
      * The username a person new to the offering would get; placeholders in angle brackets stand for the person's own values.
@@ -7263,6 +7268,8 @@ export type ClusterSecurityGroupRequest = {
     rules: Array<RancherClusterSecurityGroupRuleRequest>;
 };
 
+export type CodesEnum = 'no_backend_id' | 'member_access_restricted' | 'not_synced';
+
 export type CoiTypeEnum = 'INST_SAME' | 'FIN_DIRECT' | 'REL_FAMILY' | 'ROLE_NAMED' | 'COLLAB_ACTIVE' | 'REL_MENTOR' | 'REL_SUPERVISOR' | 'COAUTH_RECENT' | 'INST_DEPT' | 'INST_FORMER' | 'ROLE_CONF' | 'COLLAB_GRANT' | 'REL_EDITORIAL' | 'COMPET' | 'COAUTH_OLD' | 'INST_CONSORT' | 'CONF_ATTEND' | 'SOC_MEMBER';
 
 export type Comment = {
@@ -8261,6 +8268,7 @@ export type ConstanceSettings = {
     MAINTENANCE_ANNOUNCEMENT_NOTIFY_SYSTEM?: Array<NotifySystemEnum | BlankEnum>;
     ENFORCE_USER_CONSENT_FOR_OFFERINGS?: boolean;
     ENFORCE_OFFERING_USER_PROFILE_COMPLETENESS?: boolean;
+    OFFERING_USER_STUCK_AFTER_HOURS?: number;
     DISABLED_OFFERING_TYPES?: Array<OfferingTypeEnum | BlankEnum>;
     ONBOARDING_VALIDATION_METHODS?: Array<OnboardingValidationEnum | BlankEnum>;
     ONBOARDING_VERIFICATION_EXPIRY_HOURS?: number;
@@ -8647,6 +8655,7 @@ export type ConstanceSettingsRequest = {
     MAINTENANCE_ANNOUNCEMENT_NOTIFY_SYSTEM?: Array<NotifySystemEnum | BlankEnum>;
     ENFORCE_USER_CONSENT_FOR_OFFERINGS?: boolean;
     ENFORCE_OFFERING_USER_PROFILE_COMPLETENESS?: boolean;
+    OFFERING_USER_STUCK_AFTER_HOURS?: number;
     DISABLED_OFFERING_TYPES?: Array<OfferingTypeEnum | BlankEnum>;
     ONBOARDING_VALIDATION_METHODS?: Array<OnboardingValidationEnum | BlankEnum>;
     ONBOARDING_VERIFICATION_EXPIRY_HOURS?: number;
@@ -19133,6 +19142,33 @@ export type MigrationDetails = {
 
 export type MinimalConsumptionLogicEnum = 'fixed' | 'linear';
 
+export type MissingOfferingUser = {
+    /**
+     * missing: Waldur should have created the account. waiting_for_consent: the user has not accepted the offering's terms of service, which the account waits for.
+     */
+    kind: MissingOfferingUserKindEnum;
+    user_uuid: string;
+    /**
+     * Present when the offering exposes usernames to its provider.
+     */
+    user_username?: string;
+    /**
+     * Present when the offering exposes full names to its provider and the user is not waiting for consent.
+     */
+    user_full_name?: string;
+    /**
+     * Present when the offering exposes emails to its provider and the user is not waiting for consent.
+     */
+    user_email?: string;
+    projects: Array<WarningProject>;
+    /**
+     * The latest reported failure to create the account, if any.
+     */
+    last_failure: AccountCreationFailure | null;
+};
+
+export type MissingOfferingUserKindEnum = 'missing' | 'waiting_for_consent';
+
 export type MissingUsagePolicyEnum = 'none' | 'reuse' | 'zero';
 
 export type MoveOfferingRequest = {
@@ -21432,6 +21468,19 @@ export type OfferingIntegrationUpdateRequest = {
     backend_id?: string;
 };
 
+export type OfferingLevelWarning = {
+    /**
+     * usernames_not_generated: the username policy is service_provider and accounts have waited longer than OFFERING_USER_STUCK_AFTER_HOURS for the provider, or its site agent, to set their usernames. usernames_disabled: the policy is service_provider but service_provider_can_create_offering_user is off, so the site agent generates no usernames and skips membership sync. agent_disconnected: a site agent integration of the offering has stopped reporting.
+     */
+    code: OfferingLevelWarningCodeEnum;
+    /**
+     * Accounts waiting for a username, members left without an account, or disconnected integrations.
+     */
+    count: number;
+};
+
+export type OfferingLevelWarningCodeEnum = 'usernames_not_generated' | 'usernames_disabled' | 'agent_disconnected';
+
 export type OfferingLocationUpdateRequest = {
     latitude: number;
     longitude: number;
@@ -22991,6 +23040,10 @@ export type OfferingUser = {
     state: OfferingUserState;
     runtime_state: RuntimeStateEnum;
     /**
+     * What needs the service provider's attention about this account. Shown to staff, support and the offering's service provider; empty for everyone else.
+     */
+    readonly warnings: Array<WarningsEnum>;
+    /**
      * Additional comment for pending states like validation or account linking
      */
     readonly service_provider_comment: string;
@@ -23229,6 +23282,31 @@ export type OfferingUserUpdateRuntimeStateRequest = {
      * Optional URL with additional information for the user.
      */
     service_provider_comment_url?: string;
+};
+
+export type OfferingUserWarningCounts = {
+    no_username: number;
+    stuck_creating: number;
+    stuck_validation: number;
+    stuck_deleting: number;
+    error: number;
+    error_without_reason: number;
+    without_access: number;
+    restricted: number;
+    username_conflict: number;
+    not_provider_backed: number;
+    missing_posix_ids: number;
+};
+
+export type OfferingUserWarnings = {
+    account_warnings: OfferingUserWarningCounts;
+    missing_accounts: Array<MissingOfferingUser>;
+    /**
+     * Accounts hidden from service providers because profile completeness is enforced and their user's profile is incomplete.
+     */
+    hidden_incomplete_profile: number;
+    offering_warnings: Array<OfferingLevelWarning>;
+    resources: Array<ResourceWarning>;
 };
 
 export type OidcEndpoints = {
@@ -38656,6 +38734,17 @@ export type ResourceUsageByOrgType = {
     resource_count: number;
 };
 
+export type ResourceWarning = {
+    resource_uuid: string;
+    resource_name: string;
+    project_uuid: string;
+    project_name: string;
+    /**
+     * no_backend_id: the site agent leaves the resource out of membership sync. member_access_restricted: members are given no access. not_synced: the site agent has run membership sync on the offering, but not on this resource within the threshold.
+     */
+    codes: Array<CodesEnum>;
+};
+
 export type ResourcesGeographySummary = {
     /**
      * Total number of active resources
@@ -46081,6 +46170,13 @@ export type WaldurResourceForLinking = {
     state: string;
 };
 
+export type WarningProject = {
+    uuid: string;
+    name: string;
+};
+
+export type WarningsEnum = 'no_username' | 'stuck_creating' | 'stuck_validation' | 'stuck_deleting' | 'error' | 'error_without_reason' | 'without_access' | 'restricted' | 'username_conflict' | 'not_provider_backed' | 'missing_posix_ids';
+
 export type WebHook = {
     readonly url: string;
     readonly uuid: string;
@@ -48658,6 +48754,7 @@ export type ConstanceSettingsRequestForm = {
     MAINTENANCE_ANNOUNCEMENT_NOTIFY_SYSTEM?: Array<NotifySystemEnum | BlankEnum>;
     ENFORCE_USER_CONSENT_FOR_OFFERINGS?: boolean;
     ENFORCE_OFFERING_USER_PROFILE_COMPLETENESS?: boolean;
+    OFFERING_USER_STUCK_AFTER_HOURS?: number;
     DISABLED_OFFERING_TYPES?: Array<OfferingTypeEnum | BlankEnum>;
     ONBOARDING_VALIDATION_METHODS?: Array<OnboardingValidationEnum | BlankEnum>;
     ONBOARDING_VERIFICATION_EXPIRY_HOURS?: number;
@@ -49044,6 +49141,7 @@ export type ConstanceSettingsRequestMultipart = {
     MAINTENANCE_ANNOUNCEMENT_NOTIFY_SYSTEM?: Array<NotifySystemEnum | BlankEnum>;
     ENFORCE_USER_CONSENT_FOR_OFFERINGS?: boolean;
     ENFORCE_OFFERING_USER_PROFILE_COMPLETENESS?: boolean;
+    OFFERING_USER_STUCK_AFTER_HOURS?: number;
     DISABLED_OFFERING_TYPES?: Array<OfferingTypeEnum | BlankEnum>;
     ONBOARDING_VALIDATION_METHODS?: Array<OnboardingValidationEnum | BlankEnum>;
     ONBOARDING_VERIFICATION_EXPIRY_HOURS?: number;
@@ -50352,7 +50450,7 @@ export type OfferingTermsOfServiceOEnum = '-created' | '-modified' | '-version' 
 
 export type UserChecklistCompletionOEnum = '-is_completed' | '-modified' | 'is_completed' | 'modified';
 
-export type OfferingUserFieldEnum = 'consent_data' | 'created' | 'customer_name' | 'customer_uuid' | 'has_compliance_checklist' | 'has_consent' | 'has_initial_password' | 'home_directory' | 'is_profile_complete' | 'is_restricted' | 'login_shell' | 'missing_profile_attributes' | 'modified' | 'offering' | 'offering_has_active_tos' | 'offering_name' | 'offering_uuid' | 'primarygroup' | 'requires_reconsent' | 'runtime_state' | 'service_provider_account_username' | 'service_provider_account_uuid' | 'service_provider_comment' | 'service_provider_comment_url' | 'state' | 'uidnumber' | 'url' | 'user' | 'user_active_isds' | 'user_address' | 'user_affiliations' | 'user_birth_date' | 'user_civil_number' | 'user_country_of_residence' | 'user_eduperson_assurance' | 'user_email' | 'user_first_name' | 'user_full_name' | 'user_gender' | 'user_identity_source' | 'user_is_active' | 'user_job_title' | 'user_last_name' | 'user_nationalities' | 'user_nationality' | 'user_organization' | 'user_organization_address' | 'user_organization_country' | 'user_organization_registry_code' | 'user_organization_type' | 'user_organization_vat_code' | 'user_personal_title' | 'user_phone_number' | 'user_place_of_birth' | 'user_primary_gid' | 'user_uid_number' | 'user_username' | 'user_uuid' | 'username' | 'uuid';
+export type OfferingUserFieldEnum = 'consent_data' | 'created' | 'customer_name' | 'customer_uuid' | 'has_compliance_checklist' | 'has_consent' | 'has_initial_password' | 'home_directory' | 'is_profile_complete' | 'is_restricted' | 'login_shell' | 'missing_profile_attributes' | 'modified' | 'offering' | 'offering_has_active_tos' | 'offering_name' | 'offering_uuid' | 'primarygroup' | 'requires_reconsent' | 'runtime_state' | 'service_provider_account_username' | 'service_provider_account_uuid' | 'service_provider_comment' | 'service_provider_comment_url' | 'state' | 'uidnumber' | 'url' | 'user' | 'user_active_isds' | 'user_address' | 'user_affiliations' | 'user_birth_date' | 'user_civil_number' | 'user_country_of_residence' | 'user_eduperson_assurance' | 'user_email' | 'user_first_name' | 'user_full_name' | 'user_gender' | 'user_identity_source' | 'user_is_active' | 'user_job_title' | 'user_last_name' | 'user_nationalities' | 'user_nationality' | 'user_organization' | 'user_organization_address' | 'user_organization_country' | 'user_organization_registry_code' | 'user_organization_type' | 'user_organization_vat_code' | 'user_personal_title' | 'user_phone_number' | 'user_place_of_birth' | 'user_primary_gid' | 'user_uid_number' | 'user_username' | 'user_uuid' | 'username' | 'uuid' | 'warnings';
 
 export type OfferingUserOEnum = '-created' | '-modified' | '-user_first_name' | '-user_last_name' | '-username' | 'created' | 'modified' | 'user_first_name' | 'user_last_name' | 'username';
 
@@ -74211,6 +74309,12 @@ export type MarketplaceOfferingUsersListData = {
          * Username
          */
         username?: string;
+        /**
+         * Has any of these warnings
+         *
+         *
+         */
+        warning?: Array<WarningsEnum>;
     };
     url: '/api/marketplace-offering-users/';
 };
@@ -74325,6 +74429,12 @@ export type MarketplaceOfferingUsersCountData = {
          * Username
          */
         username?: string;
+        /**
+         * Has any of these warnings
+         *
+         *
+         */
+        warning?: Array<WarningsEnum>;
     };
     url: '/api/marketplace-offering-users/';
 };
@@ -74661,6 +74771,12 @@ export type MarketplaceOfferingUsersPosixAllocationsListData = {
          * Username
          */
         username?: string;
+        /**
+         * Has any of these warnings
+         *
+         *
+         */
+        warning?: Array<WarningsEnum>;
     };
     url: '/api/marketplace-offering-users/{uuid}/posix_allocations/';
 };
@@ -74777,6 +74893,12 @@ export type MarketplaceOfferingUsersPosixGroupsListData = {
          * Username
          */
         username?: string;
+        /**
+         * Has any of these warnings
+         *
+         *
+         */
+        warning?: Array<WarningsEnum>;
     };
     url: '/api/marketplace-offering-users/{uuid}/posix_groups/';
 };
@@ -75158,6 +75280,12 @@ export type MarketplaceOfferingUsersFacetsListData = {
          * Username
          */
         username?: string;
+        /**
+         * Has any of these warnings
+         *
+         *
+         */
+        warning?: Array<WarningsEnum>;
     };
     url: '/api/marketplace-offering-users/facets/';
 };
@@ -75269,6 +75397,12 @@ export type MarketplaceOfferingUsersPosixIdentitiesListData = {
          * Username
          */
         username?: string;
+        /**
+         * Has any of these warnings
+         *
+         *
+         */
+        warning?: Array<WarningsEnum>;
     };
     url: '/api/marketplace-offering-users/posix_identities/';
 };
@@ -75380,6 +75514,12 @@ export type MarketplaceOfferingUsersPosixIdentitiesCountData = {
          * Username
          */
         username?: string;
+        /**
+         * Has any of these warnings
+         *
+         *
+         */
+        warning?: Array<WarningsEnum>;
     };
     url: '/api/marketplace-offering-users/posix_identities/';
 };
@@ -80849,6 +80989,21 @@ export type MarketplaceProviderOfferingsMoveOfferingResponses = {
 };
 
 export type MarketplaceProviderOfferingsMoveOfferingResponse = MarketplaceProviderOfferingsMoveOfferingResponses[keyof MarketplaceProviderOfferingsMoveOfferingResponses];
+
+export type MarketplaceProviderOfferingsOfferingUserWarningsRetrieveData = {
+    body?: never;
+    path: {
+        uuid: string;
+    };
+    query?: never;
+    url: '/api/marketplace-provider-offerings/{uuid}/offering_user_warnings/';
+};
+
+export type MarketplaceProviderOfferingsOfferingUserWarningsRetrieveResponses = {
+    200: OfferingUserWarnings;
+};
+
+export type MarketplaceProviderOfferingsOfferingUserWarningsRetrieveResponse = MarketplaceProviderOfferingsOfferingUserWarningsRetrieveResponses[keyof MarketplaceProviderOfferingsOfferingUserWarningsRetrieveResponses];
 
 export type MarketplaceProviderOfferingsOrderFlowDescriptionRetrieveData = {
     body?: never;
