@@ -16213,7 +16213,7 @@ export type LimitDecreasePolicyEnum = 'credit' | 'stretch_paid_term';
 
 export type LimitPeriodEnum = 'month' | 'quarterly' | 'annual' | 'total';
 
-export type LimitTypeEnum = 'GrpTRESMins' | 'MaxTRESMins' | 'GrpTRES';
+export type LimitTypeEnum = 'GrpTRESMins' | 'MaxTRESMins' | 'GrpTRES' | 'none';
 
 export type Link = {
     id?: string | null;
@@ -30263,7 +30263,7 @@ export type PatchedSlurmPeriodicUsagePolicyRequest = {
     component_limits_set?: Array<NestedOfferingComponentLimitRequest>;
     period?: PolicyPeriodEnum;
     /**
-     * SLURM limit type to apply
+     * SLURM limit type the periodic sync writes. With 'none' it writes no TRES limit; fairshare, raw usage reset and QoS actions still apply, and SLURM still enforces the limit the site agent sets when a resource is created or its limits change, without grace or carryover.
      */
     limit_type?: LimitTypeEnum;
     /**
@@ -42353,7 +42353,7 @@ export type SlurmPeriodicUsagePolicy = {
     period?: PolicyPeriodEnum;
     readonly period_name: string;
     /**
-     * SLURM limit type to apply
+     * SLURM limit type the periodic sync writes. With 'none' it writes no TRES limit; fairshare, raw usage reset and QoS actions still apply, and SLURM still enforces the limit the site agent sets when a resource is created or its limits change, without grace or carryover.
      */
     limit_type?: LimitTypeEnum;
     /**
@@ -42409,7 +42409,7 @@ export type SlurmPeriodicUsagePolicyRequest = {
     component_limits_set: Array<NestedOfferingComponentLimitRequest>;
     period?: PolicyPeriodEnum;
     /**
-     * SLURM limit type to apply
+     * SLURM limit type the periodic sync writes. With 'none' it writes no TRES limit; fairshare, raw usage reset and QoS actions still apply, and SLURM still enforces the limit the site agent sets when a resource is created or its limits change, without grace or carryover.
      */
     limit_type?: LimitTypeEnum;
     /**
@@ -42580,6 +42580,10 @@ export type SlurmPolicyPreviewRequestRequest = {
      * Whether unused allocation carries over to next period
      */
     carryover_enabled?: boolean;
+    /**
+     * SLURM limit type the command preview uses; 'none' previews no limit command. Defaults to the limit type of the offering's saved policy, else GrpTRESMins.
+     */
+    limit_type?: LimitTypeEnum;
     /**
      * Optional resource UUID to use for current usage data
      */
