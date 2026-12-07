@@ -7016,7 +7016,7 @@ export type ChecklistInfo = {
     readonly checklist_type: string;
 };
 
-export type ChecklistOperators = 'equals' | 'not_equals' | 'contains' | 'in' | 'not_in';
+export type ChecklistOperators = 'equals' | 'not_equals' | 'contains' | 'in' | 'not_in' | 'not_empty';
 
 export type ChecklistRequest = {
     name: string;
@@ -19069,7 +19069,7 @@ export type MicroAppSetting = {
     name: string;
     mode?: MicroAppModeEnum;
     /**
-     * Values for the settings the app declares, such as the offerings it works with. A setting left out takes the app's default.
+     * Values for the settings the app declares, such as the offerings it works with. A setting left out takes the app's default. The app's users can read these values, so they must not hold secrets.
      */
     config?: {
         [key: string]: unknown;
@@ -19094,7 +19094,7 @@ export type MicroAppSettingRequest = {
     name: string;
     mode?: MicroAppModeEnum;
     /**
-     * Values for the settings the app declares, such as the offerings it works with. A setting left out takes the app's default.
+     * Values for the settings the app declares, such as the offerings it works with. A setting left out takes the app's default. The app's users can read these values, so they must not hold secrets.
      */
     config?: {
         [key: string]: unknown;
@@ -28596,7 +28596,7 @@ export type PatchedMicroAppSettingRequest = {
     name?: string;
     mode?: MicroAppModeEnum;
     /**
-     * Values for the settings the app declares, such as the offerings it works with. A setting left out takes the app's default.
+     * Values for the settings the app declares, such as the offerings it works with. A setting left out takes the app's default. The app's users can read these values, so they must not hold secrets.
      */
     config?: {
         [key: string]: unknown;
@@ -43829,9 +43829,9 @@ export type SurveyQuestionCondition = {
     depends_on: string;
     operator: ChecklistOperators;
     /**
-     * For a select question, option keys instead of option UUIDs.
+     * For a select question, option keys instead of option UUIDs. Not needed for the not_empty operator.
      */
-    required_answer_value: unknown;
+    required_answer_value?: unknown;
 };
 
 export type SurveyQuestionConditionRequest = {
@@ -43841,9 +43841,9 @@ export type SurveyQuestionConditionRequest = {
     depends_on: string;
     operator: ChecklistOperators;
     /**
-     * For a select question, option keys instead of option UUIDs.
+     * For a select question, option keys instead of option UUIDs. Not needed for the not_empty operator.
      */
-    required_answer_value: unknown;
+    required_answer_value?: unknown;
 };
 
 export type SurveyQuestionOption = {
