@@ -1003,6 +1003,10 @@ export type AgentSettings = {
      * Report usage without a decreasing component instead of withholding the whole report.
      */
     omit_anomalous_usage_components?: boolean;
+    /**
+     * Carry out the offering's releases: create a resource on the release its order names and move it to another release. Takes effect only with an order-processing backend that supports release changes; the agent then reports the release_changes capability, which lets the offering publish releases.
+     */
+    release_changes_enabled?: boolean;
 };
 
 export type AgentSettingsRequest = {
@@ -1022,6 +1026,10 @@ export type AgentSettingsRequest = {
      * Report usage without a decreasing component instead of withholding the whole report.
      */
     omit_anomalous_usage_components?: boolean;
+    /**
+     * Carry out the offering's releases: create a resource on the release its order names and move it to another release. Takes effect only with an order-processing backend that supports release changes; the agent then reports the release_changes capability, which lets the offering publish releases.
+     */
+    release_changes_enabled?: boolean;
 };
 
 export type AgentStatsBackendType = {
@@ -42609,6 +42617,10 @@ export type SiteAgentOfferingSettings = {
      * Report usage without a decreasing component instead of withholding the whole report.
      */
     omit_anomalous_usage_components?: boolean;
+    /**
+     * Carry out the offering's releases: create a resource on the release its order names and move it to another release. Takes effect only with an order-processing backend that supports release changes; the agent then reports the release_changes capability, which lets the offering publish releases.
+     */
+    release_changes_enabled?: boolean;
     name: string;
     /**
      * The backend of the first role set, in role order.
