@@ -34540,7 +34540,7 @@ export const proposalProtectedCallsPanelsList = <ThrowOnError extends boolean = 
 });
 
 /**
- * Add a panel to the call. Proposals are routed to it by their science sub-domain when their evaluation starts.
+ * Add a panel to the call. Proposals are routed to it by the sub-domain of their primary science field when their evaluation starts.
  */
 export const proposalProtectedCallsPanelsSet = <ThrowOnError extends boolean = true>(options: Options<ProposalProtectedCallsPanelsSetData, ThrowOnError>) => (options.client ?? client).post<ProposalProtectedCallsPanelsSetResponses, unknown, ThrowOnError>({
     security: [

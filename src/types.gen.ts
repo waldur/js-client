@@ -4871,7 +4871,7 @@ export type CallPoolSummary = {
 export type CallProposalFieldConfig = {
     field_project_summary?: ProposalFieldStateEnum;
     field_description?: ProposalFieldStateEnum;
-    field_science_sub_domain?: ProposalFieldStateEnum;
+    field_science_fields?: ProposalFieldStateEnum;
     field_supporting_documentation?: ProposalFieldStateEnum;
     /**
      * How many supporting documents a proposal needs before it can be submitted, while supporting documentation is required. Ignored when it is optional or hidden.
@@ -4882,7 +4882,7 @@ export type CallProposalFieldConfig = {
 export type CallProposalFieldConfigRequest = {
     field_project_summary?: ProposalFieldStateEnum;
     field_description?: ProposalFieldStateEnum;
-    field_science_sub_domain?: ProposalFieldStateEnum;
+    field_science_fields?: ProposalFieldStateEnum;
     field_supporting_documentation?: ProposalFieldStateEnum;
     /**
      * How many supporting documents a proposal needs before it can be submitted, while supporting documentation is required. Ignored when it is optional or hidden.
@@ -32712,10 +32712,10 @@ export type Proposal = {
     readonly call_adoption_required: boolean;
     oecd_fos_2007_code?: OecdFos2007CodeEnum | BlankEnum | NullEnum | null;
     readonly oecd_fos_2007_label: string;
-    science_sub_domain?: string | null;
-    readonly science_sub_domain_name: string;
-    readonly science_domain_uuid: string;
-    readonly science_domain_name: string;
+    /**
+     * The research fields the proposal names, each a science sub-domain with a share, in the applicant's order.
+     */
+    science_fields?: Array<ProposalScienceField>;
     /**
      * The call panel evaluating the proposal. Null for whoever may not see who evaluates it, the applicant team always.
      */
@@ -32882,7 +32882,7 @@ export type ProposalComplianceStatus = {
     unanswered_required_count?: number;
 };
 
-export type ProposalConfigurableFieldEnum = 'project_summary' | 'description' | 'science_sub_domain' | 'supporting_documentation';
+export type ProposalConfigurableFieldEnum = 'project_summary' | 'description' | 'science_fields' | 'supporting_documentation';
 
 export type ProposalDetachDocumentsRequest = {
     documents: Array<string>;
@@ -33026,7 +33026,10 @@ export type ProposalRequest = {
     project_summary?: string;
     round_uuid: string;
     oecd_fos_2007_code?: OecdFos2007CodeEnum | BlankEnum | NullEnum | null;
-    science_sub_domain?: string | null;
+    /**
+     * The research fields the proposal names, each a science sub-domain with a share, in the applicant's order.
+     */
+    science_fields?: Array<ProposalScienceFieldRequest>;
 };
 
 export type ProposalReview = {
@@ -33353,6 +33356,33 @@ export type ProposalRun = {
 
 export type ProposalRunStateEnum = 'open' | 'approved' | 'rejected' | 'withdrawn' | 'expired';
 
+export type ProposalScienceField = {
+    sub_domain: string;
+    /**
+     * Share of the proposal in this field, in whole percent. The shares of a submitted proposal total 100.
+     */
+    share: number;
+    readonly sub_domain_name: string;
+    /**
+     * Sub-domain code (e.g. '1.1'). Auto-derived from domain code if left blank.
+     */
+    readonly sub_domain_code: string;
+    readonly domain_uuid: string;
+    readonly domain_name: string;
+    /**
+     * The field with the largest share, the first listed on a tie: its sub-domain routes the proposal to a panel.
+     */
+    readonly is_primary: boolean;
+};
+
+export type ProposalScienceFieldRequest = {
+    sub_domain: string;
+    /**
+     * Share of the proposal in this field, in whole percent. The shares of a submitted proposal total 100.
+     */
+    share: number;
+};
+
 export type ProposalSetPanelRequest = {
     /**
      * The panel of the proposal's call that evaluates it from now on; null takes it off any panel.
@@ -33374,7 +33404,10 @@ export type ProposalUpdateProjectDetailsRequest = {
     name: string;
     description?: string;
     project_summary?: string;
-    science_sub_domain?: string | null;
+    /**
+     * The proposal's science fields, in order. Replaces those it has; left out, they are kept.
+     */
+    science_fields?: Array<ProposalScienceFieldRequest>;
     /**
      * The project length, in months: one of the call's allowed_duration_months.
      */
@@ -116460,6 +116493,14 @@ export type ProposalProposalsListData = {
          */
         run_state?: ProposalRunStateEnum;
         /**
+         * Only proposals naming a science field in this domain
+         */
+        science_domain_uuid?: string;
+        /**
+         * Only proposals naming this science sub-domain as one of their fields
+         */
+        science_sub_domain_uuid?: string;
+        /**
          * Slug
          */
         slug?: string;
@@ -116543,6 +116584,14 @@ export type ProposalProposalsCountData = {
          *
          */
         run_state?: ProposalRunStateEnum;
+        /**
+         * Only proposals naming a science field in this domain
+         */
+        science_domain_uuid?: string;
+        /**
+         * Only proposals naming this science sub-domain as one of their fields
+         */
+        science_sub_domain_uuid?: string;
         /**
          * Slug
          */
@@ -116878,6 +116927,14 @@ export type ProposalProposalsChangeRequestsListData = {
          */
         run_state?: ProposalRunStateEnum;
         /**
+         * Only proposals naming a science field in this domain
+         */
+        science_domain_uuid?: string;
+        /**
+         * Only proposals naming this science sub-domain as one of their fields
+         */
+        science_sub_domain_uuid?: string;
+        /**
          * Slug
          */
         slug?: string;
@@ -117088,6 +117145,14 @@ export type ProposalProposalsContributionsListData = {
          */
         run_state?: ProposalRunStateEnum;
         /**
+         * Only proposals naming a science field in this domain
+         */
+        science_domain_uuid?: string;
+        /**
+         * Only proposals naming this science sub-domain as one of their fields
+         */
+        science_sub_domain_uuid?: string;
+        /**
          * Slug
          */
         slug?: string;
@@ -117239,6 +117304,14 @@ export type ProposalProposalsDiscardSuggestedReviewersData = {
          *
          */
         run_state?: ProposalRunStateEnum;
+        /**
+         * Only proposals naming a science field in this domain
+         */
+        science_domain_uuid?: string;
+        /**
+         * Only proposals naming this science sub-domain as one of their fields
+         */
+        science_sub_domain_uuid?: string;
         /**
          * Slug
          */
@@ -117517,6 +117590,14 @@ export type ProposalProposalsOfferingAssessmentsListData = {
          */
         run_state?: ProposalRunStateEnum;
         /**
+         * Only proposals naming a science field in this domain
+         */
+        science_domain_uuid?: string;
+        /**
+         * Only proposals naming this science sub-domain as one of their fields
+         */
+        science_sub_domain_uuid?: string;
+        /**
          * Slug
          */
         slug?: string;
@@ -117716,6 +117797,14 @@ export type ProposalProposalsReleasedReportsListData = {
          *
          */
         run_state?: ProposalRunStateEnum;
+        /**
+         * Only proposals naming a science field in this domain
+         */
+        science_domain_uuid?: string;
+        /**
+         * Only proposals naming this science sub-domain as one of their fields
+         */
+        science_sub_domain_uuid?: string;
         /**
          * Slug
          */
@@ -118259,6 +118348,14 @@ export type ProposalProposalsStepChecklistResponsesListData = {
          */
         run_state?: ProposalRunStateEnum;
         /**
+         * Only proposals naming a science field in this domain
+         */
+        science_domain_uuid?: string;
+        /**
+         * Only proposals naming this science sub-domain as one of their fields
+         */
+        science_sub_domain_uuid?: string;
+        /**
          * Slug
          */
         slug?: string;
@@ -118359,6 +118456,14 @@ export type ProposalProposalsStepInputsListData = {
          *
          */
         run_state?: ProposalRunStateEnum;
+        /**
+         * Only proposals naming a science field in this domain
+         */
+        science_domain_uuid?: string;
+        /**
+         * Only proposals naming this science sub-domain as one of their fields
+         */
+        science_sub_domain_uuid?: string;
         /**
          * Slug
          */
@@ -118526,6 +118631,14 @@ export type ProposalProposalsSubmitChangesData = {
          *
          */
         run_state?: ProposalRunStateEnum;
+        /**
+         * Only proposals naming a science field in this domain
+         */
+        science_domain_uuid?: string;
+        /**
+         * Only proposals naming this science sub-domain as one of their fields
+         */
+        science_sub_domain_uuid?: string;
         /**
          * Slug
          */
@@ -118792,6 +118905,14 @@ export type ProposalProposalsWorkflowStatesListData = {
          */
         run_state?: ProposalRunStateEnum;
         /**
+         * Only proposals naming a science field in this domain
+         */
+        science_domain_uuid?: string;
+        /**
+         * Only proposals naming this science sub-domain as one of their fields
+         */
+        science_sub_domain_uuid?: string;
+        /**
          * Slug
          */
         slug?: string;
@@ -118892,6 +119013,14 @@ export type ProposalProposalsFacetsListData = {
          *
          */
         run_state?: ProposalRunStateEnum;
+        /**
+         * Only proposals naming a science field in this domain
+         */
+        science_domain_uuid?: string;
+        /**
+         * Only proposals naming this science sub-domain as one of their fields
+         */
+        science_sub_domain_uuid?: string;
         /**
          * Slug
          */
