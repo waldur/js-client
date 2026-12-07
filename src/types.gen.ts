@@ -29650,6 +29650,18 @@ export type PatchedQuestionAdminRequest = {
     question_type?: QuestionTypeEnum;
     order?: number;
     /**
+     * Repeating group the question belongs to; its answers are kept per row in the group's answer.
+     */
+    parent?: string | null;
+    /**
+     * Fewest rows a REPEATING_GROUP answer may have. A required group needs at least one row either way.
+     */
+    min_items?: number | null;
+    /**
+     * Most rows a REPEATING_GROUP answer may have.
+     */
+    max_items?: number | null;
+    /**
      * Minimum value allowed for NUMBER, YEAR, and RATING type questions
      */
     min_value?: string | null;
@@ -35289,6 +35301,18 @@ export type Question = {
     question_type?: QuestionTypeEnum;
     order?: number;
     /**
+     * Repeating group the question belongs to; its answers are kept per row in the group's answer.
+     */
+    parent?: string | null;
+    /**
+     * Fewest rows a REPEATING_GROUP answer may have. A required group needs at least one row either way.
+     */
+    min_items?: number | null;
+    /**
+     * Most rows a REPEATING_GROUP answer may have.
+     */
+    max_items?: number | null;
+    /**
      * Minimum value allowed for NUMBER, YEAR, and RATING type questions
      */
     min_value?: string | null;
@@ -35370,6 +35394,18 @@ export type QuestionAdmin = {
      */
     question_type?: QuestionTypeEnum;
     order?: number;
+    /**
+     * Repeating group the question belongs to; its answers are kept per row in the group's answer.
+     */
+    parent?: string | null;
+    /**
+     * Fewest rows a REPEATING_GROUP answer may have. A required group needs at least one row either way.
+     */
+    min_items?: number | null;
+    /**
+     * Most rows a REPEATING_GROUP answer may have.
+     */
+    max_items?: number | null;
     /**
      * Minimum value allowed for NUMBER, YEAR, and RATING type questions
      */
@@ -35455,6 +35491,18 @@ export type QuestionAdminRequest = {
      */
     question_type?: QuestionTypeEnum;
     order?: number;
+    /**
+     * Repeating group the question belongs to; its answers are kept per row in the group's answer.
+     */
+    parent?: string | null;
+    /**
+     * Fewest rows a REPEATING_GROUP answer may have. A required group needs at least one row either way.
+     */
+    min_items?: number | null;
+    /**
+     * Most rows a REPEATING_GROUP answer may have.
+     */
+    max_items?: number | null;
     /**
      * Minimum value allowed for NUMBER, YEAR, and RATING type questions
      */
@@ -35601,7 +35649,7 @@ export type QuestionOptionsAdminRequest = {
     question: string;
 };
 
-export type QuestionTypeEnum = 'boolean' | 'single_select' | 'multi_select' | 'text_input' | 'text_area' | 'number' | 'date' | 'file' | 'multiple_files' | 'phone_number' | 'year' | 'email' | 'url' | 'country' | 'rating' | 'datetime' | 'likert' | 'rich_text';
+export type QuestionTypeEnum = 'boolean' | 'single_select' | 'multi_select' | 'text_input' | 'text_area' | 'number' | 'date' | 'file' | 'multiple_files' | 'phone_number' | 'year' | 'email' | 'url' | 'country' | 'rating' | 'datetime' | 'likert' | 'rich_text' | 'repeating_group';
 
 export type QuestionWithAnswer = {
     readonly uuid: string;
@@ -35615,6 +35663,18 @@ export type QuestionWithAnswer = {
     readonly order: number;
     existing_answer: Answer | null;
     readonly question_options: Array<unknown> | null;
+    /**
+     * Fewest rows a REPEATING_GROUP answer may have. A required group needs at least one row either way.
+     */
+    readonly min_items: number | null;
+    /**
+     * Most rows a REPEATING_GROUP answer may have.
+     */
+    readonly max_items: number | null;
+    /**
+     * The questions of a repeating group, one column each. Empty for any other question.
+     */
+    readonly children: Array<RepeatingGroupChild>;
     /**
      * Minimum value allowed for NUMBER, YEAR, and RATING type questions
      */
@@ -35682,6 +35742,18 @@ export type QuestionWithAnswerReviewer = {
     readonly order: number;
     existing_answer: Answer | null;
     readonly question_options: Array<unknown> | null;
+    /**
+     * Fewest rows a REPEATING_GROUP answer may have. A required group needs at least one row either way.
+     */
+    readonly min_items: number | null;
+    /**
+     * Most rows a REPEATING_GROUP answer may have.
+     */
+    readonly max_items: number | null;
+    /**
+     * The questions of a repeating group, one column each. Empty for any other question.
+     */
+    readonly children: Array<RepeatingGroupChild>;
     /**
      * Minimum value allowed for NUMBER, YEAR, and RATING type questions
      */
@@ -37318,6 +37390,38 @@ export type ReopenDecisionRequest = {
      * New deadline for the decision. Without one, a deadline that has passed is cleared and one still ahead is kept.
      */
     deadline?: string | null;
+};
+
+export type RepeatingGroupChild = {
+    readonly uuid: string;
+    readonly description: string;
+    /**
+     * Additional guidance text visible to users when answering and reviewing
+     */
+    readonly user_guidance: string;
+    /**
+     * Type of question and expected answer format
+     */
+    question_type: QuestionTypeEnum;
+    readonly required: boolean;
+    readonly order: number;
+    readonly question_options: Array<QuestionOptions>;
+    /**
+     * Minimum value allowed for NUMBER, YEAR, and RATING type questions
+     */
+    readonly min_value: string | null;
+    /**
+     * Maximum value allowed for NUMBER, YEAR, and RATING type questions
+     */
+    readonly max_value: string | null;
+    /**
+     * Maximum number of characters allowed in RICH_TEXT type answers. If not set, no limit is enforced.
+     */
+    readonly rich_text_char_limit: number | null;
+    /**
+     * Toolbar level for the rich text editor: 'minimal', 'standard', or 'extended'.
+     */
+    rich_text_toolbar_level: RichTextToolbarLevelEnum;
 };
 
 export type ReplicationStats = {
@@ -43875,7 +43979,7 @@ export type SurveyQuestionRequest = {
     conditions?: Array<SurveyQuestionConditionRequest>;
 };
 
-export type SurveyQuestionTypeEnum = 'boolean' | 'single_select' | 'multi_select' | 'text_input' | 'text_area' | 'number' | 'date' | 'phone_number' | 'year' | 'email' | 'url' | 'country' | 'rating' | 'datetime' | 'likert' | 'rich_text';
+export type SurveyQuestionTypeEnum = 'boolean' | 'single_select' | 'multi_select' | 'text_input' | 'text_area' | 'number' | 'date' | 'phone_number' | 'year' | 'email' | 'url' | 'country' | 'rating' | 'datetime' | 'likert' | 'rich_text' | 'repeating_group';
 
 export type SwitchBillingModeRequest = {
     /**
