@@ -839,6 +839,12 @@ export type AgentProcessor = {
      */
     backend_type: string;
     backend_version?: string | null;
+    /**
+     * What the processor's backend can carry out, as the agent reported it when it registered, for example release_changes.
+     */
+    capabilities?: {
+        [key: string]: unknown;
+    };
     readonly created: string;
     readonly modified: string;
 };
@@ -850,6 +856,7 @@ export type AgentProcessorCreateRequest = {
      */
     backend_type: string;
     backend_version?: string | null;
+    capabilities?: Array<string>;
 };
 
 export type AgentQueueInfo = {
@@ -3917,6 +3924,7 @@ export type BookingResource = {
     readonly option_secrets: {
         [key: string]: ResourceOptionSecretStatus;
     };
+    offering_release_settings: ResourceReleaseSettings;
     readonly created_by: string;
     /**
      * Required. 128 characters or fewer. Lowercase letters, numbers and @/./+/-/_ characters
@@ -17404,6 +17412,30 @@ export type MembershipStateEnum = 'invited' | 'joined' | 'left' | 'banned';
 
 export type MergedPluginOptions = {
     /**
+     * If set to True, the offering publishes releases: an order may name one, and a resource may move to another under the rules below.
+     */
+    releases_enabled?: boolean;
+    /**
+     * What the UI calls a release, such as 'Platform version'. 'Release' when empty.
+     */
+    release_label?: string;
+    /**
+     * If set to True, an order must name a release.
+     */
+    release_required?: boolean;
+    /**
+     * Which releases a resource may move to: none; patch, within its major.minor; minor, within its major version; or any. Any when omitted.
+     */
+    release_upgrade_policy?: ReleaseUpgradePolicyEnum;
+    /**
+     * If set to True, a resource may also move to an earlier release.
+     */
+    release_allow_downgrade?: boolean;
+    /**
+     * The least stable release that may be ordered or moved to: stable, rc, beta or alpha. Stable when omitted.
+     */
+    release_minimum_stability?: ReleaseStabilityEnum;
+    /**
      * Where accounts are held: 'offering' keeps one account per offering (the historical behavior); 'provider' shares one account per user across the provider's offerings.
      */
     account_scope?: AccountScope | BlankEnum;
@@ -17930,6 +17962,30 @@ export type MergedPluginOptions = {
 };
 
 export type MergedPluginOptionsRequest = {
+    /**
+     * If set to True, the offering publishes releases: an order may name one, and a resource may move to another under the rules below.
+     */
+    releases_enabled?: boolean;
+    /**
+     * What the UI calls a release, such as 'Platform version'. 'Release' when empty.
+     */
+    release_label?: string;
+    /**
+     * If set to True, an order must name a release.
+     */
+    release_required?: boolean;
+    /**
+     * Which releases a resource may move to: none; patch, within its major.minor; minor, within its major version; or any. Any when omitted.
+     */
+    release_upgrade_policy?: ReleaseUpgradePolicyEnum;
+    /**
+     * If set to True, a resource may also move to an earlier release.
+     */
+    release_allow_downgrade?: boolean;
+    /**
+     * The least stable release that may be ordered or moved to: stable, rc, beta or alpha. Stable when omitted.
+     */
+    release_minimum_stability?: ReleaseStabilityEnum;
     /**
      * Where accounts are held: 'offering' keeps one account per offering (the historical behavior); 'provider' shares one account per user across the provider's offerings.
      */
@@ -19377,6 +19433,12 @@ export type NestedAgentProcessor = {
      */
     backend_type: string;
     backend_version?: string | null;
+    /**
+     * What the processor's backend can carry out, as the agent reported it when it registered, for example release_changes.
+     */
+    capabilities?: {
+        [key: string]: unknown;
+    };
     readonly created: string;
     readonly modified: string;
 };
@@ -22346,6 +22408,50 @@ export type OfferingReferral = {
     title?: string;
     referral_url?: string;
 };
+
+export type OfferingRelease = {
+    readonly url: string;
+    readonly uuid: string;
+    offering: string;
+    readonly offering_uuid: string;
+    /**
+     * SemVer 2.0.0 version, such as 1.2.0 or v1.2.0-rc.1.
+     */
+    version: string;
+    status?: OfferingReleaseStatusEnum;
+    released_at?: string | null;
+    /**
+     * What the release brings, in markdown.
+     */
+    changelog?: string;
+    /**
+     * The earliest version a resource may move to this release from. Any when empty.
+     */
+    min_upgrade_from?: string;
+    stability: ReleaseStabilityEnum;
+    readonly created: string;
+    readonly modified: string;
+};
+
+export type OfferingReleaseRequest = {
+    offering: string;
+    /**
+     * SemVer 2.0.0 version, such as 1.2.0 or v1.2.0-rc.1.
+     */
+    version: string;
+    status?: OfferingReleaseStatusEnum;
+    released_at?: string | null;
+    /**
+     * What the release brings, in markdown.
+     */
+    changelog?: string;
+    /**
+     * The earliest version a resource may move to this release from. Any when empty.
+     */
+    min_upgrade_from?: string;
+};
+
+export type OfferingReleaseStatusEnum = 'available' | 'deprecated';
 
 export type OfferingResourceOptionsUpdateRequest = {
     resource_options: OfferingOptionsRequest;
@@ -28847,6 +28953,19 @@ export type PatchedOfferingQoSUpdateRequest = {
      * Comma-separated QOS flags (e.g. DenyOnLimit, OverPartQOS)
      */
     flags?: string;
+};
+
+export type PatchedOfferingReleaseRequest = {
+    status?: OfferingReleaseStatusEnum;
+    released_at?: string | null;
+    /**
+     * What the release brings, in markdown.
+     */
+    changelog?: string;
+    /**
+     * The earliest version a resource may move to this release from. Any when empty.
+     */
+    min_upgrade_from?: string;
 };
 
 export type PatchedOfferingRoleRequest = {
@@ -36850,6 +36969,17 @@ export type RejectionCauseEnum = 'declined' | 'expired' | 'withdrawn' | 'proposa
 
 export type RelationshipTypeEnum = 'employment' | 'consulting' | 'equity' | 'board' | 'royalties' | 'gifts' | 'other';
 
+export type ReleaseChangelog = {
+    version: string;
+    released_at: string | null;
+    /**
+     * Markdown.
+     */
+    changelog: string;
+};
+
+export type ReleaseStabilityEnum = 'stable' | 'rc' | 'beta' | 'alpha';
+
 export type ReleaseStepReportRequest = {
     /**
      * UUID of the call step whose report is released.
@@ -36860,6 +36990,8 @@ export type ReleaseStepReportRequest = {
      */
     text?: string;
 };
+
+export type ReleaseUpgradePolicyEnum = 'none' | 'patch' | 'minor' | 'any';
 
 export type ReleasedReport = {
     call_step_uuid: string;
@@ -37883,6 +38015,7 @@ export type Resource = {
     readonly option_secrets: {
         [key: string]: ResourceOptionSecretStatus;
     };
+    offering_release_settings: ResourceReleaseSettings;
 };
 
 export type ResourceApiKey = {
@@ -38669,6 +38802,65 @@ export type ResourceReferenceScopeEnum = 'project' | 'organization';
 
 export type ResourceReferenceStateEnum = 'Creating' | 'OK' | 'Erred' | 'Updating' | 'Terminating';
 
+export type ResourceRelease = {
+    version: string;
+    released_at: string | null;
+    /**
+     * Markdown.
+     */
+    changelog: string;
+    uuid: string;
+    status: OfferingReleaseStatusEnum;
+    stability: ReleaseStabilityEnum;
+};
+
+export type ResourceReleaseSettings = {
+    enabled: boolean;
+    /**
+     * What the offering calls a release.
+     */
+    label: string;
+    upgrade_policy: ReleaseUpgradePolicyEnum;
+};
+
+export type ResourceReleaseTarget = {
+    version: string;
+    released_at: string | null;
+    /**
+     * Markdown.
+     */
+    changelog: string;
+    uuid: string;
+    status: OfferingReleaseStatusEnum;
+    stability: ReleaseStabilityEnum;
+    readonly is_upgrade: boolean;
+    readonly included_releases: Array<ReleaseChangelog>;
+};
+
+export type ResourceReleaseTargets = {
+    /**
+     * The release the resource runs; empty when none.
+     */
+    current_version: string;
+    /**
+     * The offering's release the resource runs, if the offering still has it.
+     */
+    current: ResourceRelease | null;
+    /**
+     * The release an unfinished order moves the resource to; empty when none.
+     */
+    pending_version: string;
+    settings: ResourceReleaseSettings;
+    /**
+     * The releases the resource may move to, newest first.
+     */
+    targets: Array<ResourceReleaseTarget>;
+    /**
+     * Why the resource cannot move to another release now: the offering's rules, its integration, the resource's state or an unfinished change. Empty when it can move to one of the targets.
+     */
+    change_refusal: string;
+};
+
 export type ResourceRenewRequest = {
     /**
      * Number of months to extend the subscription by.
@@ -38745,6 +38937,14 @@ export type ResourceSuggestNameRequest = {
 
 export type ResourceSwitchPlanRequest = {
     plan: string;
+};
+
+export type ResourceSwitchReleaseRequest = {
+    /**
+     * Version of the release to move the resource to.
+     */
+    release_version: string;
+    request_comment?: string;
 };
 
 export type ResourceTeamMember = {
@@ -50543,7 +50743,7 @@ export type BackendResourceReqOEnum = '-created' | 'created';
 
 export type OfferingFieldEnum = 'access_url' | 'account_settings' | 'agent_configuration' | 'aggregated_offering_count' | 'attributes' | 'backend_id' | 'backend_metadata' | 'billable' | 'billing_mode_components' | 'billing_period_applies' | 'billing_type_classification' | 'can_update_integration' | 'can_update_options' | 'category' | 'category_title' | 'category_uuid' | 'citation_count' | 'compliance_checklist' | 'compliance_checklist_details' | 'components' | 'country' | 'created' | 'customer' | 'customer_name' | 'customer_uuid' | 'datacite_doi' | 'default_access_subnets' | 'description' | 'documentation_url' | 'effective_available_limits' | 'endpoints' | 'files' | 'full_description' | 'getting_started' | 'has_compliance_requirements' | 'helpdesk_url' | 'image' | 'integration_guide' | 'is_accessible' | 'latitude' | 'longitude' | 'name' | 'offering_group' | 'offering_group_title' | 'offering_group_uuid' | 'open_for_proposals' | 'options' | 'order_count' | 'organization_groups' | 'parent_description' | 'parent_name' | 'parent_uuid' | 'partitions' | 'paused_reason' | 'plans' | 'plugin_options' | 'privacy_policy_link' | 'profile_name' | 'profile_uuid' | 'project' | 'project_name' | 'project_uuid' | 'qos_profiles' | 'quotas' | 'resource_options' | 'scope' | 'scope_error_message' | 'scope_name' | 'scope_resource' | 'scope_resource_name' | 'scope_resource_uuid' | 'scope_state' | 'scope_uuid' | 'screenshots' | 'secret_options' | 'service_attributes' | 'shared' | 'slug' | 'software_catalogs' | 'state' | 'supplier_details' | 'tags' | 'thumbnail' | 'total_cost' | 'total_cost_estimated' | 'total_customers' | 'type' | 'url' | 'user_has_consent' | 'user_has_offering_user' | 'uuid' | 'vendor_details';
 
-export type BookingResourceFieldEnum = 'api_key_counts' | 'attributes' | 'available_actions' | 'backend_id' | 'backend_metadata' | 'can_terminate' | 'category_icon' | 'category_title' | 'category_uuid' | 'consumer_reviewed_by' | 'consumer_reviewed_by_full_name' | 'consumer_reviewed_by_username' | 'created' | 'created_by' | 'created_by_full_name' | 'created_by_username' | 'creation_order' | 'current_usages' | 'customer_abbreviation' | 'customer_name' | 'customer_slug' | 'customer_uuid' | 'description' | 'display_limits' | 'downscaled' | 'effective_id' | 'end_date' | 'end_date_requested_by' | 'end_date_updated_at' | 'endpoints' | 'error_message' | 'error_traceback' | 'grace_period_end_date' | 'has_api_keys' | 'is_in_grace_period' | 'is_limit_based' | 'is_usage_based' | 'last_sync' | 'limit_usage' | 'limits' | 'modified' | 'name' | 'offering' | 'offering_account_settings' | 'offering_backend_id' | 'offering_billable' | 'offering_components' | 'offering_description' | 'offering_image' | 'offering_name' | 'offering_plugin_options' | 'offering_shared' | 'offering_slug' | 'offering_state' | 'offering_thumbnail' | 'offering_type' | 'offering_uuid' | 'option_secrets' | 'options' | 'order_in_progress' | 'parent_name' | 'parent_offering_name' | 'parent_offering_slug' | 'parent_offering_uuid' | 'parent_uuid' | 'paused' | 'plan' | 'plan_description' | 'plan_name' | 'plan_unit' | 'plan_uuid' | 'prepaid_total_component_types' | 'project' | 'project_description' | 'project_effective_end_date' | 'project_end_date' | 'project_end_date_requested_by' | 'project_is_in_grace_period' | 'project_name' | 'project_slug' | 'project_start_date' | 'project_uuid' | 'provider_description' | 'provider_name' | 'provider_slug' | 'provider_uuid' | 'renewal_date' | 'report' | 'resource_effective_end_date' | 'resource_type' | 'resource_uuid' | 'restrict_member_access' | 'scope' | 'service_settings_uuid' | 'slots' | 'slug' | 'spending_limit_status' | 'spending_limits' | 'state' | 'terminated_at' | 'url' | 'usage_limit_restriction' | 'usage_limit_resumes_at' | 'user_requires_reconsent' | 'username' | 'uuid';
+export type BookingResourceFieldEnum = 'api_key_counts' | 'attributes' | 'available_actions' | 'backend_id' | 'backend_metadata' | 'can_terminate' | 'category_icon' | 'category_title' | 'category_uuid' | 'consumer_reviewed_by' | 'consumer_reviewed_by_full_name' | 'consumer_reviewed_by_username' | 'created' | 'created_by' | 'created_by_full_name' | 'created_by_username' | 'creation_order' | 'current_usages' | 'customer_abbreviation' | 'customer_name' | 'customer_slug' | 'customer_uuid' | 'description' | 'display_limits' | 'downscaled' | 'effective_id' | 'end_date' | 'end_date_requested_by' | 'end_date_updated_at' | 'endpoints' | 'error_message' | 'error_traceback' | 'grace_period_end_date' | 'has_api_keys' | 'is_in_grace_period' | 'is_limit_based' | 'is_usage_based' | 'last_sync' | 'limit_usage' | 'limits' | 'modified' | 'name' | 'offering' | 'offering_account_settings' | 'offering_backend_id' | 'offering_billable' | 'offering_components' | 'offering_description' | 'offering_image' | 'offering_name' | 'offering_plugin_options' | 'offering_release_settings' | 'offering_shared' | 'offering_slug' | 'offering_state' | 'offering_thumbnail' | 'offering_type' | 'offering_uuid' | 'option_secrets' | 'options' | 'order_in_progress' | 'parent_name' | 'parent_offering_name' | 'parent_offering_slug' | 'parent_offering_uuid' | 'parent_uuid' | 'paused' | 'plan' | 'plan_description' | 'plan_name' | 'plan_unit' | 'plan_uuid' | 'prepaid_total_component_types' | 'project' | 'project_description' | 'project_effective_end_date' | 'project_end_date' | 'project_end_date_requested_by' | 'project_is_in_grace_period' | 'project_name' | 'project_slug' | 'project_start_date' | 'project_uuid' | 'provider_description' | 'provider_name' | 'provider_slug' | 'provider_uuid' | 'renewal_date' | 'report' | 'resource_effective_end_date' | 'resource_type' | 'resource_uuid' | 'restrict_member_access' | 'scope' | 'service_settings_uuid' | 'slots' | 'slug' | 'spending_limit_status' | 'spending_limits' | 'state' | 'terminated_at' | 'url' | 'usage_limit_restriction' | 'usage_limit_resumes_at' | 'user_requires_reconsent' | 'username' | 'uuid';
 
 export type BookingResourceOEnum = '-created' | '-name' | '-schedules' | '-type' | 'created' | 'name' | 'schedules' | 'type';
 
@@ -50641,7 +50841,7 @@ export type MaintenanceAnnouncementOEnum = '-created' | '-name' | '-overrun_minu
 
 export type MaintenanceAnnouncementTemplateOEnum = '-created' | '-name' | 'created' | 'name';
 
-export type ResourceFieldEnum = 'api_key_counts' | 'attributes' | 'available_actions' | 'backend_id' | 'backend_metadata' | 'can_terminate' | 'category_icon' | 'category_title' | 'category_uuid' | 'created' | 'creation_order' | 'current_usages' | 'customer_abbreviation' | 'customer_name' | 'customer_slug' | 'customer_uuid' | 'description' | 'display_limits' | 'downscaled' | 'effective_id' | 'end_date' | 'end_date_requested_by' | 'end_date_updated_at' | 'endpoints' | 'error_message' | 'error_traceback' | 'grace_period_end_date' | 'has_api_keys' | 'is_in_grace_period' | 'is_limit_based' | 'is_usage_based' | 'last_sync' | 'limit_usage' | 'limits' | 'modified' | 'name' | 'offering' | 'offering_account_settings' | 'offering_backend_id' | 'offering_billable' | 'offering_components' | 'offering_description' | 'offering_image' | 'offering_name' | 'offering_plugin_options' | 'offering_shared' | 'offering_slug' | 'offering_state' | 'offering_thumbnail' | 'offering_type' | 'offering_uuid' | 'option_secrets' | 'options' | 'order_in_progress' | 'parent_name' | 'parent_offering_name' | 'parent_offering_slug' | 'parent_offering_uuid' | 'parent_uuid' | 'paused' | 'plan' | 'plan_description' | 'plan_name' | 'plan_unit' | 'plan_uuid' | 'prepaid_total_component_types' | 'project' | 'project_description' | 'project_effective_end_date' | 'project_end_date' | 'project_end_date_requested_by' | 'project_is_in_grace_period' | 'project_name' | 'project_slug' | 'project_start_date' | 'project_uuid' | 'provider_description' | 'provider_name' | 'provider_slug' | 'provider_uuid' | 'renewal_date' | 'report' | 'resource_effective_end_date' | 'resource_type' | 'resource_uuid' | 'restrict_member_access' | 'scope' | 'service_settings_uuid' | 'slug' | 'spending_limit_status' | 'spending_limits' | 'state' | 'terminated_at' | 'url' | 'usage_limit_restriction' | 'usage_limit_resumes_at' | 'user_requires_reconsent' | 'username' | 'uuid';
+export type ResourceFieldEnum = 'api_key_counts' | 'attributes' | 'available_actions' | 'backend_id' | 'backend_metadata' | 'can_terminate' | 'category_icon' | 'category_title' | 'category_uuid' | 'created' | 'creation_order' | 'current_usages' | 'customer_abbreviation' | 'customer_name' | 'customer_slug' | 'customer_uuid' | 'description' | 'display_limits' | 'downscaled' | 'effective_id' | 'end_date' | 'end_date_requested_by' | 'end_date_updated_at' | 'endpoints' | 'error_message' | 'error_traceback' | 'grace_period_end_date' | 'has_api_keys' | 'is_in_grace_period' | 'is_limit_based' | 'is_usage_based' | 'last_sync' | 'limit_usage' | 'limits' | 'modified' | 'name' | 'offering' | 'offering_account_settings' | 'offering_backend_id' | 'offering_billable' | 'offering_components' | 'offering_description' | 'offering_image' | 'offering_name' | 'offering_plugin_options' | 'offering_release_settings' | 'offering_shared' | 'offering_slug' | 'offering_state' | 'offering_thumbnail' | 'offering_type' | 'offering_uuid' | 'option_secrets' | 'options' | 'order_in_progress' | 'parent_name' | 'parent_offering_name' | 'parent_offering_slug' | 'parent_offering_uuid' | 'parent_uuid' | 'paused' | 'plan' | 'plan_description' | 'plan_name' | 'plan_unit' | 'plan_uuid' | 'prepaid_total_component_types' | 'project' | 'project_description' | 'project_effective_end_date' | 'project_end_date' | 'project_end_date_requested_by' | 'project_is_in_grace_period' | 'project_name' | 'project_slug' | 'project_start_date' | 'project_uuid' | 'provider_description' | 'provider_name' | 'provider_slug' | 'provider_uuid' | 'renewal_date' | 'report' | 'resource_effective_end_date' | 'resource_type' | 'resource_uuid' | 'restrict_member_access' | 'scope' | 'service_settings_uuid' | 'slug' | 'spending_limit_status' | 'spending_limits' | 'state' | 'terminated_at' | 'url' | 'usage_limit_restriction' | 'usage_limit_resumes_at' | 'user_requires_reconsent' | 'username' | 'uuid';
 
 export type MarketplaceCategoryFieldEnum = 'articles' | 'available_offerings_count' | 'columns' | 'components' | 'default_vm_category' | 'default_volume_category' | 'description' | 'group' | 'icon' | 'offering_count' | 'sections' | 'title' | 'url' | 'uuid';
 
@@ -73652,6 +73852,153 @@ export type MarketplaceOfferingReferralsRetrieveResponses = {
 
 export type MarketplaceOfferingReferralsRetrieveResponse = MarketplaceOfferingReferralsRetrieveResponses[keyof MarketplaceOfferingReferralsRetrieveResponses];
 
+export type MarketplaceOfferingReleasesListData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Offering URL
+         */
+        offering?: string;
+        /**
+         * Offering UUID
+         */
+        offering_uuid?: string;
+        /**
+         * A page number within the paginated result set.
+         */
+        page?: number;
+        /**
+         * Number of results to return per page.
+         */
+        page_size?: number;
+        status?: OfferingReleaseStatusEnum;
+        /**
+         * Version
+         */
+        version?: string;
+    };
+    url: '/api/marketplace-offering-releases/';
+};
+
+export type MarketplaceOfferingReleasesListResponses = {
+    200: Array<OfferingRelease>;
+};
+
+export type MarketplaceOfferingReleasesListResponse = MarketplaceOfferingReleasesListResponses[keyof MarketplaceOfferingReleasesListResponses];
+
+export type MarketplaceOfferingReleasesCountData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Offering URL
+         */
+        offering?: string;
+        /**
+         * Offering UUID
+         */
+        offering_uuid?: string;
+        /**
+         * A page number within the paginated result set.
+         */
+        page?: number;
+        /**
+         * Number of results to return per page.
+         */
+        page_size?: number;
+        status?: OfferingReleaseStatusEnum;
+        /**
+         * Version
+         */
+        version?: string;
+    };
+    url: '/api/marketplace-offering-releases/';
+};
+
+export type MarketplaceOfferingReleasesCountResponses = {
+    /**
+     * No response body
+     */
+    200: unknown;
+};
+
+export type MarketplaceOfferingReleasesCreateData = {
+    body: OfferingReleaseRequest;
+    path?: never;
+    query?: never;
+    url: '/api/marketplace-offering-releases/';
+};
+
+export type MarketplaceOfferingReleasesCreateResponses = {
+    201: OfferingRelease;
+};
+
+export type MarketplaceOfferingReleasesCreateResponse = MarketplaceOfferingReleasesCreateResponses[keyof MarketplaceOfferingReleasesCreateResponses];
+
+export type MarketplaceOfferingReleasesDestroyData = {
+    body?: never;
+    path: {
+        uuid: string;
+    };
+    query?: never;
+    url: '/api/marketplace-offering-releases/{uuid}/';
+};
+
+export type MarketplaceOfferingReleasesDestroyResponses = {
+    /**
+     * No response body
+     */
+    204: void;
+};
+
+export type MarketplaceOfferingReleasesDestroyResponse = MarketplaceOfferingReleasesDestroyResponses[keyof MarketplaceOfferingReleasesDestroyResponses];
+
+export type MarketplaceOfferingReleasesRetrieveData = {
+    body?: never;
+    path: {
+        uuid: string;
+    };
+    query?: never;
+    url: '/api/marketplace-offering-releases/{uuid}/';
+};
+
+export type MarketplaceOfferingReleasesRetrieveResponses = {
+    200: OfferingRelease;
+};
+
+export type MarketplaceOfferingReleasesRetrieveResponse = MarketplaceOfferingReleasesRetrieveResponses[keyof MarketplaceOfferingReleasesRetrieveResponses];
+
+export type MarketplaceOfferingReleasesPartialUpdateData = {
+    body?: PatchedOfferingReleaseRequest;
+    path: {
+        uuid: string;
+    };
+    query?: never;
+    url: '/api/marketplace-offering-releases/{uuid}/';
+};
+
+export type MarketplaceOfferingReleasesPartialUpdateResponses = {
+    200: OfferingRelease;
+};
+
+export type MarketplaceOfferingReleasesPartialUpdateResponse = MarketplaceOfferingReleasesPartialUpdateResponses[keyof MarketplaceOfferingReleasesPartialUpdateResponses];
+
+export type MarketplaceOfferingReleasesUpdateData = {
+    body: OfferingReleaseRequest;
+    path: {
+        uuid: string;
+    };
+    query?: never;
+    url: '/api/marketplace-offering-releases/{uuid}/';
+};
+
+export type MarketplaceOfferingReleasesUpdateResponses = {
+    200: OfferingRelease;
+};
+
+export type MarketplaceOfferingReleasesUpdateResponse = MarketplaceOfferingReleasesUpdateResponses[keyof MarketplaceOfferingReleasesUpdateResponses];
+
 export type MarketplaceOfferingRolesListData = {
     body?: never;
     path?: never;
@@ -88394,6 +88741,21 @@ export type MarketplaceResourcesReallocateLimitsResponses = {
 
 export type MarketplaceResourcesReallocateLimitsResponse = MarketplaceResourcesReallocateLimitsResponses[keyof MarketplaceResourcesReallocateLimitsResponses];
 
+export type MarketplaceResourcesReleaseTargetsRetrieveData = {
+    body?: never;
+    path: {
+        uuid: string;
+    };
+    query?: never;
+    url: '/api/marketplace-resources/{uuid}/release_targets/';
+};
+
+export type MarketplaceResourcesReleaseTargetsRetrieveResponses = {
+    200: ResourceReleaseTargets;
+};
+
+export type MarketplaceResourcesReleaseTargetsRetrieveResponse = MarketplaceResourcesReleaseTargetsRetrieveResponses[keyof MarketplaceResourcesReleaseTargetsRetrieveResponses];
+
 export type MarketplaceResourcesRenewData = {
     body: ResourceRenewRequest;
     path: {
@@ -88582,6 +88944,21 @@ export type MarketplaceResourcesSwitchPlanResponses = {
 };
 
 export type MarketplaceResourcesSwitchPlanResponse = MarketplaceResourcesSwitchPlanResponses[keyof MarketplaceResourcesSwitchPlanResponses];
+
+export type MarketplaceResourcesSwitchReleaseData = {
+    body: ResourceSwitchReleaseRequest;
+    path: {
+        uuid: string;
+    };
+    query?: never;
+    url: '/api/marketplace-resources/{uuid}/switch_release/';
+};
+
+export type MarketplaceResourcesSwitchReleaseResponses = {
+    200: OrderUuid;
+};
+
+export type MarketplaceResourcesSwitchReleaseResponse = MarketplaceResourcesSwitchReleaseResponses[keyof MarketplaceResourcesSwitchReleaseResponses];
 
 export type MarketplaceResourcesTeamListData = {
     body?: never;
