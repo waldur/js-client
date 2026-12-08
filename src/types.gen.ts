@@ -17420,17 +17420,9 @@ export type MembershipStateEnum = 'invited' | 'joined' | 'left' | 'banned';
 
 export type MergedPluginOptions = {
     /**
-     * If set to True, the offering publishes releases: an order may name one, and a resource may move to another under the rules below.
+     * If set to True, the offering publishes releases: an order may name one through the offering's release option, and a resource may move to another under the rules below.
      */
     releases_enabled?: boolean;
-    /**
-     * What the UI calls a release, such as 'Platform version'. 'Release' when empty.
-     */
-    release_label?: string;
-    /**
-     * If set to True, an order must name a release.
-     */
-    release_required?: boolean;
     /**
      * Which releases a resource may move to: none; patch, within its major.minor; minor, within its major version; or any. Any when omitted.
      */
@@ -17971,17 +17963,9 @@ export type MergedPluginOptions = {
 
 export type MergedPluginOptionsRequest = {
     /**
-     * If set to True, the offering publishes releases: an order may name one, and a resource may move to another under the rules below.
+     * If set to True, the offering publishes releases: an order may name one through the offering's release option, and a resource may move to another under the rules below.
      */
     releases_enabled?: boolean;
-    /**
-     * What the UI calls a release, such as 'Platform version'. 'Release' when empty.
-     */
-    release_label?: string;
-    /**
-     * If set to True, an order must name a release.
-     */
-    release_required?: boolean;
     /**
      * Which releases a resource may move to: none; patch, within its major.minor; minor, within its major version; or any. Any when omitted.
      */
@@ -26154,6 +26138,10 @@ export type OptionDefaultConfigs = {
     default_storage_data_disk_gb?: number;
     default_storage_san_disk_gb?: number;
     /**
+     * Whether customers pick the cluster's Kubernetes version from available_kubernetes_versions. Turn it off where something else decides the version, such as the release the order names; an order then names none. On when omitted.
+     */
+    kubernetes_version_enabled?: boolean;
+    /**
      * Comma-separated list of Kubernetes versions (e.g., 1.32.0,1.33.0,1.34.0)
      */
     available_kubernetes_versions?: string;
@@ -26325,6 +26313,10 @@ export type OptionDefaultConfigsRequest = {
     default_worker_data_disk_gb?: number;
     default_storage_data_disk_gb?: number;
     default_storage_san_disk_gb?: number;
+    /**
+     * Whether customers pick the cluster's Kubernetes version from available_kubernetes_versions. Turn it off where something else decides the version, such as the release the order names; an order then names none. On when omitted.
+     */
+    kubernetes_version_enabled?: boolean;
     /**
      * Comma-separated list of Kubernetes versions (e.g., 1.32.0,1.33.0,1.34.0)
      */
@@ -26545,7 +26537,7 @@ export type OptionFieldRequest = {
     transform?: OptionTransformRequest | null;
 };
 
-export type OptionFieldTypeEnum = 'boolean' | 'integer' | 'money' | 'string' | 'text' | 'html_text' | 'select_string' | 'select_string_multi' | 'select_openstack_tenant' | 'select_multiple_openstack_tenants' | 'select_openstack_instance' | 'select_multiple_openstack_instances' | 'resource_reference' | 'date' | 'time' | 'conditional_cascade' | 'component_multiplier' | 'component_formula' | 'component_sum' | 'k8s_cluster_config' | 'k8s_egress_rules' | 'storage_folder_manager' | 'cidr' | 'ipsec_vpn_config' | 'secret';
+export type OptionFieldTypeEnum = 'boolean' | 'integer' | 'money' | 'string' | 'text' | 'html_text' | 'select_string' | 'select_string_multi' | 'select_openstack_tenant' | 'select_multiple_openstack_tenants' | 'select_openstack_instance' | 'select_multiple_openstack_instances' | 'resource_reference' | 'date' | 'time' | 'conditional_cascade' | 'component_multiplier' | 'component_formula' | 'component_sum' | 'k8s_cluster_config' | 'k8s_egress_rules' | 'storage_folder_manager' | 'cidr' | 'ipsec_vpn_config' | 'secret' | 'release';
 
 export type OptionGroupEnum = 'main' | 'compute' | 'networking' | 'access' | 'storage' | 'addons' | 'credentials' | 'security' | 'support' | 'billing' | 'advanced';
 
@@ -26601,10 +26593,16 @@ export type OptionVisibleIf = {
      */
     field: string;
     /**
-     * The option is shown when the referenced option has one of these values. For a multi-select option, when any of its selected values is listed.
+     * in (the default): the option is shown when the referenced option has one of the values. not_empty: when the referenced option has any value; a blank text, an empty list or nothing is no value, while 0 is a value. not_empty cannot refer to a boolean option.
      */
-    values: Array<boolean | string>;
+    operator?: OptionVisibleIfOperatorEnum;
+    /**
+     * The option is shown when the referenced option has one of these values. For a multi-select option, when any of its selected values is listed. Required unless the operator is not_empty, which does not use them.
+     */
+    values?: Array<boolean | string>;
 };
+
+export type OptionVisibleIfOperatorEnum = 'in' | 'not_empty';
 
 export type OptionVisibleIfRequest = {
     /**
@@ -26612,9 +26610,13 @@ export type OptionVisibleIfRequest = {
      */
     field: string;
     /**
-     * The option is shown when the referenced option has one of these values. For a multi-select option, when any of its selected values is listed.
+     * in (the default): the option is shown when the referenced option has one of the values. not_empty: when the referenced option has any value; a blank text, an empty list or nothing is no value, while 0 is a value. not_empty cannot refer to a boolean option.
      */
-    values: Array<boolean | string>;
+    operator?: OptionVisibleIfOperatorEnum;
+    /**
+     * The option is shown when the referenced option has one of these values. For a multi-select option, when any of its selected values is listed. Required unless the operator is not_empty, which does not use them.
+     */
+    values?: Array<boolean | string>;
 };
 
 export type OrcidCallbackRequest = {
