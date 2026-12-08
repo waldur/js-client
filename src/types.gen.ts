@@ -24085,6 +24085,14 @@ export type OpenStackFloatingIp = {
 
 export type OpenStackFloatingIpAttachRequest = {
     port: string;
+    /**
+     * IPv4 address among the port's fixed IPs to map the floating IP to. Required when the port has more than one IPv4 fixed IP; defaults to the port's only IPv4 fixed IP otherwise.
+     */
+    fixed_ip_address?: string;
+    /**
+     * If the target fixed IP already has a floating IP, detach that one first. The detached floating IP stays allocated in the tenant. If the attachment then fails, it is re-attached.
+     */
+    replace_existing?: boolean;
 };
 
 export type OpenStackFloatingIpDescriptionUpdateRequest = {
