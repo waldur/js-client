@@ -9489,6 +9489,10 @@ export type Customer = {
      * Number of extra days after project end date before resources are terminated
      */
     grace_period_days?: number | null;
+    /**
+     * When enabled, project invitations are sent and can be accepted before the project's start date. Turning this on sends invitations that are already waiting. Turning it off does not withdraw invitations already sent. Resource orders still wait for the start date. An invitation sent early stays valid until the invitation lifetime has passed after the start date.
+     */
+    allow_project_invitations_before_start?: boolean;
     user_email_patterns?: Array<string>;
     user_affiliations?: Array<string>;
     user_identity_sources?: Array<string>;
@@ -10017,6 +10021,10 @@ export type CustomerRequest = {
      * Number of extra days after project end date before resources are terminated
      */
     grace_period_days?: number | null;
+    /**
+     * When enabled, project invitations are sent and can be accepted before the project's start date. Turning this on sends invitations that are already waiting. Turning it off does not withdraw invitations already sent. Resource orders still wait for the start date. An invitation sent early stays valid until the invitation lifetime has passed after the start date.
+     */
+    allow_project_invitations_before_start?: boolean;
     user_email_patterns?: Array<string>;
     user_affiliations?: Array<string>;
     user_identity_sources?: Array<string>;
@@ -28256,6 +28264,10 @@ export type PatchedCustomerRequest = {
      * Number of extra days after project end date before resources are terminated
      */
     grace_period_days?: number | null;
+    /**
+     * When enabled, project invitations are sent and can be accepted before the project's start date. Turning this on sends invitations that are already waiting. Turning it off does not withdraw invitations already sent. Resource orders still wait for the start date. An invitation sent early stays valid until the invitation lifetime has passed after the start date.
+     */
+    allow_project_invitations_before_start?: boolean;
     user_email_patterns?: Array<string>;
     user_affiliations?: Array<string>;
     user_identity_sources?: Array<string>;
@@ -35819,6 +35831,13 @@ export type QuestionAnswer = {
 };
 
 export type QuestionCondition = {
+    /**
+     * UUID (hex) of the question this condition depends on. Match the parent by it: descriptions need not be unique.
+     */
+    question_uuid: string;
+    /**
+     * Description of the question this condition depends on, for display.
+     */
     question_description: string;
     operator: string;
     required_value: {
@@ -47861,6 +47880,10 @@ export type CustomerRequestForm = {
      * Number of extra days after project end date before resources are terminated
      */
     grace_period_days?: number | null;
+    /**
+     * When enabled, project invitations are sent and can be accepted before the project's start date. Turning this on sends invitations that are already waiting. Turning it off does not withdraw invitations already sent. Resource orders still wait for the start date. An invitation sent early stays valid until the invitation lifetime has passed after the start date.
+     */
+    allow_project_invitations_before_start?: boolean;
     user_email_patterns?: Array<string>;
     user_affiliations?: Array<string>;
     user_identity_sources?: Array<string>;
@@ -47967,6 +47990,10 @@ export type CustomerRequestMultipart = {
      * Number of extra days after project end date before resources are terminated
      */
     grace_period_days?: number | null;
+    /**
+     * When enabled, project invitations are sent and can be accepted before the project's start date. Turning this on sends invitations that are already waiting. Turning it off does not withdraw invitations already sent. Resource orders still wait for the start date. An invitation sent early stays valid until the invitation lifetime has passed after the start date.
+     */
+    allow_project_invitations_before_start?: boolean;
     user_email_patterns?: Array<string>;
     user_affiliations?: Array<string>;
     user_identity_sources?: Array<string>;
@@ -48073,6 +48100,10 @@ export type PatchedCustomerRequestForm = {
      * Number of extra days after project end date before resources are terminated
      */
     grace_period_days?: number | null;
+    /**
+     * When enabled, project invitations are sent and can be accepted before the project's start date. Turning this on sends invitations that are already waiting. Turning it off does not withdraw invitations already sent. Resource orders still wait for the start date. An invitation sent early stays valid until the invitation lifetime has passed after the start date.
+     */
+    allow_project_invitations_before_start?: boolean;
     user_email_patterns?: Array<string>;
     user_affiliations?: Array<string>;
     user_identity_sources?: Array<string>;
@@ -48179,6 +48210,10 @@ export type PatchedCustomerRequestMultipart = {
      * Number of extra days after project end date before resources are terminated
      */
     grace_period_days?: number | null;
+    /**
+     * When enabled, project invitations are sent and can be accepted before the project's start date. Turning this on sends invitations that are already waiting. Turning it off does not withdraw invitations already sent. Resource orders still wait for the start date. An invitation sent early stays valid until the invitation lifetime has passed after the start date.
+     */
+    allow_project_invitations_before_start?: boolean;
     user_email_patterns?: Array<string>;
     user_affiliations?: Array<string>;
     user_identity_sources?: Array<string>;
@@ -50907,7 +50942,7 @@ export type CustomerPermissionReviewOEnum = '-closed' | '-created' | 'closed' | 
 
 export type CustomerQuotasQuotaNameEnum = 'estimated_price' | 'nc_resource_count' | 'os_cpu_count' | 'os_ram_size' | 'os_storage_size' | 'vpc_cpu_count' | 'vpc_floating_ip_count' | 'vpc_instance_count' | 'vpc_ram_size' | 'vpc_storage_size';
 
-export type CustomerFieldEnum = 'abbreviation' | 'access_subnets' | 'accounting_start_date' | 'address' | 'agreement_number' | 'apartment_nr' | 'archived' | 'backend_id' | 'bank_account' | 'bank_name' | 'billing_price_estimate' | 'blocked' | 'call_managing_organization_uuid' | 'city' | 'contact_details' | 'country' | 'country_name' | 'created' | 'customer_credit' | 'customer_unallocated_credit' | 'default_affiliations' | 'default_tax_percent' | 'description' | 'display_billing_info_in_projects' | 'display_name' | 'domain' | 'email' | 'grace_period_days' | 'has_active_helpdesk' | 'has_affiliate_links' | 'homepage' | 'house_nr' | 'household' | 'image' | 'invoice_emails' | 'is_private_person' | 'is_service_provider' | 'is_service_provider_manager_only' | 'latitude' | 'longitude' | 'max_service_accounts' | 'name' | 'native_name' | 'notification_emails' | 'organization_groups' | 'parish' | 'payment_profiles' | 'phone_number' | 'postal' | 'project_metadata_checklist' | 'project_slug_template' | 'projects_count' | 'registration_code' | 'service_provider' | 'service_provider_uuid' | 'slug' | 'sponsor_number' | 'state' | 'street' | 'url' | 'user_affiliations' | 'user_assurance_levels' | 'user_email_patterns' | 'user_identity_sources' | 'user_nationalities' | 'user_organization_types' | 'users_count' | 'uuid' | 'vat_code' | 'vat_code_verified' | 'vat_percent' | 'vat_rule';
+export type CustomerFieldEnum = 'abbreviation' | 'access_subnets' | 'accounting_start_date' | 'address' | 'agreement_number' | 'allow_project_invitations_before_start' | 'apartment_nr' | 'archived' | 'backend_id' | 'bank_account' | 'bank_name' | 'billing_price_estimate' | 'blocked' | 'call_managing_organization_uuid' | 'city' | 'contact_details' | 'country' | 'country_name' | 'created' | 'customer_credit' | 'customer_unallocated_credit' | 'default_affiliations' | 'default_tax_percent' | 'description' | 'display_billing_info_in_projects' | 'display_name' | 'domain' | 'email' | 'grace_period_days' | 'has_active_helpdesk' | 'has_affiliate_links' | 'homepage' | 'house_nr' | 'household' | 'image' | 'invoice_emails' | 'is_private_person' | 'is_service_provider' | 'is_service_provider_manager_only' | 'latitude' | 'longitude' | 'max_service_accounts' | 'name' | 'native_name' | 'notification_emails' | 'organization_groups' | 'parish' | 'payment_profiles' | 'phone_number' | 'postal' | 'project_metadata_checklist' | 'project_slug_template' | 'projects_count' | 'registration_code' | 'service_provider' | 'service_provider_uuid' | 'slug' | 'sponsor_number' | 'state' | 'street' | 'url' | 'user_affiliations' | 'user_assurance_levels' | 'user_email_patterns' | 'user_identity_sources' | 'user_nationalities' | 'user_organization_types' | 'users_count' | 'uuid' | 'vat_code' | 'vat_code_verified' | 'vat_percent' | 'vat_rule';
 
 export type CustomerUserFieldEnum = 'email' | 'expiration_time' | 'full_name' | 'image' | 'projects' | 'role_name' | 'url' | 'username' | 'uuid';
 
