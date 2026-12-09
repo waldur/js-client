@@ -4699,7 +4699,14 @@ export type CallNotificationMailType = {
      * Whether staff reworded this mail for the whole portal.
      */
     portal_overridden: boolean;
+    /**
+     * The call's wording, for every step.
+     */
     override: CallNotificationOverride | null;
+    /**
+     * The steps' own wording of the step mail, each sent in place of the call's for its step; empty for every other mail.
+     */
+    step_overrides: Array<CallNotificationOverride>;
 };
 
 export type CallNotificationOverride = {
@@ -4707,6 +4714,11 @@ export type CallNotificationOverride = {
     readonly key: string;
     mail_type: string;
     variant?: string;
+    /**
+     * Key of the step whose mail this words, for the step mail only; empty for the call's wording of every step.
+     */
+    step?: string | null;
+    readonly step_name: string | null;
     subject: string;
     body_text: string;
     body_html?: string;
@@ -4718,6 +4730,10 @@ export type CallNotificationOverride = {
 export type CallNotificationOverrideRequest = {
     mail_type: string;
     variant?: string;
+    /**
+     * Key of the step whose mail this words, for the step mail only; empty for the call's wording of every step.
+     */
+    step?: string | null;
     subject: string;
     body_text: string;
     body_html?: string;
@@ -8096,6 +8112,7 @@ export type ConstanceSettings = {
     K8S_JOB_TIMEOUT?: number;
     ENABLE_STRICT_CHECK_ACCEPTING_INVITATION?: boolean;
     INVITATION_DISABLE_MULTIPLE_ROLES?: boolean;
+    INVITATION_REMINDER_HOURS_BEFORE_EXPIRATION?: number;
     ONLY_ONE_PROJECT_MANAGER?: boolean;
     DEFAULT_IDP?: DefaultidpEnum | BlankEnum;
     DOCS_URL?: string;
@@ -8483,6 +8500,7 @@ export type ConstanceSettingsRequest = {
     K8S_JOB_TIMEOUT?: number;
     ENABLE_STRICT_CHECK_ACCEPTING_INVITATION?: boolean;
     INVITATION_DISABLE_MULTIPLE_ROLES?: boolean;
+    INVITATION_REMINDER_HOURS_BEFORE_EXPIRATION?: number;
     ONLY_ONE_PROJECT_MANAGER?: boolean;
     DEFAULT_IDP?: DefaultidpEnum | BlankEnum;
     DOCS_URL?: string;
@@ -20469,7 +20487,7 @@ export type NotificationPreview = {
      */
     enabled: boolean;
     /**
-     * Whose wording: the call's own, the portal's, or Waldur's.
+     * Whose wording: the step's own, the call's, the portal's, or Waldur's.
      */
     source: NotificationPreviewSourceEnum;
     step: string | null;
@@ -20487,12 +20505,41 @@ export type NotificationPreviewDraftRequest = {
     days_before?: number;
     mail_type?: string;
     variant?: string;
+    /**
+     * Whether the draft is the step's own wording, not the call's.
+     */
+    for_step?: boolean;
     subject: string;
     body_text: string;
     body_html?: string;
 };
 
-export type NotificationPreviewSourceEnum = 'call' | 'portal' | 'default';
+export type NotificationPreviewSendRequest = {
+    step?: string;
+    trigger?: TriggerEnum;
+    recipient?: RecipientEnum;
+    days_before?: number;
+    mail_type?: string;
+    variant?: string;
+    /**
+     * Whether the draft is the step's own wording, not the call's.
+     */
+    for_step?: boolean;
+    subject?: string;
+    body_text?: string;
+    body_html?: string;
+};
+
+export type NotificationPreviewSendResult = {
+    sent: boolean;
+    /**
+     * The address the preview went to.
+     */
+    email: string;
+    detail: string;
+};
+
+export type NotificationPreviewSourceEnum = 'step' | 'call' | 'portal' | 'default';
 
 export type NotificationRecipient = {
     full_name?: string | null;
@@ -27693,6 +27740,10 @@ export type PatchedCallManagingOrganisationRequest = {
 export type PatchedCallNotificationOverrideRequest = {
     mail_type?: string;
     variant?: string;
+    /**
+     * Key of the step whose mail this words, for the step mail only; empty for the call's wording of every step.
+     */
+    step?: string | null;
     subject?: string;
     body_text?: string;
     body_html?: string;
@@ -46901,7 +46952,7 @@ export type WorkflowDescriptionNotifications = {
     flags: Array<WorkflowDescriptionFlag>;
     always_sent: Array<WorkflowDescriptionAlwaysSent>;
     /**
-     * Keys of the mail types the call words itself.
+     * Keys of the mail types the call words itself; a step's own wording as <mail type key>@<step key>.
      */
     customised: Array<string>;
 };
@@ -47009,9 +47060,13 @@ export type WorkflowDescriptionRule = {
      */
     variant: string;
     /**
-     * Whether the call words this mail itself.
+     * Whether the call words this mail itself, for every step or for this one.
      */
     customised: boolean;
+    /**
+     * Whether this step words the mail for itself, in place of the call's wording.
+     */
+    step_customised?: boolean;
 };
 
 export type WorkflowDescriptionRunCondition = {
@@ -49008,6 +49063,7 @@ export type ConstanceSettingsRequestForm = {
     K8S_JOB_TIMEOUT?: number;
     ENABLE_STRICT_CHECK_ACCEPTING_INVITATION?: boolean;
     INVITATION_DISABLE_MULTIPLE_ROLES?: boolean;
+    INVITATION_REMINDER_HOURS_BEFORE_EXPIRATION?: number;
     ONLY_ONE_PROJECT_MANAGER?: boolean;
     DEFAULT_IDP?: DefaultidpEnum | BlankEnum;
     DOCS_URL?: string;
@@ -49395,6 +49451,7 @@ export type ConstanceSettingsRequestMultipart = {
     K8S_JOB_TIMEOUT?: number;
     ENABLE_STRICT_CHECK_ACCEPTING_INVITATION?: boolean;
     INVITATION_DISABLE_MULTIPLE_ROLES?: boolean;
+    INVITATION_REMINDER_HOURS_BEFORE_EXPIRATION?: number;
     ONLY_ONE_PROJECT_MANAGER?: boolean;
     DEFAULT_IDP?: DefaultidpEnum | BlankEnum;
     DOCS_URL?: string;
@@ -120183,6 +120240,21 @@ export type ProposalProtectedCallsNotificationPreviewDraftResponses = {
 };
 
 export type ProposalProtectedCallsNotificationPreviewDraftResponse = ProposalProtectedCallsNotificationPreviewDraftResponses[keyof ProposalProtectedCallsNotificationPreviewDraftResponses];
+
+export type ProposalProtectedCallsNotificationPreviewSendData = {
+    body?: NotificationPreviewSendRequest;
+    path: {
+        uuid: string;
+    };
+    query?: never;
+    url: '/api/proposal-protected-calls/{uuid}/notification_preview_send/';
+};
+
+export type ProposalProtectedCallsNotificationPreviewSendResponses = {
+    200: NotificationPreviewSendResult;
+};
+
+export type ProposalProtectedCallsNotificationPreviewSendResponse = ProposalProtectedCallsNotificationPreviewSendResponses[keyof ProposalProtectedCallsNotificationPreviewSendResponses];
 
 export type ProposalProtectedCallsNotifyProposalsData = {
     body: NotifyProposalsRequest;
