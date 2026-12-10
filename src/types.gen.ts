@@ -5092,6 +5092,11 @@ export type CallReviewerPool = {
     readonly call: string;
     readonly call_uuid: string;
     readonly call_name: string;
+    /**
+     * The round the reviewer is invited for, on a call whose team is per round; null for every round.
+     */
+    readonly round_uuid: string | null;
+    readonly round_name: string | null;
     readonly reviewer: string | null;
     /**
      * Get reviewer profile UUID if available.
@@ -7384,6 +7389,10 @@ export type CompleteRoundResponse = {
     readonly adopted_at: string | null;
     readonly url: string;
     readonly proposals: Array<ProtectedProposalList>;
+    readonly panel_chair_uuid: string | null;
+    readonly panel_chair_name: string | null;
+    readonly panel_vice_chair_uuid: string | null;
+    readonly panel_vice_chair_name: string | null;
     readonly results_published_by_name: string | null;
     /**
      * Proposals of the round whose decision is recorded but not yet published. After publication, decisions that could not be carried out; publishing the results again retries them. Null for anyone who may not see held decisions.
@@ -8100,6 +8109,7 @@ export type ConstanceSettings = {
     MARKETPLACE_LANDING_PAGE?: string;
     MARKETPLACE_LAYOUT_MODE?: MarketplacelayoutmodeEnum;
     MARKETPLACE_CARD_STYLE?: MarketplacecardstyleEnum;
+    RESOURCE_ENDING_EMAIL_REMINDERS?: Array<string>;
     ENABLE_STALE_RESOURCE_NOTIFICATIONS?: boolean;
     SEND_INVOICES_ON_FINALIZATION?: boolean;
     ENABLE_ISSUES_FOR_USER_SSH_KEY_CHANGES?: boolean;
@@ -8450,6 +8460,7 @@ export type ConstanceSettings = {
     PASSWORD_FAILURES_PER_ADDRESS_WINDOW_MINUTES?: number;
     PASSWORD_FAILURES_PER_ADDRESS_COOLOFF_MINUTES?: number;
     REAUTHENTICATION_GRANT_LIFETIME_SECONDS?: number;
+    REAUTHENTICATION_REVEAL_REUSE_SECONDS?: number;
     PAT_ENABLED?: boolean;
     PAT_MAX_LIFETIME_DAYS?: number;
     PAT_MAX_TOKENS_PER_USER?: number;
@@ -8488,6 +8499,7 @@ export type ConstanceSettingsRequest = {
     MARKETPLACE_LANDING_PAGE?: string;
     MARKETPLACE_LAYOUT_MODE?: MarketplacelayoutmodeEnum;
     MARKETPLACE_CARD_STYLE?: MarketplacecardstyleEnum;
+    RESOURCE_ENDING_EMAIL_REMINDERS?: Array<string>;
     ENABLE_STALE_RESOURCE_NOTIFICATIONS?: boolean;
     SEND_INVOICES_ON_FINALIZATION?: boolean;
     ENABLE_ISSUES_FOR_USER_SSH_KEY_CHANGES?: boolean;
@@ -8838,6 +8850,7 @@ export type ConstanceSettingsRequest = {
     PASSWORD_FAILURES_PER_ADDRESS_WINDOW_MINUTES?: number;
     PASSWORD_FAILURES_PER_ADDRESS_COOLOFF_MINUTES?: number;
     REAUTHENTICATION_GRANT_LIFETIME_SECONDS?: number;
+    REAUTHENTICATION_REVEAL_REUSE_SECONDS?: number;
     PAT_ENABLED?: boolean;
     PAT_MAX_LIFETIME_DAYS?: number;
     PAT_MAX_TOKENS_PER_USER?: number;
@@ -11964,6 +11977,10 @@ export type EmailHookRequest = {
 };
 
 export type EmailInvitationRequest = {
+    /**
+     * The round the reviewers are invited for, on a call whose team is per round. Left out on a call whose team is the same for every round.
+     */
+    round?: string | null;
     /**
      * Email address to send the invitation to
      */
@@ -17498,7 +17515,7 @@ export type MergedPluginOptions = {
      */
     resource_expiration_threshold?: number;
     /**
-     * Days before a resource's end date on which its users are reminded, by email and on the dashboard. When empty or unset, the email goes out 7 days and 1 day before the end, and the dashboard follows USER_ACTIONS_DEFAULT_EXPIRATION_REMINDERS. Only staff can change it.
+     * Days before a resource's end date on which its users are reminded, by email and on the dashboard. When empty or unset, the email follows RESOURCE_ENDING_EMAIL_REMINDERS, and goes out 7 days and 1 day before the end when that is empty too; the dashboard follows USER_ACTIONS_DEFAULT_EXPIRATION_REMINDERS. Only staff can change it.
      */
     resource_expiration_reminders?: Array<number>;
     /**
@@ -18041,7 +18058,7 @@ export type MergedPluginOptionsRequest = {
      */
     resource_expiration_threshold?: number;
     /**
-     * Days before a resource's end date on which its users are reminded, by email and on the dashboard. When empty or unset, the email goes out 7 days and 1 day before the end, and the dashboard follows USER_ACTIONS_DEFAULT_EXPIRATION_REMINDERS. Only staff can change it.
+     * Days before a resource's end date on which its users are reminded, by email and on the dashboard. When empty or unset, the email follows RESOURCE_ENDING_EMAIL_REMINDERS, and goes out 7 days and 1 day before the end when that is empty too; the dashboard follows USER_ACTIONS_DEFAULT_EXPIRATION_REMINDERS. Only staff can change it.
      */
     resource_expiration_reminders?: Array<number>;
     /**
@@ -21597,6 +21614,24 @@ export type OfferingLevelWarning = {
 };
 
 export type OfferingLevelWarningCodeEnum = 'usernames_not_generated' | 'usernames_disabled' | 'agent_disconnected';
+
+export type OfferingLint = {
+    findings: Array<OfferingLintFinding>;
+    counts: {
+        [key: string]: number;
+    };
+};
+
+export type OfferingLintFinding = {
+    code: string;
+    /**
+     * info, warning or error.
+     */
+    severity: string;
+    message: string;
+    plan_name: string;
+    component_type: string;
+};
 
 export type OfferingLocationUpdateRequest = {
     latitude: number;
@@ -29664,6 +29699,14 @@ export type PatchedProtectedCallRequest = {
     panel_chair?: string | null;
     panel_vice_chair?: string | null;
     /**
+     * Where the call's panel members and reviewers are named: on the call, the same for every round, or on each round, its own. Changing it to per round moves them to the rounds named in team_rounds only, and to no round when none is named: access to a round's proposals is given round by round. Changing it back to the call gathers every round's team on the call. Cannot be changed once a round has begun evaluation, nor set to per round while the call has no round.
+     */
+    team_scope?: TeamScopeEnum;
+    /**
+     * With team_scope changed to per round: the UUIDs of the call's rounds that get the call's panel members, reviewers, reviewer pool and panel chair seats. The other rounds start with no team.
+     */
+    team_rounds?: Array<string>;
+    /**
      * Template for proposal slugs. Supports: {call_slug}, {round_slug}, {org_slug}, {year}, {month}, {counter}, {counter_padded}. Default: {round_slug}-{counter_padded}
      */
     proposal_slug_template?: string | null;
@@ -29861,6 +29904,10 @@ export type PatchedQuestionAdminRequest = {
      * Repeating group the question belongs to; its answers are kept per row in the group's answer.
      */
     parent?: string | null;
+    /**
+     * SECTION type question the question is shown under. Hiding the section hides it.
+     */
+    section?: string | null;
     /**
      * Fewest rows a REPEATING_GROUP answer may have. A required group needs at least one row either way.
      */
@@ -30959,19 +31006,19 @@ export type PermissionMetadataResponse = {
      * Map of role keys to role enum values from RoleEnum
      */
     roles: {
-        [key: string]: 'CUSTOMER.OWNER' | 'CUSTOMER.SUPPORT' | 'CUSTOMER.MANAGER' | 'CUSTOMER.READER' | 'PROJECT.ADMIN' | 'PROJECT.MANAGER' | 'PROJECT.MEMBER' | 'PROJECT.PRINCIPAL_INVESTIGATOR' | 'PROJECT.CO_INVESTIGATOR' | 'PROJECT.COLLABORATOR' | 'OFFERING.MANAGER' | 'CALL.REVIEWER' | 'CALL.MANAGER' | 'CALL.PANEL_MEMBER' | 'PROPOSAL.MEMBER' | 'PROPOSAL.MANAGER' | 'PROPOSAL.ADMIN';
+        [key: string]: 'CUSTOMER.OWNER' | 'CUSTOMER.SUPPORT' | 'CUSTOMER.MANAGER' | 'CUSTOMER.READER' | 'PROJECT.ADMIN' | 'PROJECT.MANAGER' | 'PROJECT.MEMBER' | 'PROJECT.PRINCIPAL_INVESTIGATOR' | 'PROJECT.CO_INVESTIGATOR' | 'PROJECT.COLLABORATOR' | 'OFFERING.MANAGER' | 'CALL.REVIEWER' | 'CALL.MANAGER' | 'CALL.PANEL_MEMBER' | 'ROUND.REVIEWER' | 'ROUND.PANEL_MEMBER' | 'PROPOSAL.MEMBER' | 'PROPOSAL.MANAGER' | 'PROPOSAL.ADMIN';
     };
     /**
      * Map of permission keys to permission enum values from PermissionEnum
      */
     permissions: {
-        [key: string]: 'SERVICE_PROVIDER.REGISTER' | 'OFFERING.LIST' | 'OFFERING.CREATE' | 'OFFERING.DELETE' | 'OFFERING.UPDATE_THUMBNAIL' | 'OFFERING.UPDATE' | 'OFFERING.UPDATE_ATTRIBUTES' | 'OFFERING.UPDATE_LOCATION' | 'OFFERING.UPDATE_DESCRIPTION' | 'OFFERING.UPDATE_OPTIONS' | 'OFFERING.UPDATE_INTEGRATION' | 'OFFERING.UPDATE_AGENT_CONFIGURATION' | 'OFFERING.MANAGE_AGENT' | 'OFFERING.ADD_ENDPOINT' | 'OFFERING.UPDATE_ENDPOINT' | 'OFFERING.DELETE_ENDPOINT' | 'OFFERING.UPDATE_COMPONENTS' | 'OFFERING.PAUSE' | 'OFFERING.UNPAUSE' | 'OFFERING.ARCHIVE' | 'OFFERING.DRY_RUN_SCRIPT' | 'OFFERING.MANAGE_CAMPAIGN' | 'OFFERING.MANAGE_USER_GROUP' | 'OFFERING.CREATE_PLAN' | 'OFFERING.UPDATE_PLAN' | 'OFFERING.ARCHIVE_PLAN' | 'OFFERING.CREATE_SCREENSHOT' | 'OFFERING.UPDATE_SCREENSHOT' | 'OFFERING.DELETE_SCREENSHOT' | 'OFFERING.CREATE_USER' | 'OFFERING.UPDATE_USER' | 'OFFERING.DELETE_USER' | 'OFFERING.MANAGE_USER_ROLE' | 'POSIX_ID_POOL.MANAGE' | 'RESOURCE.CREATE_ROBOT_ACCOUNT' | 'RESOURCE.UPDATE_ROBOT_ACCOUNT' | 'RESOURCE.DELETE_ROBOT_ACCOUNT' | 'ORDER.LIST' | 'ORDER.CREATE' | 'ORDER.APPROVE_PRIVATE' | 'ORDER.APPROVE' | 'ORDER.REJECT' | 'ORDER.DESTROY' | 'ORDER.CANCEL' | 'ORDER.SET_CONSUMER_INFO' | 'RESOURCE.LIST' | 'RESOURCE.UPDATE' | 'RESOURCE.TERMINATE' | 'RESOURCE.LIST_IMPORTABLE' | 'RESOURCE.SET_END_DATE' | 'RESOURCE.REQUEST_END_DATE_CHANGE' | 'RESOURCE.REQUEST_LIMITS_CHANGE' | 'RESOURCE.PULL' | 'RESOURCE.SET_USAGE' | 'RESOURCE.SET_PLAN' | 'RESOURCE.SET_LIMITS' | 'RESOURCE.SET_BACKEND_ID' | 'RESOURCE.SET_SLUG' | 'RESOURCE.SUBMIT_REPORT' | 'RESOURCE.SET_BACKEND_METADATA' | 'RESOURCE.MANAGE_API_KEY' | 'RESOURCE.MANAGE_CONSUMER_API_KEY' | 'RESOURCE.REVEAL_API_KEY' | 'RESOURCE.SET_STATE' | 'RESOURCE.UPDATE_OPTIONS' | 'RESOURCE.ACCEPT_BOOKING_REQUEST' | 'RESOURCE.REJECT_BOOKING_REQUEST' | 'RESOURCE.MANAGE_USERS' | 'RESOURCE.CREATE_PERMISSION' | 'RESOURCE.UPDATE_PERMISSION' | 'RESOURCE.DELETE_PERMISSION' | 'RESOURCE_PROJECT.CREATE_PERMISSION' | 'RESOURCE_PROJECT.UPDATE_PERMISSION' | 'RESOURCE_PROJECT.DELETE_PERMISSION' | 'RESOURCE.CONSUMPTION_LIMITATION' | 'OFFERING.MANAGE_BACKEND_RESOURCES' | 'SERVICE_PROVIDER.GET_API_SECRET_CODE' | 'SERVICE_PROVIDER.GENERATE_API_SECRET_CODE' | 'SERVICE_PROVIDER.LIST_CUSTOMERS' | 'SERVICE_PROVIDER.LIST_CUSTOMER_PROJECTS' | 'SERVICE_PROVIDER.LIST_PROJECTS' | 'SERVICE_PROVIDER.LIST_PROJECT_PERMISSIONS' | 'SERVICE_PROVIDER.LIST_KEYS' | 'SERVICE_PROVIDER.LIST_USERS' | 'SERVICE_PROVIDER.LIST_USER_CUSTOMERS' | 'SERVICE_PROVIDER.LIST_SERVICE_ACCOUNTS' | 'SERVICE_PROVIDER.LIST_COURSE_ACCOUNTS' | 'SERVICE_PROVIDER.SET_OFFERINGS_USERNAME' | 'SERVICE_PROVIDER.GET_STATISTICS' | 'SERVICE_PROVIDER.GET_REVENUE' | 'SERVICE_PROVIDER.GET_ROBOT_ACCOUNT_CUSTOMERS' | 'SERVICE_PROVIDER.GET_ROBOT_ACCOUNT_PROJECTS' | 'SERVICE_PROVIDER.MANAGE_MAINTENANCE_ANNOUNCEMENT' | 'MATRIX_ROOM.CREATE' | 'PROJECT.CREATE_PERMISSION' | 'CUSTOMER.CREATE_PERMISSION' | 'OFFERING.CREATE_PERMISSION' | 'CALL.CREATE_PERMISSION' | 'PROPOSAL.MANAGE' | 'PROPOSAL.UPDATE' | 'PROPOSAL.MANAGE_REVIEW' | 'PROJECT.UPDATE_PERMISSION' | 'CUSTOMER.UPDATE_PERMISSION' | 'OFFERING.UPDATE_PERMISSION' | 'CALL.UPDATE_PERMISSION' | 'PROPOSAL.UPDATE_PERMISSION' | 'PROJECT.DELETE_PERMISSION' | 'CUSTOMER.DELETE_PERMISSION' | 'OFFERING.DELETE_PERMISSION' | 'CALL.DELETE_PERMISSION' | 'PROPOSAL.DELETE_PERMISSION' | 'LEXIS_LINK.CREATE' | 'LEXIS_LINK.DELETE' | 'PROJECT.LIST' | 'PROJECT.CREATE' | 'PROJECT.DELETE' | 'PROJECT.UPDATE' | 'PROJECT.SET_END_DATE' | 'PROJECT.REQUEST_END_DATE_CHANGE' | 'PROJECT.UPDATE_METADATA' | 'PROJECT.SET_SLUG' | 'PROJECT.REVIEW_MEMBERSHIP' | 'CUSTOMER.UPDATE' | 'CUSTOMER.CONTACT_UPDATE' | 'CUSTOMER.LIST_USERS' | 'INVOICE.LIST' | 'CUSTOMER.VIEW_TEAM' | 'PROJECT.VIEW_TEAM' | 'CUSTOMER.VIEW_ACCOUNTING' | 'CUSTOMER.VIEW_REPORTING' | 'OFFERING.ACCEPT_CALL_REQUEST' | 'CALL.APPROVE_AND_REJECT_PROPOSALS' | 'CALL.CLOSE_ROUNDS' | 'ACCESS_SUBNET.CREATE' | 'ACCESS_SUBNET.UPDATE' | 'ACCESS_SUBNET.DELETE' | 'OFFERING_ACCESS_SUBNET.CREATE' | 'OFFERING_ACCESS_SUBNET.UPDATE' | 'OFFERING_ACCESS_SUBNET.DELETE' | 'OFFERINGUSER.UPDATE_RESTRICTION' | 'INVITATION.LIST' | 'CUSTOMER.LIST_PERMISSION_REVIEWS' | 'CALL.LIST' | 'CALL.VIEW_RESULTS' | 'CALL.CREATE' | 'CALL.UPDATE' | 'ROUND.LIST' | 'PROPOSAL.LIST' | 'SERVICE_ACCOUNT.MANAGE' | 'PROJECT.COURSE_ACCOUNT_MANAGE' | 'SERVICE_PROVIDER.OPENSTACK_IMAGE_MANAGEMENT' | 'OPENSTACK_INSTANCE.CONSOLE_ACCESS' | 'OPENSTACK_INSTANCE.MANAGE_POWER' | 'OPENSTACK_INSTANCE.MANAGE' | 'OPENSTACK_ROUTER.MANAGE_GATEWAY' | 'STAFF.ACCESS' | 'SUPPORT.ACCESS';
+        [key: string]: 'SERVICE_PROVIDER.REGISTER' | 'OFFERING.LIST' | 'OFFERING.CREATE' | 'OFFERING.DELETE' | 'OFFERING.UPDATE_THUMBNAIL' | 'OFFERING.UPDATE' | 'OFFERING.UPDATE_ATTRIBUTES' | 'OFFERING.UPDATE_LOCATION' | 'OFFERING.UPDATE_DESCRIPTION' | 'OFFERING.UPDATE_OPTIONS' | 'OFFERING.UPDATE_INTEGRATION' | 'OFFERING.UPDATE_AGENT_CONFIGURATION' | 'OFFERING.MANAGE_AGENT' | 'OFFERING.ADD_ENDPOINT' | 'OFFERING.UPDATE_ENDPOINT' | 'OFFERING.DELETE_ENDPOINT' | 'OFFERING.UPDATE_COMPONENTS' | 'OFFERING.PAUSE' | 'OFFERING.UNPAUSE' | 'OFFERING.ARCHIVE' | 'OFFERING.DRY_RUN_SCRIPT' | 'OFFERING.MANAGE_CAMPAIGN' | 'OFFERING.MANAGE_USER_GROUP' | 'OFFERING.CREATE_PLAN' | 'OFFERING.UPDATE_PLAN' | 'OFFERING.ARCHIVE_PLAN' | 'OFFERING.CREATE_SCREENSHOT' | 'OFFERING.UPDATE_SCREENSHOT' | 'OFFERING.DELETE_SCREENSHOT' | 'OFFERING.CREATE_USER' | 'OFFERING.UPDATE_USER' | 'OFFERING.DELETE_USER' | 'OFFERING.MANAGE_USER_ROLE' | 'POSIX_ID_POOL.MANAGE' | 'RESOURCE.CREATE_ROBOT_ACCOUNT' | 'RESOURCE.UPDATE_ROBOT_ACCOUNT' | 'RESOURCE.DELETE_ROBOT_ACCOUNT' | 'ORDER.LIST' | 'ORDER.CREATE' | 'ORDER.APPROVE_PRIVATE' | 'ORDER.APPROVE' | 'ORDER.REJECT' | 'ORDER.DESTROY' | 'ORDER.CANCEL' | 'ORDER.SET_CONSUMER_INFO' | 'RESOURCE.LIST' | 'RESOURCE.UPDATE' | 'RESOURCE.TERMINATE' | 'RESOURCE.LIST_IMPORTABLE' | 'RESOURCE.SET_END_DATE' | 'RESOURCE.REQUEST_END_DATE_CHANGE' | 'RESOURCE.REQUEST_LIMITS_CHANGE' | 'RESOURCE.PULL' | 'RESOURCE.SET_USAGE' | 'RESOURCE.SET_PLAN' | 'RESOURCE.SET_LIMITS' | 'RESOURCE.SET_BACKEND_ID' | 'RESOURCE.SET_SLUG' | 'RESOURCE.SUBMIT_REPORT' | 'RESOURCE.SET_BACKEND_METADATA' | 'RESOURCE.MANAGE_API_KEY' | 'RESOURCE.MANAGE_CONSUMER_API_KEY' | 'RESOURCE.REVEAL_API_KEY' | 'RESOURCE.SET_STATE' | 'RESOURCE.UPDATE_OPTIONS' | 'RESOURCE.ACCEPT_BOOKING_REQUEST' | 'RESOURCE.REJECT_BOOKING_REQUEST' | 'RESOURCE.MANAGE_USERS' | 'RESOURCE.CREATE_PERMISSION' | 'RESOURCE.UPDATE_PERMISSION' | 'RESOURCE.DELETE_PERMISSION' | 'RESOURCE_PROJECT.CREATE_PERMISSION' | 'RESOURCE_PROJECT.UPDATE_PERMISSION' | 'RESOURCE_PROJECT.DELETE_PERMISSION' | 'RESOURCE.CONSUMPTION_LIMITATION' | 'OFFERING.MANAGE_BACKEND_RESOURCES' | 'SERVICE_PROVIDER.GET_API_SECRET_CODE' | 'SERVICE_PROVIDER.GENERATE_API_SECRET_CODE' | 'SERVICE_PROVIDER.LIST_CUSTOMERS' | 'SERVICE_PROVIDER.LIST_CUSTOMER_PROJECTS' | 'SERVICE_PROVIDER.LIST_PROJECTS' | 'SERVICE_PROVIDER.LIST_PROJECT_PERMISSIONS' | 'SERVICE_PROVIDER.LIST_KEYS' | 'SERVICE_PROVIDER.LIST_USERS' | 'SERVICE_PROVIDER.LIST_USER_CUSTOMERS' | 'SERVICE_PROVIDER.LIST_SERVICE_ACCOUNTS' | 'SERVICE_PROVIDER.LIST_COURSE_ACCOUNTS' | 'SERVICE_PROVIDER.SET_OFFERINGS_USERNAME' | 'SERVICE_PROVIDER.GET_STATISTICS' | 'SERVICE_PROVIDER.GET_REVENUE' | 'SERVICE_PROVIDER.GET_ROBOT_ACCOUNT_CUSTOMERS' | 'SERVICE_PROVIDER.GET_ROBOT_ACCOUNT_PROJECTS' | 'SERVICE_PROVIDER.MANAGE_MAINTENANCE_ANNOUNCEMENT' | 'MATRIX_ROOM.CREATE' | 'PROJECT.CREATE_PERMISSION' | 'CUSTOMER.CREATE_PERMISSION' | 'OFFERING.CREATE_PERMISSION' | 'CALL.CREATE_PERMISSION' | 'PROPOSAL.MANAGE' | 'PROPOSAL.UPDATE' | 'PROPOSAL.MANAGE_REVIEW' | 'PROJECT.UPDATE_PERMISSION' | 'CUSTOMER.UPDATE_PERMISSION' | 'OFFERING.UPDATE_PERMISSION' | 'CALL.UPDATE_PERMISSION' | 'PROPOSAL.UPDATE_PERMISSION' | 'PROJECT.DELETE_PERMISSION' | 'CUSTOMER.DELETE_PERMISSION' | 'OFFERING.DELETE_PERMISSION' | 'CALL.DELETE_PERMISSION' | 'PROPOSAL.DELETE_PERMISSION' | 'LEXIS_LINK.CREATE' | 'LEXIS_LINK.DELETE' | 'PROJECT.LIST' | 'PROJECT.CREATE' | 'PROJECT.DELETE' | 'PROJECT.UPDATE' | 'PROJECT.SET_END_DATE' | 'PROJECT.REQUEST_END_DATE_CHANGE' | 'PROJECT.UPDATE_METADATA' | 'PROJECT.SET_SLUG' | 'PROJECT.REVIEW_MEMBERSHIP' | 'CUSTOMER.UPDATE' | 'CUSTOMER.CONTACT_UPDATE' | 'CUSTOMER.LIST_USERS' | 'INVOICE.LIST' | 'CUSTOMER.VIEW_TEAM' | 'PROJECT.VIEW_TEAM' | 'CUSTOMER.VIEW_ACCOUNTING' | 'CUSTOMER.VIEW_REPORTING' | 'OFFERING.ACCEPT_CALL_REQUEST' | 'CALL.APPROVE_AND_REJECT_PROPOSALS' | 'CALL.CLOSE_ROUNDS' | 'ACCESS_SUBNET.CREATE' | 'ACCESS_SUBNET.UPDATE' | 'ACCESS_SUBNET.DELETE' | 'OFFERING_ACCESS_SUBNET.CREATE' | 'OFFERING_ACCESS_SUBNET.UPDATE' | 'OFFERING_ACCESS_SUBNET.DELETE' | 'OFFERINGUSER.UPDATE_RESTRICTION' | 'INVITATION.LIST' | 'CUSTOMER.LIST_PERMISSION_REVIEWS' | 'CALL.LIST' | 'CALL.VIEW_RESULTS' | 'CALL.CREATE' | 'CALL.UPDATE' | 'ROUND.LIST' | 'PROPOSAL.LIST' | 'PROPOSAL.EVALUATE' | 'PROPOSAL.REVIEW' | 'SERVICE_ACCOUNT.MANAGE' | 'PROJECT.COURSE_ACCOUNT_MANAGE' | 'SERVICE_PROVIDER.OPENSTACK_IMAGE_MANAGEMENT' | 'OPENSTACK_INSTANCE.CONSOLE_ACCESS' | 'OPENSTACK_INSTANCE.MANAGE_POWER' | 'OPENSTACK_INSTANCE.MANAGE' | 'OPENSTACK_ROUTER.MANAGE_GATEWAY' | 'STAFF.ACCESS' | 'SUPPORT.ACCESS';
     };
     /**
      * Map of resource types to create permission enums
      */
     permission_map: {
-        [key: string]: 'SERVICE_PROVIDER.REGISTER' | 'OFFERING.LIST' | 'OFFERING.CREATE' | 'OFFERING.DELETE' | 'OFFERING.UPDATE_THUMBNAIL' | 'OFFERING.UPDATE' | 'OFFERING.UPDATE_ATTRIBUTES' | 'OFFERING.UPDATE_LOCATION' | 'OFFERING.UPDATE_DESCRIPTION' | 'OFFERING.UPDATE_OPTIONS' | 'OFFERING.UPDATE_INTEGRATION' | 'OFFERING.UPDATE_AGENT_CONFIGURATION' | 'OFFERING.MANAGE_AGENT' | 'OFFERING.ADD_ENDPOINT' | 'OFFERING.UPDATE_ENDPOINT' | 'OFFERING.DELETE_ENDPOINT' | 'OFFERING.UPDATE_COMPONENTS' | 'OFFERING.PAUSE' | 'OFFERING.UNPAUSE' | 'OFFERING.ARCHIVE' | 'OFFERING.DRY_RUN_SCRIPT' | 'OFFERING.MANAGE_CAMPAIGN' | 'OFFERING.MANAGE_USER_GROUP' | 'OFFERING.CREATE_PLAN' | 'OFFERING.UPDATE_PLAN' | 'OFFERING.ARCHIVE_PLAN' | 'OFFERING.CREATE_SCREENSHOT' | 'OFFERING.UPDATE_SCREENSHOT' | 'OFFERING.DELETE_SCREENSHOT' | 'OFFERING.CREATE_USER' | 'OFFERING.UPDATE_USER' | 'OFFERING.DELETE_USER' | 'OFFERING.MANAGE_USER_ROLE' | 'POSIX_ID_POOL.MANAGE' | 'RESOURCE.CREATE_ROBOT_ACCOUNT' | 'RESOURCE.UPDATE_ROBOT_ACCOUNT' | 'RESOURCE.DELETE_ROBOT_ACCOUNT' | 'ORDER.LIST' | 'ORDER.CREATE' | 'ORDER.APPROVE_PRIVATE' | 'ORDER.APPROVE' | 'ORDER.REJECT' | 'ORDER.DESTROY' | 'ORDER.CANCEL' | 'ORDER.SET_CONSUMER_INFO' | 'RESOURCE.LIST' | 'RESOURCE.UPDATE' | 'RESOURCE.TERMINATE' | 'RESOURCE.LIST_IMPORTABLE' | 'RESOURCE.SET_END_DATE' | 'RESOURCE.REQUEST_END_DATE_CHANGE' | 'RESOURCE.REQUEST_LIMITS_CHANGE' | 'RESOURCE.PULL' | 'RESOURCE.SET_USAGE' | 'RESOURCE.SET_PLAN' | 'RESOURCE.SET_LIMITS' | 'RESOURCE.SET_BACKEND_ID' | 'RESOURCE.SET_SLUG' | 'RESOURCE.SUBMIT_REPORT' | 'RESOURCE.SET_BACKEND_METADATA' | 'RESOURCE.MANAGE_API_KEY' | 'RESOURCE.MANAGE_CONSUMER_API_KEY' | 'RESOURCE.REVEAL_API_KEY' | 'RESOURCE.SET_STATE' | 'RESOURCE.UPDATE_OPTIONS' | 'RESOURCE.ACCEPT_BOOKING_REQUEST' | 'RESOURCE.REJECT_BOOKING_REQUEST' | 'RESOURCE.MANAGE_USERS' | 'RESOURCE.CREATE_PERMISSION' | 'RESOURCE.UPDATE_PERMISSION' | 'RESOURCE.DELETE_PERMISSION' | 'RESOURCE_PROJECT.CREATE_PERMISSION' | 'RESOURCE_PROJECT.UPDATE_PERMISSION' | 'RESOURCE_PROJECT.DELETE_PERMISSION' | 'RESOURCE.CONSUMPTION_LIMITATION' | 'OFFERING.MANAGE_BACKEND_RESOURCES' | 'SERVICE_PROVIDER.GET_API_SECRET_CODE' | 'SERVICE_PROVIDER.GENERATE_API_SECRET_CODE' | 'SERVICE_PROVIDER.LIST_CUSTOMERS' | 'SERVICE_PROVIDER.LIST_CUSTOMER_PROJECTS' | 'SERVICE_PROVIDER.LIST_PROJECTS' | 'SERVICE_PROVIDER.LIST_PROJECT_PERMISSIONS' | 'SERVICE_PROVIDER.LIST_KEYS' | 'SERVICE_PROVIDER.LIST_USERS' | 'SERVICE_PROVIDER.LIST_USER_CUSTOMERS' | 'SERVICE_PROVIDER.LIST_SERVICE_ACCOUNTS' | 'SERVICE_PROVIDER.LIST_COURSE_ACCOUNTS' | 'SERVICE_PROVIDER.SET_OFFERINGS_USERNAME' | 'SERVICE_PROVIDER.GET_STATISTICS' | 'SERVICE_PROVIDER.GET_REVENUE' | 'SERVICE_PROVIDER.GET_ROBOT_ACCOUNT_CUSTOMERS' | 'SERVICE_PROVIDER.GET_ROBOT_ACCOUNT_PROJECTS' | 'SERVICE_PROVIDER.MANAGE_MAINTENANCE_ANNOUNCEMENT' | 'MATRIX_ROOM.CREATE' | 'PROJECT.CREATE_PERMISSION' | 'CUSTOMER.CREATE_PERMISSION' | 'OFFERING.CREATE_PERMISSION' | 'CALL.CREATE_PERMISSION' | 'PROPOSAL.MANAGE' | 'PROPOSAL.UPDATE' | 'PROPOSAL.MANAGE_REVIEW' | 'PROJECT.UPDATE_PERMISSION' | 'CUSTOMER.UPDATE_PERMISSION' | 'OFFERING.UPDATE_PERMISSION' | 'CALL.UPDATE_PERMISSION' | 'PROPOSAL.UPDATE_PERMISSION' | 'PROJECT.DELETE_PERMISSION' | 'CUSTOMER.DELETE_PERMISSION' | 'OFFERING.DELETE_PERMISSION' | 'CALL.DELETE_PERMISSION' | 'PROPOSAL.DELETE_PERMISSION' | 'LEXIS_LINK.CREATE' | 'LEXIS_LINK.DELETE' | 'PROJECT.LIST' | 'PROJECT.CREATE' | 'PROJECT.DELETE' | 'PROJECT.UPDATE' | 'PROJECT.SET_END_DATE' | 'PROJECT.REQUEST_END_DATE_CHANGE' | 'PROJECT.UPDATE_METADATA' | 'PROJECT.SET_SLUG' | 'PROJECT.REVIEW_MEMBERSHIP' | 'CUSTOMER.UPDATE' | 'CUSTOMER.CONTACT_UPDATE' | 'CUSTOMER.LIST_USERS' | 'INVOICE.LIST' | 'CUSTOMER.VIEW_TEAM' | 'PROJECT.VIEW_TEAM' | 'CUSTOMER.VIEW_ACCOUNTING' | 'CUSTOMER.VIEW_REPORTING' | 'OFFERING.ACCEPT_CALL_REQUEST' | 'CALL.APPROVE_AND_REJECT_PROPOSALS' | 'CALL.CLOSE_ROUNDS' | 'ACCESS_SUBNET.CREATE' | 'ACCESS_SUBNET.UPDATE' | 'ACCESS_SUBNET.DELETE' | 'OFFERING_ACCESS_SUBNET.CREATE' | 'OFFERING_ACCESS_SUBNET.UPDATE' | 'OFFERING_ACCESS_SUBNET.DELETE' | 'OFFERINGUSER.UPDATE_RESTRICTION' | 'INVITATION.LIST' | 'CUSTOMER.LIST_PERMISSION_REVIEWS' | 'CALL.LIST' | 'CALL.VIEW_RESULTS' | 'CALL.CREATE' | 'CALL.UPDATE' | 'ROUND.LIST' | 'PROPOSAL.LIST' | 'SERVICE_ACCOUNT.MANAGE' | 'PROJECT.COURSE_ACCOUNT_MANAGE' | 'SERVICE_PROVIDER.OPENSTACK_IMAGE_MANAGEMENT' | 'OPENSTACK_INSTANCE.CONSOLE_ACCESS' | 'OPENSTACK_INSTANCE.MANAGE_POWER' | 'OPENSTACK_INSTANCE.MANAGE' | 'OPENSTACK_ROUTER.MANAGE_GATEWAY' | 'STAFF.ACCESS' | 'SUPPORT.ACCESS';
+        [key: string]: 'SERVICE_PROVIDER.REGISTER' | 'OFFERING.LIST' | 'OFFERING.CREATE' | 'OFFERING.DELETE' | 'OFFERING.UPDATE_THUMBNAIL' | 'OFFERING.UPDATE' | 'OFFERING.UPDATE_ATTRIBUTES' | 'OFFERING.UPDATE_LOCATION' | 'OFFERING.UPDATE_DESCRIPTION' | 'OFFERING.UPDATE_OPTIONS' | 'OFFERING.UPDATE_INTEGRATION' | 'OFFERING.UPDATE_AGENT_CONFIGURATION' | 'OFFERING.MANAGE_AGENT' | 'OFFERING.ADD_ENDPOINT' | 'OFFERING.UPDATE_ENDPOINT' | 'OFFERING.DELETE_ENDPOINT' | 'OFFERING.UPDATE_COMPONENTS' | 'OFFERING.PAUSE' | 'OFFERING.UNPAUSE' | 'OFFERING.ARCHIVE' | 'OFFERING.DRY_RUN_SCRIPT' | 'OFFERING.MANAGE_CAMPAIGN' | 'OFFERING.MANAGE_USER_GROUP' | 'OFFERING.CREATE_PLAN' | 'OFFERING.UPDATE_PLAN' | 'OFFERING.ARCHIVE_PLAN' | 'OFFERING.CREATE_SCREENSHOT' | 'OFFERING.UPDATE_SCREENSHOT' | 'OFFERING.DELETE_SCREENSHOT' | 'OFFERING.CREATE_USER' | 'OFFERING.UPDATE_USER' | 'OFFERING.DELETE_USER' | 'OFFERING.MANAGE_USER_ROLE' | 'POSIX_ID_POOL.MANAGE' | 'RESOURCE.CREATE_ROBOT_ACCOUNT' | 'RESOURCE.UPDATE_ROBOT_ACCOUNT' | 'RESOURCE.DELETE_ROBOT_ACCOUNT' | 'ORDER.LIST' | 'ORDER.CREATE' | 'ORDER.APPROVE_PRIVATE' | 'ORDER.APPROVE' | 'ORDER.REJECT' | 'ORDER.DESTROY' | 'ORDER.CANCEL' | 'ORDER.SET_CONSUMER_INFO' | 'RESOURCE.LIST' | 'RESOURCE.UPDATE' | 'RESOURCE.TERMINATE' | 'RESOURCE.LIST_IMPORTABLE' | 'RESOURCE.SET_END_DATE' | 'RESOURCE.REQUEST_END_DATE_CHANGE' | 'RESOURCE.REQUEST_LIMITS_CHANGE' | 'RESOURCE.PULL' | 'RESOURCE.SET_USAGE' | 'RESOURCE.SET_PLAN' | 'RESOURCE.SET_LIMITS' | 'RESOURCE.SET_BACKEND_ID' | 'RESOURCE.SET_SLUG' | 'RESOURCE.SUBMIT_REPORT' | 'RESOURCE.SET_BACKEND_METADATA' | 'RESOURCE.MANAGE_API_KEY' | 'RESOURCE.MANAGE_CONSUMER_API_KEY' | 'RESOURCE.REVEAL_API_KEY' | 'RESOURCE.SET_STATE' | 'RESOURCE.UPDATE_OPTIONS' | 'RESOURCE.ACCEPT_BOOKING_REQUEST' | 'RESOURCE.REJECT_BOOKING_REQUEST' | 'RESOURCE.MANAGE_USERS' | 'RESOURCE.CREATE_PERMISSION' | 'RESOURCE.UPDATE_PERMISSION' | 'RESOURCE.DELETE_PERMISSION' | 'RESOURCE_PROJECT.CREATE_PERMISSION' | 'RESOURCE_PROJECT.UPDATE_PERMISSION' | 'RESOURCE_PROJECT.DELETE_PERMISSION' | 'RESOURCE.CONSUMPTION_LIMITATION' | 'OFFERING.MANAGE_BACKEND_RESOURCES' | 'SERVICE_PROVIDER.GET_API_SECRET_CODE' | 'SERVICE_PROVIDER.GENERATE_API_SECRET_CODE' | 'SERVICE_PROVIDER.LIST_CUSTOMERS' | 'SERVICE_PROVIDER.LIST_CUSTOMER_PROJECTS' | 'SERVICE_PROVIDER.LIST_PROJECTS' | 'SERVICE_PROVIDER.LIST_PROJECT_PERMISSIONS' | 'SERVICE_PROVIDER.LIST_KEYS' | 'SERVICE_PROVIDER.LIST_USERS' | 'SERVICE_PROVIDER.LIST_USER_CUSTOMERS' | 'SERVICE_PROVIDER.LIST_SERVICE_ACCOUNTS' | 'SERVICE_PROVIDER.LIST_COURSE_ACCOUNTS' | 'SERVICE_PROVIDER.SET_OFFERINGS_USERNAME' | 'SERVICE_PROVIDER.GET_STATISTICS' | 'SERVICE_PROVIDER.GET_REVENUE' | 'SERVICE_PROVIDER.GET_ROBOT_ACCOUNT_CUSTOMERS' | 'SERVICE_PROVIDER.GET_ROBOT_ACCOUNT_PROJECTS' | 'SERVICE_PROVIDER.MANAGE_MAINTENANCE_ANNOUNCEMENT' | 'MATRIX_ROOM.CREATE' | 'PROJECT.CREATE_PERMISSION' | 'CUSTOMER.CREATE_PERMISSION' | 'OFFERING.CREATE_PERMISSION' | 'CALL.CREATE_PERMISSION' | 'PROPOSAL.MANAGE' | 'PROPOSAL.UPDATE' | 'PROPOSAL.MANAGE_REVIEW' | 'PROJECT.UPDATE_PERMISSION' | 'CUSTOMER.UPDATE_PERMISSION' | 'OFFERING.UPDATE_PERMISSION' | 'CALL.UPDATE_PERMISSION' | 'PROPOSAL.UPDATE_PERMISSION' | 'PROJECT.DELETE_PERMISSION' | 'CUSTOMER.DELETE_PERMISSION' | 'OFFERING.DELETE_PERMISSION' | 'CALL.DELETE_PERMISSION' | 'PROPOSAL.DELETE_PERMISSION' | 'LEXIS_LINK.CREATE' | 'LEXIS_LINK.DELETE' | 'PROJECT.LIST' | 'PROJECT.CREATE' | 'PROJECT.DELETE' | 'PROJECT.UPDATE' | 'PROJECT.SET_END_DATE' | 'PROJECT.REQUEST_END_DATE_CHANGE' | 'PROJECT.UPDATE_METADATA' | 'PROJECT.SET_SLUG' | 'PROJECT.REVIEW_MEMBERSHIP' | 'CUSTOMER.UPDATE' | 'CUSTOMER.CONTACT_UPDATE' | 'CUSTOMER.LIST_USERS' | 'INVOICE.LIST' | 'CUSTOMER.VIEW_TEAM' | 'PROJECT.VIEW_TEAM' | 'CUSTOMER.VIEW_ACCOUNTING' | 'CUSTOMER.VIEW_REPORTING' | 'OFFERING.ACCEPT_CALL_REQUEST' | 'CALL.APPROVE_AND_REJECT_PROPOSALS' | 'CALL.CLOSE_ROUNDS' | 'ACCESS_SUBNET.CREATE' | 'ACCESS_SUBNET.UPDATE' | 'ACCESS_SUBNET.DELETE' | 'OFFERING_ACCESS_SUBNET.CREATE' | 'OFFERING_ACCESS_SUBNET.UPDATE' | 'OFFERING_ACCESS_SUBNET.DELETE' | 'OFFERINGUSER.UPDATE_RESTRICTION' | 'INVITATION.LIST' | 'CUSTOMER.LIST_PERMISSION_REVIEWS' | 'CALL.LIST' | 'CALL.VIEW_RESULTS' | 'CALL.CREATE' | 'CALL.UPDATE' | 'ROUND.LIST' | 'PROPOSAL.LIST' | 'PROPOSAL.EVALUATE' | 'PROPOSAL.REVIEW' | 'SERVICE_ACCOUNT.MANAGE' | 'PROJECT.COURSE_ACCOUNT_MANAGE' | 'SERVICE_PROVIDER.OPENSTACK_IMAGE_MANAGEMENT' | 'OPENSTACK_INSTANCE.CONSOLE_ACCESS' | 'OPENSTACK_INSTANCE.MANAGE_POWER' | 'OPENSTACK_INSTANCE.MANAGE' | 'OPENSTACK_ROUTER.MANAGE_GATEWAY' | 'STAFF.ACCESS' | 'SUPPORT.ACCESS';
     };
     /**
      * Grouped permission descriptions for UI
@@ -31219,6 +31266,13 @@ export type PolicyTriggerStatus = {
 };
 
 export type PolicyTypeEnum = 'access_as_shared' | 'access_as_external';
+
+export type PoolRoundRequest = {
+    /**
+     * The round the reviewers are invited for, on a call whose team is per round. Left out on a call whose team is the same for every round.
+     */
+    round?: string | null;
+};
 
 export type PoolStatusEnum = 'invited' | 'accepted' | 'declined' | 'expired';
 
@@ -33781,6 +33835,10 @@ export type ProtectedCall = {
     readonly panel_vice_chair_uuid: string;
     readonly panel_vice_chair_name: string;
     /**
+     * Where the call's panel members and reviewers are named: on the call, the same for every round, or on each round, its own. Changing it to per round moves them to the rounds named in team_rounds only, and to no round when none is named: access to a round's proposals is given round by round. Changing it back to the call gathers every round's team on the call. Cannot be changed once a round has begun evaluation, nor set to per round while the call has no round.
+     */
+    team_scope?: TeamScopeEnum;
+    /**
      * Template for proposal slugs. Supports: {call_slug}, {round_slug}, {org_slug}, {year}, {month}, {counter}, {counter_padded}. Default: {round_slug}-{counter_padded}
      */
     proposal_slug_template?: string | null;
@@ -33944,6 +34002,14 @@ export type ProtectedCallRequest = {
     panel_chair?: string | null;
     panel_vice_chair?: string | null;
     /**
+     * Where the call's panel members and reviewers are named: on the call, the same for every round, or on each round, its own. Changing it to per round moves them to the rounds named in team_rounds only, and to no round when none is named: access to a round's proposals is given round by round. Changing it back to the call gathers every round's team on the call. Cannot be changed once a round has begun evaluation, nor set to per round while the call has no round.
+     */
+    team_scope?: TeamScopeEnum;
+    /**
+     * With team_scope changed to per round: the UUIDs of the call's rounds that get the call's panel members, reviewers, reviewer pool and panel chair seats. The other rounds start with no team.
+     */
+    team_rounds?: Array<string>;
+    /**
      * Template for proposal slugs. Supports: {call_slug}, {round_slug}, {org_slug}, {year}, {month}, {counter}, {counter_padded}. Default: {round_slug}-{counter_padded}
      */
     proposal_slug_template?: string | null;
@@ -34077,6 +34143,10 @@ export type ProtectedRound = {
     readonly adopted_at: string | null;
     readonly url: string;
     readonly proposals: Array<ProtectedProposalList>;
+    readonly panel_chair_uuid: string | null;
+    readonly panel_chair_name: string | null;
+    readonly panel_vice_chair_uuid: string | null;
+    readonly panel_vice_chair_name: string | null;
     readonly results_published_by_name: string | null;
     /**
      * Proposals of the round whose decision is recorded but not yet published. After publication, decisions that could not be carried out; publishing the results again retries them. Null for anyone who may not see held decisions.
@@ -35362,6 +35432,10 @@ export type PublishRoundResultsResponse = {
     readonly adopted_at: string | null;
     readonly url: string;
     readonly proposals: Array<ProtectedProposalList>;
+    readonly panel_chair_uuid: string | null;
+    readonly panel_chair_name: string | null;
+    readonly panel_vice_chair_uuid: string | null;
+    readonly panel_vice_chair_name: string | null;
     readonly results_published_by_name: string | null;
     /**
      * Proposals of the round whose decision is recorded but not yet published. After publication, decisions that could not be carried out; publishing the results again retries them. Null for anyone who may not see held decisions.
@@ -35554,6 +35628,10 @@ export type Question = {
      */
     parent?: string | null;
     /**
+     * SECTION type question the question is shown under. Hiding the section hides it.
+     */
+    section?: string | null;
+    /**
      * Fewest rows a REPEATING_GROUP answer may have. A required group needs at least one row either way.
      */
     min_items?: number | null;
@@ -35647,6 +35725,10 @@ export type QuestionAdmin = {
      * Repeating group the question belongs to; its answers are kept per row in the group's answer.
      */
     parent?: string | null;
+    /**
+     * SECTION type question the question is shown under. Hiding the section hides it.
+     */
+    section?: string | null;
     /**
      * Fewest rows a REPEATING_GROUP answer may have. A required group needs at least one row either way.
      */
@@ -35744,6 +35826,10 @@ export type QuestionAdminRequest = {
      * Repeating group the question belongs to; its answers are kept per row in the group's answer.
      */
     parent?: string | null;
+    /**
+     * SECTION type question the question is shown under. Hiding the section hides it.
+     */
+    section?: string | null;
     /**
      * Fewest rows a REPEATING_GROUP answer may have. A required group needs at least one row either way.
      */
@@ -35905,7 +35991,7 @@ export type QuestionOptionsAdminRequest = {
     question: string;
 };
 
-export type QuestionTypeEnum = 'boolean' | 'single_select' | 'multi_select' | 'text_input' | 'text_area' | 'number' | 'date' | 'file' | 'multiple_files' | 'phone_number' | 'year' | 'email' | 'url' | 'country' | 'rating' | 'datetime' | 'likert' | 'rich_text' | 'repeating_group';
+export type QuestionTypeEnum = 'boolean' | 'single_select' | 'multi_select' | 'text_input' | 'text_area' | 'number' | 'date' | 'file' | 'multiple_files' | 'phone_number' | 'year' | 'email' | 'url' | 'country' | 'rating' | 'datetime' | 'likert' | 'rich_text' | 'repeating_group' | 'title' | 'instructions' | 'section';
 
 export type QuestionWithAnswer = {
     readonly uuid: string;
@@ -35931,6 +36017,10 @@ export type QuestionWithAnswer = {
      * The questions of a repeating group, one column each. Empty for any other question.
      */
     readonly children: Array<RepeatingGroupChild>;
+    /**
+     * SECTION type question the question is shown under.
+     */
+    readonly section: string | null;
     /**
      * Minimum value allowed for NUMBER, YEAR, and RATING type questions
      */
@@ -36010,6 +36100,10 @@ export type QuestionWithAnswerReviewer = {
      * The questions of a repeating group, one column each. Empty for any other question.
      */
     readonly children: Array<RepeatingGroupChild>;
+    /**
+     * SECTION type question the question is shown under.
+     */
+    readonly section: string | null;
     /**
      * Minimum value allowed for NUMBER, YEAR, and RATING type questions
      */
@@ -36972,7 +37066,7 @@ export type ReassignItemResponse = {
     new_batch_uuid: string;
 };
 
-export type ReauthenticationActionEnum = 'token_lifetime' | 'change_email' | 'register_passkey' | 'revoke_passkey' | 'create_personal_access_token' | 'change_password' | 'widen_personal_access_token_networks';
+export type ReauthenticationActionEnum = 'token_lifetime' | 'change_email' | 'register_passkey' | 'revoke_passkey' | 'create_personal_access_token' | 'change_password' | 'widen_personal_access_token_networks' | 'reveal_api_key' | 'reveal_initial_password';
 
 export type ReauthenticationChallenge = {
     detail: string;
@@ -36988,6 +37082,10 @@ export type ReauthenticationChallenge = {
      * The methods this user can obtain a grant with.
      */
     methods: Array<ReauthenticationMethodEnum>;
+    /**
+     * How long, in seconds from its first use, a grant for this action keeps working for further requests of the same action. 0 means the grant is used up by its first use. A client may keep a reusable grant for that long and send it again instead of asking the user to confirm once more.
+     */
+    reuse_seconds: number;
 };
 
 export type ReauthenticationGrant = {
@@ -37691,6 +37789,7 @@ export type RepeatingGroupChild = {
      * Toolbar level for the rich text editor: 'minimal', 'standard', or 'extended'.
      */
     rich_text_toolbar_level: RichTextToolbarLevelEnum;
+    dependencies_info: QuestionDependencyInfo | null;
 };
 
 export type ReplicationStats = {
@@ -39537,6 +39636,10 @@ export type ReviewerExpertiseRequest = {
 
 export type ReviewerInvitationRequest = {
     /**
+     * The round the reviewers are invited for, on a call whose team is per round. Left out on a call whose team is the same for every round.
+     */
+    round?: string | null;
+    /**
      * List of reviewer profile UUIDs to invite
      */
     reviewer_uuids: Array<string>;
@@ -40997,7 +41100,7 @@ export type RoleTemplate = {
     readonly settings: string;
 };
 
-export type RoleType = 'customer' | 'service_provider' | 'call_organizer' | 'project' | 'offering' | 'resource' | 'resource_project' | 'call' | 'proposal' | 'global';
+export type RoleType = 'customer' | 'service_provider' | 'call_organizer' | 'project' | 'offering' | 'resource' | 'resource_project' | 'call' | 'round' | 'proposal' | 'global';
 
 export type RolesEnum = 'order_processing' | 'membership_sync' | 'reporting' | 'username_management';
 
@@ -41061,6 +41164,11 @@ export type RoundMeetingNoteRequest = {
      * UUIDs of attached documents to remove.
      */
     removed_documents?: Array<string>;
+};
+
+export type RoundPanelChairsRequest = {
+    panel_chair?: string | null;
+    panel_vice_chair?: string | null;
 };
 
 export type RoundReport = {
@@ -41224,6 +41332,34 @@ export type RoundStepProposalResult = {
     detail: string;
     proposal_state?: string;
     current_step_name?: string | null;
+};
+
+export type RoundTeamCopyRequest = {
+    /**
+     * The round of the same call whose team is copied.
+     */
+    source_round: string;
+};
+
+export type RoundTeamCopyResult = {
+    /**
+     * How many roles were granted on the round.
+     */
+    granted: number;
+    /**
+     * The roles of the other round's team not granted on the round, as granting them there would be refused.
+     */
+    skipped: Array<RoundTeamCopySkipped>;
+};
+
+export type RoundTeamCopySkipped = {
+    user_uuid: string;
+    user_full_name: string;
+    role_name: string;
+    /**
+     * Why the role was not copied.
+     */
+    reason: string;
 };
 
 export type RoundWorkflowStepDueDateRequest = {
@@ -44692,6 +44828,8 @@ export type TargetUser = {
 
 export type TeamPartEnum = 'completes' | 'contributes';
 
+export type TeamScopeEnum = 'call' | 'round';
+
 export type TeamWorkload = {
     uuid: string;
     user_full_name: string;
@@ -45049,7 +45187,7 @@ export type TriggerConsumptionSyncRequestRequest = {
     resource_uuid?: string;
 };
 
-export type TriggerEnum = 'step_started' | 'step_completed' | 'step_rejected' | 'step_expired' | 'deadline_approaching' | 'changes_requested' | 'changes_submitted' | 'contribution_reopened' | 'contribution_submitted';
+export type TriggerEnum = 'step_started' | 'step_completed' | 'step_rejected' | 'step_expired' | 'deadline_approaching' | 'changes_requested' | 'changes_submitted' | 'contribution_reopened' | 'contribution_submitted' | 'contribution_declined';
 
 export type TriggerSyncRequestRequest = {
     year: number;
@@ -46245,7 +46383,7 @@ export type ValidationDecisionEnum = 'approved' | 'rejected' | 'pending';
 
 export type ValidationMethodEnum = 'ariregister' | 'wirtschaftscompass' | 'bolagsverket' | 'breg' | 'dnb_se' | 'dnb_no' | 'dnb_dk' | 'dnb_fi';
 
-export type ValueEnum = 'SERVICE_PROVIDER.REGISTER' | 'OFFERING.LIST' | 'OFFERING.CREATE' | 'OFFERING.DELETE' | 'OFFERING.UPDATE_THUMBNAIL' | 'OFFERING.UPDATE' | 'OFFERING.UPDATE_ATTRIBUTES' | 'OFFERING.UPDATE_LOCATION' | 'OFFERING.UPDATE_DESCRIPTION' | 'OFFERING.UPDATE_OPTIONS' | 'OFFERING.UPDATE_INTEGRATION' | 'OFFERING.UPDATE_AGENT_CONFIGURATION' | 'OFFERING.MANAGE_AGENT' | 'OFFERING.ADD_ENDPOINT' | 'OFFERING.UPDATE_ENDPOINT' | 'OFFERING.DELETE_ENDPOINT' | 'OFFERING.UPDATE_COMPONENTS' | 'OFFERING.PAUSE' | 'OFFERING.UNPAUSE' | 'OFFERING.ARCHIVE' | 'OFFERING.DRY_RUN_SCRIPT' | 'OFFERING.MANAGE_CAMPAIGN' | 'OFFERING.MANAGE_USER_GROUP' | 'OFFERING.CREATE_PLAN' | 'OFFERING.UPDATE_PLAN' | 'OFFERING.ARCHIVE_PLAN' | 'OFFERING.CREATE_SCREENSHOT' | 'OFFERING.UPDATE_SCREENSHOT' | 'OFFERING.DELETE_SCREENSHOT' | 'OFFERING.CREATE_USER' | 'OFFERING.UPDATE_USER' | 'OFFERING.DELETE_USER' | 'OFFERING.MANAGE_USER_ROLE' | 'POSIX_ID_POOL.MANAGE' | 'RESOURCE.CREATE_ROBOT_ACCOUNT' | 'RESOURCE.UPDATE_ROBOT_ACCOUNT' | 'RESOURCE.DELETE_ROBOT_ACCOUNT' | 'ORDER.LIST' | 'ORDER.CREATE' | 'ORDER.APPROVE_PRIVATE' | 'ORDER.APPROVE' | 'ORDER.REJECT' | 'ORDER.DESTROY' | 'ORDER.CANCEL' | 'ORDER.SET_CONSUMER_INFO' | 'RESOURCE.LIST' | 'RESOURCE.UPDATE' | 'RESOURCE.TERMINATE' | 'RESOURCE.LIST_IMPORTABLE' | 'RESOURCE.SET_END_DATE' | 'RESOURCE.REQUEST_END_DATE_CHANGE' | 'RESOURCE.REQUEST_LIMITS_CHANGE' | 'RESOURCE.PULL' | 'RESOURCE.SET_USAGE' | 'RESOURCE.SET_PLAN' | 'RESOURCE.SET_LIMITS' | 'RESOURCE.SET_BACKEND_ID' | 'RESOURCE.SET_SLUG' | 'RESOURCE.SUBMIT_REPORT' | 'RESOURCE.SET_BACKEND_METADATA' | 'RESOURCE.MANAGE_API_KEY' | 'RESOURCE.MANAGE_CONSUMER_API_KEY' | 'RESOURCE.REVEAL_API_KEY' | 'RESOURCE.SET_STATE' | 'RESOURCE.UPDATE_OPTIONS' | 'RESOURCE.ACCEPT_BOOKING_REQUEST' | 'RESOURCE.REJECT_BOOKING_REQUEST' | 'RESOURCE.MANAGE_USERS' | 'RESOURCE.CREATE_PERMISSION' | 'RESOURCE.UPDATE_PERMISSION' | 'RESOURCE.DELETE_PERMISSION' | 'RESOURCE_PROJECT.CREATE_PERMISSION' | 'RESOURCE_PROJECT.UPDATE_PERMISSION' | 'RESOURCE_PROJECT.DELETE_PERMISSION' | 'RESOURCE.CONSUMPTION_LIMITATION' | 'OFFERING.MANAGE_BACKEND_RESOURCES' | 'SERVICE_PROVIDER.GET_API_SECRET_CODE' | 'SERVICE_PROVIDER.GENERATE_API_SECRET_CODE' | 'SERVICE_PROVIDER.LIST_CUSTOMERS' | 'SERVICE_PROVIDER.LIST_CUSTOMER_PROJECTS' | 'SERVICE_PROVIDER.LIST_PROJECTS' | 'SERVICE_PROVIDER.LIST_PROJECT_PERMISSIONS' | 'SERVICE_PROVIDER.LIST_KEYS' | 'SERVICE_PROVIDER.LIST_USERS' | 'SERVICE_PROVIDER.LIST_USER_CUSTOMERS' | 'SERVICE_PROVIDER.LIST_SERVICE_ACCOUNTS' | 'SERVICE_PROVIDER.LIST_COURSE_ACCOUNTS' | 'SERVICE_PROVIDER.SET_OFFERINGS_USERNAME' | 'SERVICE_PROVIDER.GET_STATISTICS' | 'SERVICE_PROVIDER.GET_REVENUE' | 'SERVICE_PROVIDER.GET_ROBOT_ACCOUNT_CUSTOMERS' | 'SERVICE_PROVIDER.GET_ROBOT_ACCOUNT_PROJECTS' | 'SERVICE_PROVIDER.MANAGE_MAINTENANCE_ANNOUNCEMENT' | 'MATRIX_ROOM.CREATE' | 'PROJECT.CREATE_PERMISSION' | 'CUSTOMER.CREATE_PERMISSION' | 'OFFERING.CREATE_PERMISSION' | 'CALL.CREATE_PERMISSION' | 'PROPOSAL.MANAGE' | 'PROPOSAL.UPDATE' | 'PROPOSAL.MANAGE_REVIEW' | 'PROJECT.UPDATE_PERMISSION' | 'CUSTOMER.UPDATE_PERMISSION' | 'OFFERING.UPDATE_PERMISSION' | 'CALL.UPDATE_PERMISSION' | 'PROPOSAL.UPDATE_PERMISSION' | 'PROJECT.DELETE_PERMISSION' | 'CUSTOMER.DELETE_PERMISSION' | 'OFFERING.DELETE_PERMISSION' | 'CALL.DELETE_PERMISSION' | 'PROPOSAL.DELETE_PERMISSION' | 'LEXIS_LINK.CREATE' | 'LEXIS_LINK.DELETE' | 'PROJECT.LIST' | 'PROJECT.CREATE' | 'PROJECT.DELETE' | 'PROJECT.UPDATE' | 'PROJECT.SET_END_DATE' | 'PROJECT.REQUEST_END_DATE_CHANGE' | 'PROJECT.UPDATE_METADATA' | 'PROJECT.SET_SLUG' | 'PROJECT.REVIEW_MEMBERSHIP' | 'CUSTOMER.UPDATE' | 'CUSTOMER.CONTACT_UPDATE' | 'CUSTOMER.LIST_USERS' | 'INVOICE.LIST' | 'CUSTOMER.VIEW_TEAM' | 'PROJECT.VIEW_TEAM' | 'CUSTOMER.VIEW_ACCOUNTING' | 'CUSTOMER.VIEW_REPORTING' | 'OFFERING.ACCEPT_CALL_REQUEST' | 'CALL.APPROVE_AND_REJECT_PROPOSALS' | 'CALL.CLOSE_ROUNDS' | 'ACCESS_SUBNET.CREATE' | 'ACCESS_SUBNET.UPDATE' | 'ACCESS_SUBNET.DELETE' | 'OFFERING_ACCESS_SUBNET.CREATE' | 'OFFERING_ACCESS_SUBNET.UPDATE' | 'OFFERING_ACCESS_SUBNET.DELETE' | 'OFFERINGUSER.UPDATE_RESTRICTION' | 'INVITATION.LIST' | 'CUSTOMER.LIST_PERMISSION_REVIEWS' | 'CALL.LIST' | 'CALL.VIEW_RESULTS' | 'CALL.CREATE' | 'CALL.UPDATE' | 'ROUND.LIST' | 'PROPOSAL.LIST' | 'SERVICE_ACCOUNT.MANAGE' | 'PROJECT.COURSE_ACCOUNT_MANAGE' | 'SERVICE_PROVIDER.OPENSTACK_IMAGE_MANAGEMENT' | 'OPENSTACK_INSTANCE.CONSOLE_ACCESS' | 'OPENSTACK_INSTANCE.MANAGE_POWER' | 'OPENSTACK_INSTANCE.MANAGE' | 'OPENSTACK_ROUTER.MANAGE_GATEWAY' | 'STAFF.ACCESS' | 'SUPPORT.ACCESS';
+export type ValueEnum = 'SERVICE_PROVIDER.REGISTER' | 'OFFERING.LIST' | 'OFFERING.CREATE' | 'OFFERING.DELETE' | 'OFFERING.UPDATE_THUMBNAIL' | 'OFFERING.UPDATE' | 'OFFERING.UPDATE_ATTRIBUTES' | 'OFFERING.UPDATE_LOCATION' | 'OFFERING.UPDATE_DESCRIPTION' | 'OFFERING.UPDATE_OPTIONS' | 'OFFERING.UPDATE_INTEGRATION' | 'OFFERING.UPDATE_AGENT_CONFIGURATION' | 'OFFERING.MANAGE_AGENT' | 'OFFERING.ADD_ENDPOINT' | 'OFFERING.UPDATE_ENDPOINT' | 'OFFERING.DELETE_ENDPOINT' | 'OFFERING.UPDATE_COMPONENTS' | 'OFFERING.PAUSE' | 'OFFERING.UNPAUSE' | 'OFFERING.ARCHIVE' | 'OFFERING.DRY_RUN_SCRIPT' | 'OFFERING.MANAGE_CAMPAIGN' | 'OFFERING.MANAGE_USER_GROUP' | 'OFFERING.CREATE_PLAN' | 'OFFERING.UPDATE_PLAN' | 'OFFERING.ARCHIVE_PLAN' | 'OFFERING.CREATE_SCREENSHOT' | 'OFFERING.UPDATE_SCREENSHOT' | 'OFFERING.DELETE_SCREENSHOT' | 'OFFERING.CREATE_USER' | 'OFFERING.UPDATE_USER' | 'OFFERING.DELETE_USER' | 'OFFERING.MANAGE_USER_ROLE' | 'POSIX_ID_POOL.MANAGE' | 'RESOURCE.CREATE_ROBOT_ACCOUNT' | 'RESOURCE.UPDATE_ROBOT_ACCOUNT' | 'RESOURCE.DELETE_ROBOT_ACCOUNT' | 'ORDER.LIST' | 'ORDER.CREATE' | 'ORDER.APPROVE_PRIVATE' | 'ORDER.APPROVE' | 'ORDER.REJECT' | 'ORDER.DESTROY' | 'ORDER.CANCEL' | 'ORDER.SET_CONSUMER_INFO' | 'RESOURCE.LIST' | 'RESOURCE.UPDATE' | 'RESOURCE.TERMINATE' | 'RESOURCE.LIST_IMPORTABLE' | 'RESOURCE.SET_END_DATE' | 'RESOURCE.REQUEST_END_DATE_CHANGE' | 'RESOURCE.REQUEST_LIMITS_CHANGE' | 'RESOURCE.PULL' | 'RESOURCE.SET_USAGE' | 'RESOURCE.SET_PLAN' | 'RESOURCE.SET_LIMITS' | 'RESOURCE.SET_BACKEND_ID' | 'RESOURCE.SET_SLUG' | 'RESOURCE.SUBMIT_REPORT' | 'RESOURCE.SET_BACKEND_METADATA' | 'RESOURCE.MANAGE_API_KEY' | 'RESOURCE.MANAGE_CONSUMER_API_KEY' | 'RESOURCE.REVEAL_API_KEY' | 'RESOURCE.SET_STATE' | 'RESOURCE.UPDATE_OPTIONS' | 'RESOURCE.ACCEPT_BOOKING_REQUEST' | 'RESOURCE.REJECT_BOOKING_REQUEST' | 'RESOURCE.MANAGE_USERS' | 'RESOURCE.CREATE_PERMISSION' | 'RESOURCE.UPDATE_PERMISSION' | 'RESOURCE.DELETE_PERMISSION' | 'RESOURCE_PROJECT.CREATE_PERMISSION' | 'RESOURCE_PROJECT.UPDATE_PERMISSION' | 'RESOURCE_PROJECT.DELETE_PERMISSION' | 'RESOURCE.CONSUMPTION_LIMITATION' | 'OFFERING.MANAGE_BACKEND_RESOURCES' | 'SERVICE_PROVIDER.GET_API_SECRET_CODE' | 'SERVICE_PROVIDER.GENERATE_API_SECRET_CODE' | 'SERVICE_PROVIDER.LIST_CUSTOMERS' | 'SERVICE_PROVIDER.LIST_CUSTOMER_PROJECTS' | 'SERVICE_PROVIDER.LIST_PROJECTS' | 'SERVICE_PROVIDER.LIST_PROJECT_PERMISSIONS' | 'SERVICE_PROVIDER.LIST_KEYS' | 'SERVICE_PROVIDER.LIST_USERS' | 'SERVICE_PROVIDER.LIST_USER_CUSTOMERS' | 'SERVICE_PROVIDER.LIST_SERVICE_ACCOUNTS' | 'SERVICE_PROVIDER.LIST_COURSE_ACCOUNTS' | 'SERVICE_PROVIDER.SET_OFFERINGS_USERNAME' | 'SERVICE_PROVIDER.GET_STATISTICS' | 'SERVICE_PROVIDER.GET_REVENUE' | 'SERVICE_PROVIDER.GET_ROBOT_ACCOUNT_CUSTOMERS' | 'SERVICE_PROVIDER.GET_ROBOT_ACCOUNT_PROJECTS' | 'SERVICE_PROVIDER.MANAGE_MAINTENANCE_ANNOUNCEMENT' | 'MATRIX_ROOM.CREATE' | 'PROJECT.CREATE_PERMISSION' | 'CUSTOMER.CREATE_PERMISSION' | 'OFFERING.CREATE_PERMISSION' | 'CALL.CREATE_PERMISSION' | 'PROPOSAL.MANAGE' | 'PROPOSAL.UPDATE' | 'PROPOSAL.MANAGE_REVIEW' | 'PROJECT.UPDATE_PERMISSION' | 'CUSTOMER.UPDATE_PERMISSION' | 'OFFERING.UPDATE_PERMISSION' | 'CALL.UPDATE_PERMISSION' | 'PROPOSAL.UPDATE_PERMISSION' | 'PROJECT.DELETE_PERMISSION' | 'CUSTOMER.DELETE_PERMISSION' | 'OFFERING.DELETE_PERMISSION' | 'CALL.DELETE_PERMISSION' | 'PROPOSAL.DELETE_PERMISSION' | 'LEXIS_LINK.CREATE' | 'LEXIS_LINK.DELETE' | 'PROJECT.LIST' | 'PROJECT.CREATE' | 'PROJECT.DELETE' | 'PROJECT.UPDATE' | 'PROJECT.SET_END_DATE' | 'PROJECT.REQUEST_END_DATE_CHANGE' | 'PROJECT.UPDATE_METADATA' | 'PROJECT.SET_SLUG' | 'PROJECT.REVIEW_MEMBERSHIP' | 'CUSTOMER.UPDATE' | 'CUSTOMER.CONTACT_UPDATE' | 'CUSTOMER.LIST_USERS' | 'INVOICE.LIST' | 'CUSTOMER.VIEW_TEAM' | 'PROJECT.VIEW_TEAM' | 'CUSTOMER.VIEW_ACCOUNTING' | 'CUSTOMER.VIEW_REPORTING' | 'OFFERING.ACCEPT_CALL_REQUEST' | 'CALL.APPROVE_AND_REJECT_PROPOSALS' | 'CALL.CLOSE_ROUNDS' | 'ACCESS_SUBNET.CREATE' | 'ACCESS_SUBNET.UPDATE' | 'ACCESS_SUBNET.DELETE' | 'OFFERING_ACCESS_SUBNET.CREATE' | 'OFFERING_ACCESS_SUBNET.UPDATE' | 'OFFERING_ACCESS_SUBNET.DELETE' | 'OFFERINGUSER.UPDATE_RESTRICTION' | 'INVITATION.LIST' | 'CUSTOMER.LIST_PERMISSION_REVIEWS' | 'CALL.LIST' | 'CALL.VIEW_RESULTS' | 'CALL.CREATE' | 'CALL.UPDATE' | 'ROUND.LIST' | 'PROPOSAL.LIST' | 'PROPOSAL.EVALUATE' | 'PROPOSAL.REVIEW' | 'SERVICE_ACCOUNT.MANAGE' | 'PROJECT.COURSE_ACCOUNT_MANAGE' | 'SERVICE_PROVIDER.OPENSTACK_IMAGE_MANAGEMENT' | 'OPENSTACK_INSTANCE.CONSOLE_ACCESS' | 'OPENSTACK_INSTANCE.MANAGE_POWER' | 'OPENSTACK_INSTANCE.MANAGE' | 'OPENSTACK_ROUTER.MANAGE_GATEWAY' | 'STAFF.ACCESS' | 'SUPPORT.ACCESS';
 
 export type VariantEnum = 'info' | 'warning' | 'error';
 
@@ -49156,6 +49294,7 @@ export type ConstanceSettingsRequestForm = {
     MARKETPLACE_LANDING_PAGE?: string;
     MARKETPLACE_LAYOUT_MODE?: MarketplacelayoutmodeEnum;
     MARKETPLACE_CARD_STYLE?: MarketplacecardstyleEnum;
+    RESOURCE_ENDING_EMAIL_REMINDERS?: Array<string>;
     ENABLE_STALE_RESOURCE_NOTIFICATIONS?: boolean;
     SEND_INVOICES_ON_FINALIZATION?: boolean;
     ENABLE_ISSUES_FOR_USER_SSH_KEY_CHANGES?: boolean;
@@ -49506,6 +49645,7 @@ export type ConstanceSettingsRequestForm = {
     PASSWORD_FAILURES_PER_ADDRESS_WINDOW_MINUTES?: number;
     PASSWORD_FAILURES_PER_ADDRESS_COOLOFF_MINUTES?: number;
     REAUTHENTICATION_GRANT_LIFETIME_SECONDS?: number;
+    REAUTHENTICATION_REVEAL_REUSE_SECONDS?: number;
     PAT_ENABLED?: boolean;
     PAT_MAX_LIFETIME_DAYS?: number;
     PAT_MAX_TOKENS_PER_USER?: number;
@@ -49544,6 +49684,7 @@ export type ConstanceSettingsRequestMultipart = {
     MARKETPLACE_LANDING_PAGE?: string;
     MARKETPLACE_LAYOUT_MODE?: MarketplacelayoutmodeEnum;
     MARKETPLACE_CARD_STYLE?: MarketplacecardstyleEnum;
+    RESOURCE_ENDING_EMAIL_REMINDERS?: Array<string>;
     ENABLE_STALE_RESOURCE_NOTIFICATIONS?: boolean;
     SEND_INVOICES_ON_FINALIZATION?: boolean;
     ENABLE_ISSUES_FOR_USER_SSH_KEY_CHANGES?: boolean;
@@ -49894,6 +50035,7 @@ export type ConstanceSettingsRequestMultipart = {
     PASSWORD_FAILURES_PER_ADDRESS_WINDOW_MINUTES?: number;
     PASSWORD_FAILURES_PER_ADDRESS_COOLOFF_MINUTES?: number;
     REAUTHENTICATION_GRANT_LIFETIME_SECONDS?: number;
+    REAUTHENTICATION_REVEAL_REUSE_SECONDS?: number;
     PAT_ENABLED?: boolean;
     PAT_MAX_LIFETIME_DAYS?: number;
     PAT_MAX_TOKENS_PER_USER?: number;
@@ -50008,6 +50150,14 @@ export type ProtectedCallRequestForm = {
     compliance_checklist?: string | null;
     panel_chair?: string | null;
     panel_vice_chair?: string | null;
+    /**
+     * Where the call's panel members and reviewers are named: on the call, the same for every round, or on each round, its own. Changing it to per round moves them to the rounds named in team_rounds only, and to no round when none is named: access to a round's proposals is given round by round. Changing it back to the call gathers every round's team on the call. Cannot be changed once a round has begun evaluation, nor set to per round while the call has no round.
+     */
+    team_scope?: TeamScopeEnum;
+    /**
+     * With team_scope changed to per round: the UUIDs of the call's rounds that get the call's panel members, reviewers, reviewer pool and panel chair seats. The other rounds start with no team.
+     */
+    team_rounds?: Array<string>;
     /**
      * Template for proposal slugs. Supports: {call_slug}, {round_slug}, {org_slug}, {year}, {month}, {counter}, {counter_padded}. Default: {round_slug}-{counter_padded}
      */
@@ -50148,6 +50298,14 @@ export type ProtectedCallRequestMultipart = {
     panel_chair?: string | null;
     panel_vice_chair?: string | null;
     /**
+     * Where the call's panel members and reviewers are named: on the call, the same for every round, or on each round, its own. Changing it to per round moves them to the rounds named in team_rounds only, and to no round when none is named: access to a round's proposals is given round by round. Changing it back to the call gathers every round's team on the call. Cannot be changed once a round has begun evaluation, nor set to per round while the call has no round.
+     */
+    team_scope?: TeamScopeEnum;
+    /**
+     * With team_scope changed to per round: the UUIDs of the call's rounds that get the call's panel members, reviewers, reviewer pool and panel chair seats. The other rounds start with no team.
+     */
+    team_rounds?: Array<string>;
+    /**
      * Template for proposal slugs. Supports: {call_slug}, {round_slug}, {org_slug}, {year}, {month}, {counter}, {counter_padded}. Default: {round_slug}-{counter_padded}
      */
     proposal_slug_template?: string | null;
@@ -50286,6 +50444,14 @@ export type PatchedProtectedCallRequestForm = {
     panel_chair?: string | null;
     panel_vice_chair?: string | null;
     /**
+     * Where the call's panel members and reviewers are named: on the call, the same for every round, or on each round, its own. Changing it to per round moves them to the rounds named in team_rounds only, and to no round when none is named: access to a round's proposals is given round by round. Changing it back to the call gathers every round's team on the call. Cannot be changed once a round has begun evaluation, nor set to per round while the call has no round.
+     */
+    team_scope?: TeamScopeEnum;
+    /**
+     * With team_scope changed to per round: the UUIDs of the call's rounds that get the call's panel members, reviewers, reviewer pool and panel chair seats. The other rounds start with no team.
+     */
+    team_rounds?: Array<string>;
+    /**
      * Template for proposal slugs. Supports: {call_slug}, {round_slug}, {org_slug}, {year}, {month}, {counter}, {counter_padded}. Default: {round_slug}-{counter_padded}
      */
     proposal_slug_template?: string | null;
@@ -50423,6 +50589,14 @@ export type PatchedProtectedCallRequestMultipart = {
     compliance_checklist?: string | null;
     panel_chair?: string | null;
     panel_vice_chair?: string | null;
+    /**
+     * Where the call's panel members and reviewers are named: on the call, the same for every round, or on each round, its own. Changing it to per round moves them to the rounds named in team_rounds only, and to no round when none is named: access to a round's proposals is given round by round. Changing it back to the call gathers every round's team on the call. Cannot be changed once a round has begun evaluation, nor set to per round while the call has no round.
+     */
+    team_scope?: TeamScopeEnum;
+    /**
+     * With team_scope changed to per round: the UUIDs of the call's rounds that get the call's panel members, reviewers, reviewer pool and panel chair seats. The other rounds start with no team.
+     */
+    team_rounds?: Array<string>;
     /**
      * Template for proposal slugs. Supports: {call_slug}, {round_slug}, {org_slug}, {year}, {month}, {counter}, {counter_padded}. Default: {round_slug}-{counter_padded}
      */
@@ -50948,7 +51122,7 @@ export type PatchedUserRequestMultipart = {
 
 export type AdminAnnouncementFieldEnum = 'active_from' | 'active_to' | 'created' | 'description' | 'is_active' | 'maintenance_affected_offerings' | 'maintenance_external_reference_url' | 'maintenance_name' | 'maintenance_scheduled_end' | 'maintenance_scheduled_start' | 'maintenance_service_provider' | 'maintenance_state' | 'maintenance_type' | 'maintenance_uuid' | 'type' | 'uuid' | 'visible_to_anonymous_users';
 
-export type AdminAnnouncementOEnum = '-active_from' | '-active_to' | '-created' | '-name' | '-type' | 'active_from' | 'active_to' | 'created' | 'name' | 'type';
+export type AdminAnnouncementOEnum = '-active_from' | '-active_to' | '-created' | '-type' | 'active_from' | 'active_to' | 'created' | 'type';
 
 export type AffiliatedOrganizationFieldEnum = 'abbreviation' | 'address' | 'code' | 'country' | 'created' | 'description' | 'email' | 'homepage' | 'modified' | 'name' | 'projects_count' | 'url' | 'uuid';
 
@@ -51148,6 +51322,8 @@ export type OrderFlowDescriptionOrdererEnum = 'any' | 'staff' | 'role' | 'provid
 
 export type ResourceOEnum = '-backend_id' | '-created' | '-customer_name' | '-end_date' | '-name' | '-offering_name' | '-plan_name' | '-project_name' | '-state' | 'backend_id' | 'created' | 'customer_name' | 'end_date' | 'name' | 'offering_name' | 'plan_name' | 'project_name' | 'state';
 
+export type PublicOfferingDetailsOEnum = '-created' | '-name' | '-state' | '-type' | 'created' | 'name' | 'state' | 'type';
+
 export type K8sSitesTopologyEnum = '1-datacenter' | '3-datacenter';
 
 export type ResourceApiKeyStatusOEnum = '-created' | '-estimated_cost' | '-issued_at' | '-state' | 'created' | 'estimated_cost' | 'issued_at' | 'state';
@@ -51274,7 +51450,7 @@ export type ProposalOEnum = '-created' | '-round__call__name' | '-round__cutoff_
 
 export type ProposalRunPhaseEnum = 'closing' | 'extension';
 
-export type ProtectedCallFieldEnum = 'adoption_required' | 'allowed_duration_months' | 'applicant_cc_roles' | 'applicant_visibility_config' | 'backend_id' | 'budget_enforcement' | 'carry_over_drafts' | 'coi_declaration_text' | 'compliance_checklist' | 'compliance_checklist_name' | 'component_rules' | 'created' | 'created_by' | 'customer_name' | 'customer_uuid' | 'description' | 'documents' | 'end_date' | 'evaluation_start' | 'external_url' | 'fixed_duration_in_days' | 'has_eligibility_restrictions' | 'has_proposals' | 'has_scored_reviews' | 'image' | 'manager' | 'manager_uuid' | 'max_prepaid_duration_months' | 'name' | 'offerings' | 'order_author' | 'order_author_user' | 'order_author_user_name' | 'order_author_user_uuid' | 'panel_chair' | 'panel_chair_name' | 'panel_chair_uuid' | 'panel_vice_chair' | 'panel_vice_chair_name' | 'panel_vice_chair_uuid' | 'project_description_template' | 'project_name_template' | 'proposal_field_config' | 'proposal_field_metadata' | 'proposal_slug_template' | 'publish_results' | 'reference_code' | 'resource_template_selection_mode' | 'resource_templates' | 'review_score_max' | 'review_score_min' | 'review_score_step' | 'reviewer_eligibility' | 'reviewer_identity_visible_to_submitters' | 'reviews_visible_to_submitters' | 'rounds' | 'slug' | 'start_date' | 'state' | 'target_decision_days' | 'template_latest_version' | 'template_name' | 'template_uuid' | 'template_version' | 'undecided_at_round_completion' | 'url' | 'user_affiliations' | 'user_assurance_levels' | 'user_email_patterns' | 'user_identity_sources' | 'user_nationalities' | 'user_organization_types' | 'uuid';
+export type ProtectedCallFieldEnum = 'adoption_required' | 'allowed_duration_months' | 'applicant_cc_roles' | 'applicant_visibility_config' | 'backend_id' | 'budget_enforcement' | 'carry_over_drafts' | 'coi_declaration_text' | 'compliance_checklist' | 'compliance_checklist_name' | 'component_rules' | 'created' | 'created_by' | 'customer_name' | 'customer_uuid' | 'description' | 'documents' | 'end_date' | 'evaluation_start' | 'external_url' | 'fixed_duration_in_days' | 'has_eligibility_restrictions' | 'has_proposals' | 'has_scored_reviews' | 'image' | 'manager' | 'manager_uuid' | 'max_prepaid_duration_months' | 'name' | 'offerings' | 'order_author' | 'order_author_user' | 'order_author_user_name' | 'order_author_user_uuid' | 'panel_chair' | 'panel_chair_name' | 'panel_chair_uuid' | 'panel_vice_chair' | 'panel_vice_chair_name' | 'panel_vice_chair_uuid' | 'project_description_template' | 'project_name_template' | 'proposal_field_config' | 'proposal_field_metadata' | 'proposal_slug_template' | 'publish_results' | 'reference_code' | 'resource_template_selection_mode' | 'resource_templates' | 'review_score_max' | 'review_score_min' | 'review_score_step' | 'reviewer_eligibility' | 'reviewer_identity_visible_to_submitters' | 'reviews_visible_to_submitters' | 'rounds' | 'slug' | 'start_date' | 'state' | 'target_decision_days' | 'team_rounds' | 'team_scope' | 'template_latest_version' | 'template_name' | 'template_uuid' | 'template_version' | 'undecided_at_round_completion' | 'url' | 'user_affiliations' | 'user_assurance_levels' | 'user_email_patterns' | 'user_identity_sources' | 'user_nationalities' | 'user_organization_types' | 'uuid';
 
 export type ProtectedCallOEnum = '-created' | '-manager__customer__name' | '-name' | 'created' | 'manager__customer__name' | 'name';
 
@@ -57659,6 +57835,10 @@ export type CallReviewerPoolsListData = {
          */
         page_size?: number;
         reviewer_uuid?: string;
+        /**
+         * The pool of this round: its own entries and those of every round.
+         */
+        round_uuid?: string;
     };
     url: '/api/call-reviewer-pools/';
 };
@@ -57691,6 +57871,10 @@ export type CallReviewerPoolsCountData = {
          */
         page_size?: number;
         reviewer_uuid?: string;
+        /**
+         * The pool of this round: its own entries and those of every round.
+         */
+        round_uuid?: string;
     };
     url: '/api/call-reviewer-pools/';
 };
@@ -57858,6 +58042,196 @@ export type CallRoundsRetrieveResponses = {
 
 export type CallRoundsRetrieveResponse = CallRoundsRetrieveResponses[keyof CallRoundsRetrieveResponses];
 
+export type CallRoundsAddUserData = {
+    body: UserRoleCreateRequest;
+    path: {
+        uuid: string;
+    };
+    query?: never;
+    url: '/api/call-rounds/{uuid}/add_user/';
+};
+
+export type CallRoundsAddUserErrors = {
+    /**
+     * Validation error, for example when trying to add a user to a terminated project.
+     */
+    400: unknown;
+};
+
+export type CallRoundsAddUserResponses = {
+    201: UserRoleExpirationTime;
+};
+
+export type CallRoundsAddUserResponse = CallRoundsAddUserResponses[keyof CallRoundsAddUserResponses];
+
+export type CallRoundsCopyTeamData = {
+    body: RoundTeamCopyRequest;
+    path: {
+        uuid: string;
+    };
+    query?: never;
+    url: '/api/call-rounds/{uuid}/copy_team/';
+};
+
+export type CallRoundsCopyTeamResponses = {
+    200: RoundTeamCopyResult;
+};
+
+export type CallRoundsCopyTeamResponse = CallRoundsCopyTeamResponses[keyof CallRoundsCopyTeamResponses];
+
+export type CallRoundsDeleteUserData = {
+    body: UserRoleDeleteRequest;
+    path: {
+        uuid: string;
+    };
+    query?: never;
+    url: '/api/call-rounds/{uuid}/delete_user/';
+};
+
+export type CallRoundsDeleteUserResponses = {
+    /**
+     * Role revoked successfully.
+     */
+    200: unknown;
+};
+
+export type CallRoundsListUsersListData = {
+    body?: never;
+    path: {
+        uuid: string;
+    };
+    query?: {
+        /**
+         * Fields to include in response
+         */
+        field?: Array<UserRoleDetailsFieldEnum>;
+        /**
+         * User full name
+         */
+        full_name?: string;
+        /**
+         * User native name
+         */
+        native_name?: string;
+        /**
+         * Ordering fields
+         */
+        o?: Array<UserRoleDetailsOEnum>;
+        /**
+         * A page number within the paginated result set.
+         */
+        page?: number;
+        /**
+         * Number of results to return per page.
+         */
+        page_size?: number;
+        /**
+         * Role UUID or name. Repeat to filter by several roles.
+         */
+        role?: Array<string>;
+        /**
+         * Role name. Matches that role and organization copies of it. Repeat to match several. Omit to leave the role filter unchanged.
+         */
+        role_template?: Array<string>;
+        /**
+         * Search string for user
+         */
+        search_string?: string;
+        /**
+         * User UUID
+         */
+        user?: string;
+        /**
+         * User slug
+         */
+        user_slug?: string;
+        /**
+         * User URL
+         */
+        user_url?: string;
+        /**
+         * User username
+         */
+        username?: string;
+    };
+    url: '/api/call-rounds/{uuid}/list_users/';
+};
+
+export type CallRoundsListUsersListResponses = {
+    200: Array<UserRoleDetails>;
+};
+
+export type CallRoundsListUsersListResponse = CallRoundsListUsersListResponses[keyof CallRoundsListUsersListResponses];
+
+export type CallRoundsListUsersCountData = {
+    body?: never;
+    path: {
+        uuid: string;
+    };
+    query?: {
+        /**
+         * Fields to include in response
+         */
+        field?: Array<UserRoleDetailsFieldEnum>;
+        /**
+         * User full name
+         */
+        full_name?: string;
+        /**
+         * User native name
+         */
+        native_name?: string;
+        /**
+         * Ordering fields
+         */
+        o?: Array<UserRoleDetailsOEnum>;
+        /**
+         * A page number within the paginated result set.
+         */
+        page?: number;
+        /**
+         * Number of results to return per page.
+         */
+        page_size?: number;
+        /**
+         * Role UUID or name. Repeat to filter by several roles.
+         */
+        role?: Array<string>;
+        /**
+         * Role name. Matches that role and organization copies of it. Repeat to match several. Omit to leave the role filter unchanged.
+         */
+        role_template?: Array<string>;
+        /**
+         * Search string for user
+         */
+        search_string?: string;
+        /**
+         * User UUID
+         */
+        user?: string;
+        /**
+         * User slug
+         */
+        user_slug?: string;
+        /**
+         * User URL
+         */
+        user_url?: string;
+        /**
+         * User username
+         */
+        username?: string;
+    };
+    url: '/api/call-rounds/{uuid}/list_users/';
+};
+
+export type CallRoundsListUsersCountResponses = {
+    /**
+     * No response body
+     */
+    200: unknown;
+};
+
 export type CallRoundsReviewersListData = {
     body?: never;
     path: {
@@ -57881,6 +58255,36 @@ export type CallRoundsReviewersListResponses = {
 };
 
 export type CallRoundsReviewersListResponse = CallRoundsReviewersListResponses[keyof CallRoundsReviewersListResponses];
+
+export type CallRoundsSetPanelChairsData = {
+    body?: RoundPanelChairsRequest;
+    path: {
+        uuid: string;
+    };
+    query?: never;
+    url: '/api/call-rounds/{uuid}/set_panel_chairs/';
+};
+
+export type CallRoundsSetPanelChairsResponses = {
+    200: ProtectedRound;
+};
+
+export type CallRoundsSetPanelChairsResponse = CallRoundsSetPanelChairsResponses[keyof CallRoundsSetPanelChairsResponses];
+
+export type CallRoundsUpdateUserData = {
+    body: UserRoleUpdateRequest;
+    path: {
+        uuid: string;
+    };
+    query?: never;
+    url: '/api/call-rounds/{uuid}/update_user/';
+};
+
+export type CallRoundsUpdateUserResponses = {
+    200: UserRoleExpirationTime;
+};
+
+export type CallRoundsUpdateUserResponse = CallRoundsUpdateUserResponses[keyof CallRoundsUpdateUserResponses];
 
 export type CallRoundsDashboardDeadlinesListData = {
     body?: never;
@@ -75732,8 +76136,14 @@ export type MarketplaceOfferingUsersRequestDeletionResponses = {
     200: unknown;
 };
 
-export type MarketplaceOfferingUsersRevealInitialPasswordRetrieveData = {
+export type MarketplaceOfferingUsersRevealInitialPasswordData = {
     body?: never;
+    headers?: {
+        /**
+         * A re-authentication grant for this change, from /api/reauthentication/password/ or /api/reauthentication/passkey/. Without a valid one, a change that needs it is refused with a 401 challenge.
+         */
+        'X-Reauthentication-Grant'?: string;
+    };
     path: {
         uuid: string;
     };
@@ -75741,11 +76151,17 @@ export type MarketplaceOfferingUsersRevealInitialPasswordRetrieveData = {
     url: '/api/marketplace-offering-users/{uuid}/reveal_initial_password/';
 };
 
-export type MarketplaceOfferingUsersRevealInitialPasswordRetrieveResponses = {
+export type MarketplaceOfferingUsersRevealInitialPasswordErrors = {
+    401: ReauthenticationChallenge;
+};
+
+export type MarketplaceOfferingUsersRevealInitialPasswordError = MarketplaceOfferingUsersRevealInitialPasswordErrors[keyof MarketplaceOfferingUsersRevealInitialPasswordErrors];
+
+export type MarketplaceOfferingUsersRevealInitialPasswordResponses = {
     200: OfferingUserInitialPassword;
 };
 
-export type MarketplaceOfferingUsersRevealInitialPasswordRetrieveResponse = MarketplaceOfferingUsersRevealInitialPasswordRetrieveResponses[keyof MarketplaceOfferingUsersRevealInitialPasswordRetrieveResponses];
+export type MarketplaceOfferingUsersRevealInitialPasswordResponse = MarketplaceOfferingUsersRevealInitialPasswordResponses[keyof MarketplaceOfferingUsersRevealInitialPasswordResponses];
 
 export type MarketplaceOfferingUsersSetDeletedData = {
     body?: never;
@@ -80935,6 +81351,21 @@ export type MarketplaceProviderOfferingsImportableResourcesListResponses = {
 
 export type MarketplaceProviderOfferingsImportableResourcesListResponse = MarketplaceProviderOfferingsImportableResourcesListResponses[keyof MarketplaceProviderOfferingsImportableResourcesListResponses];
 
+export type MarketplaceProviderOfferingsLintRetrieveData = {
+    body?: never;
+    path: {
+        uuid: string;
+    };
+    query?: never;
+    url: '/api/marketplace-provider-offerings/{uuid}/lint/';
+};
+
+export type MarketplaceProviderOfferingsLintRetrieveResponses = {
+    200: OfferingLint;
+};
+
+export type MarketplaceProviderOfferingsLintRetrieveResponse = MarketplaceProviderOfferingsLintRetrieveResponses[keyof MarketplaceProviderOfferingsLintRetrieveResponses];
+
 export type MarketplaceProviderOfferingsListCourseAccountsListData = {
     body?: never;
     path: {
@@ -85555,7 +85986,7 @@ export type MarketplacePublicOfferingsListData = {
          *
          *
          */
-        o?: Array<ProviderOfferingDetailsOEnum>;
+        o?: Array<PublicOfferingDetailsOEnum>;
         /**
          * Offering group UUID
          */
@@ -85754,7 +86185,7 @@ export type MarketplacePublicOfferingsCountData = {
          *
          *
          */
-        o?: Array<ProviderOfferingDetailsOEnum>;
+        o?: Array<PublicOfferingDetailsOEnum>;
         /**
          * Offering group UUID
          */
@@ -86038,7 +86469,7 @@ export type MarketplacePublicOfferingsFacetsListData = {
          *
          *
          */
-        o?: Array<ProviderOfferingDetailsOEnum>;
+        o?: Array<PublicOfferingDetailsOEnum>;
         /**
          * Offering group UUID
          */
@@ -86576,12 +87007,24 @@ export type MarketplaceResourceApiKeysRetryResponse = MarketplaceResourceApiKeys
 
 export type MarketplaceResourceApiKeysRevealRetrieveData = {
     body?: never;
+    headers?: {
+        /**
+         * A re-authentication grant for this change, from /api/reauthentication/password/ or /api/reauthentication/passkey/. Without a valid one, a change that needs it is refused with a 401 challenge.
+         */
+        'X-Reauthentication-Grant'?: string;
+    };
     path: {
         uuid: string;
     };
     query?: never;
     url: '/api/marketplace-resource-api-keys/{uuid}/reveal/';
 };
+
+export type MarketplaceResourceApiKeysRevealRetrieveErrors = {
+    401: ReauthenticationChallenge;
+};
+
+export type MarketplaceResourceApiKeysRevealRetrieveError = MarketplaceResourceApiKeysRevealRetrieveErrors[keyof MarketplaceResourceApiKeysRevealRetrieveErrors];
 
 export type MarketplaceResourceApiKeysRevealRetrieveResponses = {
     200: ResourceApiKey;
@@ -86591,12 +87034,24 @@ export type MarketplaceResourceApiKeysRevealRetrieveResponse = MarketplaceResour
 
 export type MarketplaceResourceApiKeysRevealData = {
     body?: never;
+    headers?: {
+        /**
+         * A re-authentication grant for this change, from /api/reauthentication/password/ or /api/reauthentication/passkey/. Without a valid one, a change that needs it is refused with a 401 challenge.
+         */
+        'X-Reauthentication-Grant'?: string;
+    };
     path: {
         uuid: string;
     };
     query?: never;
     url: '/api/marketplace-resource-api-keys/{uuid}/reveal/';
 };
+
+export type MarketplaceResourceApiKeysRevealErrors = {
+    401: ReauthenticationChallenge;
+};
+
+export type MarketplaceResourceApiKeysRevealError = MarketplaceResourceApiKeysRevealErrors[keyof MarketplaceResourceApiKeysRevealErrors];
 
 export type MarketplaceResourceApiKeysRevealResponses = {
     200: ResourceApiKey;
@@ -92167,7 +92622,7 @@ export type MarketplaceServiceProvidersOfferingsListData = {
          *
          *
          */
-        o?: Array<ProviderOfferingDetailsOEnum>;
+        o?: Array<PublicOfferingDetailsOEnum>;
         /**
          * Offering group UUID
          */
@@ -92368,7 +92823,7 @@ export type MarketplaceServiceProvidersOfferingsCountData = {
          *
          *
          */
-        o?: Array<ProviderOfferingDetailsOEnum>;
+        o?: Array<PublicOfferingDetailsOEnum>;
         /**
          * Offering group UUID
          */
@@ -92582,7 +93037,7 @@ export type MarketplaceServiceProvidersOfferingsFacetsListData = {
          *
          *
          */
-        o?: Array<ProviderOfferingDetailsOEnum>;
+        o?: Array<PublicOfferingDetailsOEnum>;
         /**
          * Offering group UUID
          */
@@ -92775,7 +93230,7 @@ export type MarketplaceServiceProvidersOfferingsTypesListData = {
          *
          *
          */
-        o?: Array<ProviderOfferingDetailsOEnum>;
+        o?: Array<PublicOfferingDetailsOEnum>;
         /**
          * Offering group UUID
          */
@@ -92976,7 +93431,7 @@ export type MarketplaceServiceProvidersOfferingsTypesCountData = {
          *
          *
          */
-        o?: Array<ProviderOfferingDetailsOEnum>;
+        o?: Array<PublicOfferingDetailsOEnum>;
         /**
          * Offering group UUID
          */
@@ -100445,14 +100900,6 @@ export type NotificationMessagesListData = {
         is_overridden?: boolean;
         key?: string;
         /**
-         * Name
-         */
-        name?: string;
-        /**
-         * Name (exact)
-         */
-        name_exact?: string;
-        /**
          * A page number within the paginated result set.
          */
         page?: number;
@@ -100484,14 +100931,6 @@ export type NotificationMessagesCountData = {
          */
         is_overridden?: boolean;
         key?: string;
-        /**
-         * Name
-         */
-        name?: string;
-        /**
-         * Name (exact)
-         */
-        name_exact?: string;
         /**
          * A page number within the paginated result set.
          */
@@ -121770,7 +122209,7 @@ export type ProposalProtectedCallsSendAllAssignmentsResponses = {
 export type ProposalProtectedCallsSendAllAssignmentsResponse = ProposalProtectedCallsSendAllAssignmentsResponses[keyof ProposalProtectedCallsSendAllAssignmentsResponses];
 
 export type ProposalProtectedCallsSendInvitationsData = {
-    body?: never;
+    body?: PoolRoundRequest;
     path: {
         uuid: string;
     };
