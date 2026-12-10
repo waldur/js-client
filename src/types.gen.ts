@@ -4901,6 +4901,10 @@ export type CallProposalFieldConfig = {
      * How many supporting documents a proposal needs before it can be submitted, while supporting documentation is required. Ignored when it is optional or hidden.
      */
     minimum_supporting_documents?: number;
+    /**
+     * The document formats a supporting document may have. Empty accepts every format.
+     */
+    supporting_documentation_types?: Array<SupportingDocumentationTypesEnum>;
 };
 
 export type CallProposalFieldConfigRequest = {
@@ -4912,6 +4916,10 @@ export type CallProposalFieldConfigRequest = {
      * How many supporting documents a proposal needs before it can be submitted, while supporting documentation is required. Ignored when it is optional or hidden.
      */
     minimum_supporting_documents?: number;
+    /**
+     * The document formats a supporting document may have. Empty accepts every format.
+     */
+    supporting_documentation_types?: Array<SupportingDocumentationTypesEnum>;
 };
 
 export type CallProposalRole = {
@@ -31531,7 +31539,7 @@ export type PosixSharingOffering = {
 
 export type PostAwardStatusEnum = 'extension_requested' | 'extension_in_assessment' | 'extension_pending_results' | 'project_extended' | 'pending_final_report' | 'final_report_submitted' | 'project_completed';
 
-export type PresetEnum = 'cscs' | 'oecd_fos_2007';
+export type PresetEnum = 'cscs' | 'oecd_fos_2007' | 'erc';
 
 export type PreviewPeriod = {
     period: string;
@@ -32909,6 +32917,14 @@ export type ProposalBudgetEntry = {
 export type ProposalCanSubmitResponse = {
     can_submit: boolean;
     error: string | null;
+    /**
+     * What holds the submission back, for a client to tell the refusals apart: 'unanswered_compliance_questions', or null where the refusal has no code yet.
+     */
+    code: string | null;
+    /**
+     * With the code 'unanswered_compliance_questions', the required compliance questions left unanswered, in the form's order. Null otherwise, and for a viewer who may not read the proposal's checklist: which questions show depends on the answers.
+     */
+    unanswered_questions: Array<UnansweredComplianceQuestion> | null;
 };
 
 export type ProposalChangeRequest = {
@@ -37933,6 +37949,46 @@ export type ReservedAgentTask = {
 };
 
 export type ResolutionEnum = 'submitted' | 'lapsed' | 'withdrawn' | 'cancelled';
+
+export type ResolvedSoftwareModule = {
+    /**
+     * Module name as requested, without surrounding whitespace
+     */
+    module: string;
+    version: ResolvedSoftwareVersion | null;
+};
+
+export type ResolvedSoftwareNewerVersion = {
+    uuid: string;
+    version: string;
+    module_version: string;
+};
+
+export type ResolvedSoftwareVersion = {
+    uuid: string;
+    version: string;
+    module_version: string;
+    release_date: string | null;
+    package_uuid: string;
+    package_name: string;
+    catalog_uuid: string;
+    catalog_name: string;
+    catalog_version: string;
+    toolchain: SoftwareToolchain | null;
+    readonly required_modules: Array<SoftwareModule>;
+    /**
+     * Target of this version matching the requested build
+     */
+    target: NestedSoftwareTarget | null;
+    /**
+     * Whether any version of the package has a GPU build
+     */
+    has_gpu_build: boolean;
+    /**
+     * Newer versions of the package in the same catalog, newest first
+     */
+    newer_versions: Array<ResolvedSoftwareNewerVersion>;
+};
 
 export type Resource = {
     offering: string;
@@ -43246,6 +43302,21 @@ export type SoftwareModule = {
     module_version?: string;
 };
 
+export type SoftwareModuleResolveRequest = {
+    /**
+     * Offering whose linked software catalogs are searched
+     */
+    offering_uuid: string;
+    /**
+     * Module names in Name/Version form, e.g. GROMACS/2024.1-foss-2023b
+     */
+    modules: Array<string>;
+    /**
+     * Build the modules ran from: a target location or its trailing part, such as the EESSI software subdirectory x86_64/amd/zen3
+     */
+    build?: string;
+};
+
 export type SoftwarePackage = {
     readonly url: string;
     readonly uuid: string;
@@ -44232,6 +44303,8 @@ export type SupportedCountriesResponse = {
     supported_countries: Array<string>;
 };
 
+export type SupportingDocumentationTypesEnum = 'pdf' | 'png' | 'jpeg' | 'doc' | 'docx' | 'odt';
+
 export type SurveyQuestion = {
     key: string;
     description: string;
@@ -44986,6 +45059,11 @@ export type TriggerSyncRequestRequest = {
      * If set, only sync billing lines for this resource.
      */
     resource_uuid?: string;
+};
+
+export type UnansweredComplianceQuestion = {
+    uuid: string;
+    description: string;
 };
 
 export type UndecidedAtRoundCompletionEnum = 'refuse' | 'reject';
@@ -96640,6 +96718,19 @@ export type MarketplaceSoftwareVersionsUpdateResponses = {
 };
 
 export type MarketplaceSoftwareVersionsUpdateResponse = MarketplaceSoftwareVersionsUpdateResponses[keyof MarketplaceSoftwareVersionsUpdateResponses];
+
+export type MarketplaceSoftwareVersionsResolveData = {
+    body: SoftwareModuleResolveRequest;
+    path?: never;
+    query?: never;
+    url: '/api/marketplace-software-versions/resolve/';
+};
+
+export type MarketplaceSoftwareVersionsResolveResponses = {
+    200: Array<ResolvedSoftwareModule>;
+};
+
+export type MarketplaceSoftwareVersionsResolveResponse = MarketplaceSoftwareVersionsResolveResponses[keyof MarketplaceSoftwareVersionsResolveResponses];
 
 export type MarketplaceStatsAggregatedUsageTrendsListData = {
     body?: never;
