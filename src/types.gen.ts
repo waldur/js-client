@@ -7317,6 +7317,36 @@ export type CodesEnum = 'no_backend_id' | 'member_access_restricted' | 'not_sync
 
 export type CoiTypeEnum = 'INST_SAME' | 'FIN_DIRECT' | 'REL_FAMILY' | 'ROLE_NAMED' | 'COLLAB_ACTIVE' | 'REL_MENTOR' | 'REL_SUPERVISOR' | 'COAUTH_RECENT' | 'INST_DEPT' | 'INST_FORMER' | 'ROLE_CONF' | 'COLLAB_GRANT' | 'REL_EDITORIAL' | 'COMPET' | 'COAUTH_OLD' | 'INST_CONSORT' | 'CONF_ATTEND' | 'SOC_MEMBER';
 
+export type ColumnTotal = {
+    /**
+     * UUID of a NUMBER question of the repeating group.
+     */
+    question: string;
+    /**
+     * Most the rows may add up to in the column.
+     */
+    max: number;
+    /**
+     * The rows must add up to max exactly for the group to count as answered; a draft may fall short.
+     */
+    exact?: boolean;
+};
+
+export type ColumnTotalRequest = {
+    /**
+     * UUID of a NUMBER question of the repeating group.
+     */
+    question: string;
+    /**
+     * Most the rows may add up to in the column.
+     */
+    max: number;
+    /**
+     * The rows must add up to max exactly for the group to count as answered; a draft may fall short.
+     */
+    exact?: boolean;
+};
+
 export type Comment = {
     readonly url: string;
     readonly uuid: string;
@@ -8128,6 +8158,7 @@ export type ConstanceSettings = {
     K8S_NAMESPACE?: string;
     K8S_CONFIG_PATH?: string;
     K8S_JOB_TIMEOUT?: number;
+    K8S_JOB_EPHEMERAL_STORAGE_LIMIT?: string;
     ENABLE_STRICT_CHECK_ACCEPTING_INVITATION?: boolean;
     INVITATION_DISABLE_MULTIPLE_ROLES?: boolean;
     INVITATION_REMINDER_HOURS_BEFORE_EXPIRATION?: number;
@@ -8518,6 +8549,7 @@ export type ConstanceSettingsRequest = {
     K8S_NAMESPACE?: string;
     K8S_CONFIG_PATH?: string;
     K8S_JOB_TIMEOUT?: number;
+    K8S_JOB_EPHEMERAL_STORAGE_LIMIT?: string;
     ENABLE_STRICT_CHECK_ACCEPTING_INVITATION?: boolean;
     INVITATION_DISABLE_MULTIPLE_ROLES?: boolean;
     INVITATION_REMINDER_HOURS_BEFORE_EXPIRATION?: number;
@@ -9460,7 +9492,14 @@ export type Customer = {
     image?: string | null;
     blocked?: boolean;
     archived?: boolean;
+    /**
+     * Deprecated: use project_billing_visibility. True when some of a project's own users see its costs. Writing false hides them from everyone in the project; writing true shows them to everyone unless they are already shown to managers.
+     */
     display_billing_info_in_projects?: boolean;
+    /**
+     * Who among a project's own users sees its costs and credit. Organization roles are not affected.
+     */
+    project_billing_visibility?: ProjectBillingVisibilityEnum;
     default_tax_percent?: string;
     /**
      * Organization represents a private person rather than a legal entity. Used for EU VAT calculation.
@@ -10016,7 +10055,14 @@ export type CustomerRequest = {
     image?: Blob | File | null;
     blocked?: boolean;
     archived?: boolean;
+    /**
+     * Deprecated: use project_billing_visibility. True when some of a project's own users see its costs. Writing false hides them from everyone in the project; writing true shows them to everyone unless they are already shown to managers.
+     */
     display_billing_info_in_projects?: boolean;
+    /**
+     * Who among a project's own users sees its costs and credit. Organization roles are not affected.
+     */
+    project_billing_visibility?: ProjectBillingVisibilityEnum;
     default_tax_percent?: string;
     /**
      * Organization represents a private person rather than a legal entity. Used for EU VAT calculation.
@@ -28329,7 +28375,14 @@ export type PatchedCustomerRequest = {
     image?: Blob | File | null;
     blocked?: boolean;
     archived?: boolean;
+    /**
+     * Deprecated: use project_billing_visibility. True when some of a project's own users see its costs. Writing false hides them from everyone in the project; writing true shows them to everyone unless they are already shown to managers.
+     */
     display_billing_info_in_projects?: boolean;
+    /**
+     * Who among a project's own users sees its costs and credit. Organization roles are not affected.
+     */
+    project_billing_visibility?: ProjectBillingVisibilityEnum;
     default_tax_percent?: string;
     /**
      * Organization represents a private person rather than a legal entity. Used for EU VAT calculation.
@@ -29987,6 +30040,14 @@ export type PatchedQuestionAdminRequest = {
      * Most rows a REPEATING_GROUP answer may have.
      */
     max_items?: number | null;
+    /**
+     * Limits on the sum of a number column of a REPEATING_GROUP.
+     */
+    column_totals?: Array<ColumnTotalRequest>;
+    /**
+     * UUIDs of questions of a REPEATING_GROUP whose answers must differ from row to row.
+     */
+    unique_columns?: Array<string>;
     /**
      * Minimum value allowed for NUMBER, YEAR, and RATING type questions
      */
@@ -31793,7 +31854,14 @@ export type Project = {
      * Project description (HTML content will be sanitized)
      */
     description?: string;
+    /**
+     * Deprecated: use customer_project_billing_visibility. True when some of the project's own users see its costs.
+     */
     readonly customer_display_billing_info_in_projects: boolean;
+    /**
+     * Who among a project's own users sees its costs and credit. Organization roles are not affected.
+     */
+    customer_project_billing_visibility: ProjectBillingVisibilityEnum;
     readonly created: string;
     /**
      * Project type
@@ -31978,6 +32046,8 @@ export type ProjectAttachRequest = {
      */
     project_uuid: string;
 };
+
+export type ProjectBillingVisibilityEnum = 'none' | 'managers' | 'all';
 
 export type ProjectClassificationSummary = {
     /**
@@ -34016,6 +34086,10 @@ export type ProtectedCall = {
      * Whether a review of the call is scored: the review scale can no longer be changed.
      */
     readonly has_scored_reviews: boolean;
+    /**
+     * Whether a round of the call has begun evaluation: past its cut-off, or with a proposal whose workflow has started. team_scope can no longer be changed.
+     */
+    readonly team_scope_locked: boolean;
     readonly template_uuid: string | null;
     readonly template_name: string | null;
     /**
@@ -35727,6 +35801,14 @@ export type Question = {
      */
     max_items?: number | null;
     /**
+     * Limits on the sum of a number column of a REPEATING_GROUP.
+     */
+    column_totals?: Array<ColumnTotal>;
+    /**
+     * UUIDs of questions of a REPEATING_GROUP whose answers must differ from row to row.
+     */
+    unique_columns?: Array<string>;
+    /**
      * Minimum value allowed for NUMBER, YEAR, and RATING type questions
      */
     min_value?: string | null;
@@ -35824,6 +35906,14 @@ export type QuestionAdmin = {
      * Most rows a REPEATING_GROUP answer may have.
      */
     max_items?: number | null;
+    /**
+     * Limits on the sum of a number column of a REPEATING_GROUP.
+     */
+    column_totals?: Array<ColumnTotal>;
+    /**
+     * UUIDs of questions of a REPEATING_GROUP whose answers must differ from row to row.
+     */
+    unique_columns?: Array<string>;
     /**
      * Minimum value allowed for NUMBER, YEAR, and RATING type questions
      */
@@ -35925,6 +36015,14 @@ export type QuestionAdminRequest = {
      * Most rows a REPEATING_GROUP answer may have.
      */
     max_items?: number | null;
+    /**
+     * Limits on the sum of a number column of a REPEATING_GROUP.
+     */
+    column_totals?: Array<ColumnTotalRequest>;
+    /**
+     * UUIDs of questions of a REPEATING_GROUP whose answers must differ from row to row.
+     */
+    unique_columns?: Array<string>;
     /**
      * Minimum value allowed for NUMBER, YEAR, and RATING type questions
      */
@@ -36101,6 +36199,14 @@ export type QuestionWithAnswer = {
      */
     readonly max_items: number | null;
     /**
+     * Limits on the sum of a number column of a REPEATING_GROUP.
+     */
+    readonly column_totals: Array<ColumnTotal>;
+    /**
+     * UUIDs of questions of a REPEATING_GROUP whose answers must differ from row to row.
+     */
+    readonly unique_columns: Array<string>;
+    /**
      * The questions of a repeating group, one column each. Empty for any other question.
      */
     readonly children: Array<RepeatingGroupChild>;
@@ -36183,6 +36289,14 @@ export type QuestionWithAnswerReviewer = {
      * Most rows a REPEATING_GROUP answer may have.
      */
     readonly max_items: number | null;
+    /**
+     * Limits on the sum of a number column of a REPEATING_GROUP.
+     */
+    readonly column_totals: Array<ColumnTotal>;
+    /**
+     * UUIDs of questions of a REPEATING_GROUP whose answers must differ from row to row.
+     */
+    readonly unique_columns: Array<string>;
     /**
      * The questions of a repeating group, one column each. Empty for any other question.
      */
@@ -48166,7 +48280,14 @@ export type CustomerRequestForm = {
     image?: Blob | File | null;
     blocked?: boolean;
     archived?: boolean;
+    /**
+     * Deprecated: use project_billing_visibility. True when some of a project's own users see its costs. Writing false hides them from everyone in the project; writing true shows them to everyone unless they are already shown to managers.
+     */
     display_billing_info_in_projects?: boolean;
+    /**
+     * Who among a project's own users sees its costs and credit. Organization roles are not affected.
+     */
+    project_billing_visibility?: ProjectBillingVisibilityEnum;
     default_tax_percent?: string;
     /**
      * Organization represents a private person rather than a legal entity. Used for EU VAT calculation.
@@ -48276,7 +48397,14 @@ export type CustomerRequestMultipart = {
     image?: Blob | File | null;
     blocked?: boolean;
     archived?: boolean;
+    /**
+     * Deprecated: use project_billing_visibility. True when some of a project's own users see its costs. Writing false hides them from everyone in the project; writing true shows them to everyone unless they are already shown to managers.
+     */
     display_billing_info_in_projects?: boolean;
+    /**
+     * Who among a project's own users sees its costs and credit. Organization roles are not affected.
+     */
+    project_billing_visibility?: ProjectBillingVisibilityEnum;
     default_tax_percent?: string;
     /**
      * Organization represents a private person rather than a legal entity. Used for EU VAT calculation.
@@ -48386,7 +48514,14 @@ export type PatchedCustomerRequestForm = {
     image?: Blob | File | null;
     blocked?: boolean;
     archived?: boolean;
+    /**
+     * Deprecated: use project_billing_visibility. True when some of a project's own users see its costs. Writing false hides them from everyone in the project; writing true shows them to everyone unless they are already shown to managers.
+     */
     display_billing_info_in_projects?: boolean;
+    /**
+     * Who among a project's own users sees its costs and credit. Organization roles are not affected.
+     */
+    project_billing_visibility?: ProjectBillingVisibilityEnum;
     default_tax_percent?: string;
     /**
      * Organization represents a private person rather than a legal entity. Used for EU VAT calculation.
@@ -48496,7 +48631,14 @@ export type PatchedCustomerRequestMultipart = {
     image?: Blob | File | null;
     blocked?: boolean;
     archived?: boolean;
+    /**
+     * Deprecated: use project_billing_visibility. True when some of a project's own users see its costs. Writing false hides them from everyone in the project; writing true shows them to everyone unless they are already shown to managers.
+     */
     display_billing_info_in_projects?: boolean;
+    /**
+     * Who among a project's own users sees its costs and credit. Organization roles are not affected.
+     */
+    project_billing_visibility?: ProjectBillingVisibilityEnum;
     default_tax_percent?: string;
     /**
      * Organization represents a private person rather than a legal entity. Used for EU VAT calculation.
@@ -49409,6 +49551,7 @@ export type ConstanceSettingsRequestForm = {
     K8S_NAMESPACE?: string;
     K8S_CONFIG_PATH?: string;
     K8S_JOB_TIMEOUT?: number;
+    K8S_JOB_EPHEMERAL_STORAGE_LIMIT?: string;
     ENABLE_STRICT_CHECK_ACCEPTING_INVITATION?: boolean;
     INVITATION_DISABLE_MULTIPLE_ROLES?: boolean;
     INVITATION_REMINDER_HOURS_BEFORE_EXPIRATION?: number;
@@ -49799,6 +49942,7 @@ export type ConstanceSettingsRequestMultipart = {
     K8S_NAMESPACE?: string;
     K8S_CONFIG_PATH?: string;
     K8S_JOB_TIMEOUT?: number;
+    K8S_JOB_EPHEMERAL_STORAGE_LIMIT?: string;
     ENABLE_STRICT_CHECK_ACCEPTING_INVITATION?: boolean;
     INVITATION_DISABLE_MULTIPLE_ROLES?: boolean;
     INVITATION_REMINDER_HOURS_BEFORE_EXPIRATION?: number;
@@ -51322,7 +51466,7 @@ export type CustomerPermissionReviewOEnum = '-closed' | '-created' | 'closed' | 
 
 export type CustomerQuotasQuotaNameEnum = 'estimated_price' | 'nc_resource_count' | 'os_cpu_count' | 'os_ram_size' | 'os_storage_size' | 'vpc_cpu_count' | 'vpc_floating_ip_count' | 'vpc_instance_count' | 'vpc_ram_size' | 'vpc_storage_size';
 
-export type CustomerFieldEnum = 'abbreviation' | 'access_subnets' | 'accounting_start_date' | 'address' | 'agreement_number' | 'allow_project_invitations_before_start' | 'apartment_nr' | 'archived' | 'backend_id' | 'bank_account' | 'bank_name' | 'billing_price_estimate' | 'blocked' | 'call_managing_organization_uuid' | 'city' | 'contact_details' | 'country' | 'country_name' | 'created' | 'customer_credit' | 'customer_unallocated_credit' | 'default_affiliations' | 'default_tax_percent' | 'description' | 'display_billing_info_in_projects' | 'display_name' | 'domain' | 'email' | 'grace_period_days' | 'has_active_helpdesk' | 'has_affiliate_links' | 'homepage' | 'house_nr' | 'household' | 'image' | 'invoice_emails' | 'is_private_person' | 'is_service_provider' | 'is_service_provider_manager_only' | 'latitude' | 'longitude' | 'max_service_accounts' | 'name' | 'native_name' | 'notification_emails' | 'organization_groups' | 'parish' | 'payment_profiles' | 'phone_number' | 'postal' | 'project_metadata_checklist' | 'project_slug_template' | 'projects_count' | 'registration_code' | 'service_provider' | 'service_provider_uuid' | 'slug' | 'sponsor_number' | 'state' | 'street' | 'url' | 'user_affiliations' | 'user_assurance_levels' | 'user_email_patterns' | 'user_identity_sources' | 'user_nationalities' | 'user_organization_types' | 'users_count' | 'uuid' | 'vat_code' | 'vat_code_verified' | 'vat_percent' | 'vat_rule';
+export type CustomerFieldEnum = 'abbreviation' | 'access_subnets' | 'accounting_start_date' | 'address' | 'agreement_number' | 'allow_project_invitations_before_start' | 'apartment_nr' | 'archived' | 'backend_id' | 'bank_account' | 'bank_name' | 'billing_price_estimate' | 'blocked' | 'call_managing_organization_uuid' | 'city' | 'contact_details' | 'country' | 'country_name' | 'created' | 'customer_credit' | 'customer_unallocated_credit' | 'default_affiliations' | 'default_tax_percent' | 'description' | 'display_billing_info_in_projects' | 'display_name' | 'domain' | 'email' | 'grace_period_days' | 'has_active_helpdesk' | 'has_affiliate_links' | 'homepage' | 'house_nr' | 'household' | 'image' | 'invoice_emails' | 'is_private_person' | 'is_service_provider' | 'is_service_provider_manager_only' | 'latitude' | 'longitude' | 'max_service_accounts' | 'name' | 'native_name' | 'notification_emails' | 'organization_groups' | 'parish' | 'payment_profiles' | 'phone_number' | 'postal' | 'project_billing_visibility' | 'project_metadata_checklist' | 'project_slug_template' | 'projects_count' | 'registration_code' | 'service_provider' | 'service_provider_uuid' | 'slug' | 'sponsor_number' | 'state' | 'street' | 'url' | 'user_affiliations' | 'user_assurance_levels' | 'user_email_patterns' | 'user_identity_sources' | 'user_nationalities' | 'user_organization_types' | 'users_count' | 'uuid' | 'vat_code' | 'vat_code_verified' | 'vat_percent' | 'vat_rule';
 
 export type CustomerUserFieldEnum = 'email' | 'expiration_time' | 'full_name' | 'image' | 'projects' | 'role_name' | 'url' | 'username' | 'uuid';
 
@@ -51440,7 +51584,7 @@ export type ProviderOfferingCustomerFieldEnum = 'abbreviation' | 'email' | 'name
 
 export type OfferingDependentChangeEnum = 'offering_withdrawn' | 'offering_deleted' | 'offering_team_dropped' | 'plan_archived' | 'plan_deleted' | 'component_removed' | 'component_changed';
 
-export type ProjectFieldEnum = 'affiliation' | 'affiliation_code' | 'affiliation_name' | 'affiliation_uuid' | 'awarded_proposal' | 'backend_id' | 'billing_price_estimate' | 'created' | 'customer' | 'customer_abbreviation' | 'customer_display_billing_info_in_projects' | 'customer_grace_period_days' | 'customer_name' | 'customer_native_name' | 'customer_slug' | 'customer_uuid' | 'description' | 'effective_end_date' | 'end_date' | 'end_date_requested_by' | 'end_date_updated_at' | 'grace_period_days' | 'has_metrics' | 'image' | 'is_in_grace_period' | 'is_industry' | 'is_removed' | 'kind' | 'marketplace_resource_count' | 'max_service_accounts' | 'name' | 'oecd_fos_2007_code' | 'oecd_fos_2007_label' | 'project_credit' | 'project_metadata' | 'resources_count' | 'science_domain_code' | 'science_domain_name' | 'science_domain_uuid' | 'science_sub_domain' | 'science_sub_domain_code' | 'science_sub_domain_name' | 'slug' | 'staff_notes' | 'start_date' | 'termination_metadata' | 'type' | 'type_name' | 'type_uuid' | 'url' | 'user_affiliations' | 'user_assurance_levels' | 'user_email_patterns' | 'user_identity_sources' | 'user_nationalities' | 'user_organization_types' | 'uuid';
+export type ProjectFieldEnum = 'affiliation' | 'affiliation_code' | 'affiliation_name' | 'affiliation_uuid' | 'awarded_proposal' | 'backend_id' | 'billing_price_estimate' | 'created' | 'customer' | 'customer_abbreviation' | 'customer_display_billing_info_in_projects' | 'customer_grace_period_days' | 'customer_name' | 'customer_native_name' | 'customer_project_billing_visibility' | 'customer_slug' | 'customer_uuid' | 'description' | 'effective_end_date' | 'end_date' | 'end_date_requested_by' | 'end_date_updated_at' | 'grace_period_days' | 'has_metrics' | 'image' | 'is_in_grace_period' | 'is_industry' | 'is_removed' | 'kind' | 'marketplace_resource_count' | 'max_service_accounts' | 'name' | 'oecd_fos_2007_code' | 'oecd_fos_2007_label' | 'project_credit' | 'project_metadata' | 'resources_count' | 'science_domain_code' | 'science_domain_name' | 'science_domain_uuid' | 'science_sub_domain' | 'science_sub_domain_code' | 'science_sub_domain_name' | 'slug' | 'staff_notes' | 'start_date' | 'termination_metadata' | 'type' | 'type_name' | 'type_uuid' | 'url' | 'user_affiliations' | 'user_assurance_levels' | 'user_email_patterns' | 'user_identity_sources' | 'user_nationalities' | 'user_organization_types' | 'uuid';
 
 export type UserFieldEnum = 'active_isds' | 'address' | 'affiliations' | 'agree_with_policy' | 'agreement_date' | 'attribute_sources' | 'birth_date' | 'can_use_personal_access_tokens' | 'civil_number' | 'country_of_residence' | 'date_joined' | 'deactivation_reason' | 'description' | 'details' | 'eduperson_assurance' | 'email' | 'first_name' | 'full_name' | 'gender' | 'has_active_session' | 'has_passkey' | 'has_usable_password' | 'identity_provider_fields' | 'identity_provider_label' | 'identity_provider_management_url' | 'identity_provider_name' | 'identity_source' | 'image' | 'ip_address' | 'is_active' | 'is_admin_deactivated' | 'is_identity_manager' | 'is_service_account' | 'is_staff' | 'is_support' | 'job_title' | 'last_name' | 'managed_isds' | 'nationalities' | 'nationality' | 'native_name' | 'notifications_enabled' | 'organization' | 'organization_address' | 'organization_country' | 'organization_registry_code' | 'organization_type' | 'organization_vat_code' | 'passkey_count' | 'permissions' | 'personal_title' | 'phone_number' | 'place_of_birth' | 'preferred_language' | 'primary_gid' | 'registration_method' | 'requested_email' | 'should_protect_user_details' | 'slug' | 'token' | 'token_expires_at' | 'token_lifetime' | 'uid_number' | 'url' | 'username' | 'uuid';
 
@@ -51578,7 +51722,7 @@ export type ProposalOEnum = '-created' | '-round__call__name' | '-round__cutoff_
 
 export type ProposalRunPhaseEnum = 'closing' | 'extension';
 
-export type ProtectedCallFieldEnum = 'adoption_required' | 'allowed_duration_months' | 'applicant_cc_roles' | 'applicant_visibility_config' | 'backend_id' | 'budget_enforcement' | 'carry_over_drafts' | 'coi_declaration_text' | 'compliance_checklist' | 'compliance_checklist_name' | 'component_rules' | 'created' | 'created_by' | 'customer_name' | 'customer_uuid' | 'description' | 'documents' | 'end_date' | 'evaluation_start' | 'external_url' | 'fixed_duration_in_days' | 'has_eligibility_restrictions' | 'has_proposals' | 'has_scored_reviews' | 'image' | 'manager' | 'manager_uuid' | 'max_prepaid_duration_months' | 'name' | 'offerings' | 'order_author' | 'order_author_user' | 'order_author_user_name' | 'order_author_user_uuid' | 'panel_chair' | 'panel_chair_name' | 'panel_chair_uuid' | 'panel_reads' | 'panel_vice_chair' | 'panel_vice_chair_name' | 'panel_vice_chair_uuid' | 'project_description_template' | 'project_name_template' | 'proposal_field_config' | 'proposal_field_metadata' | 'proposal_slug_template' | 'publish_results' | 'reference_code' | 'requires_expert_contract' | 'resource_template_selection_mode' | 'resource_templates' | 'review_score_max' | 'review_score_min' | 'review_score_step' | 'reviewer_eligibility' | 'reviewer_identity_visible_to_submitters' | 'reviews_visible_to_submitters' | 'rounds' | 'slug' | 'start_date' | 'state' | 'target_decision_days' | 'team_rounds' | 'team_scope' | 'template_latest_version' | 'template_name' | 'template_uuid' | 'template_version' | 'undecided_at_round_completion' | 'url' | 'user_affiliations' | 'user_assurance_levels' | 'user_email_patterns' | 'user_identity_sources' | 'user_nationalities' | 'user_organization_types' | 'uuid';
+export type ProtectedCallFieldEnum = 'adoption_required' | 'allowed_duration_months' | 'applicant_cc_roles' | 'applicant_visibility_config' | 'backend_id' | 'budget_enforcement' | 'carry_over_drafts' | 'coi_declaration_text' | 'compliance_checklist' | 'compliance_checklist_name' | 'component_rules' | 'created' | 'created_by' | 'customer_name' | 'customer_uuid' | 'description' | 'documents' | 'end_date' | 'evaluation_start' | 'external_url' | 'fixed_duration_in_days' | 'has_eligibility_restrictions' | 'has_proposals' | 'has_scored_reviews' | 'image' | 'manager' | 'manager_uuid' | 'max_prepaid_duration_months' | 'name' | 'offerings' | 'order_author' | 'order_author_user' | 'order_author_user_name' | 'order_author_user_uuid' | 'panel_chair' | 'panel_chair_name' | 'panel_chair_uuid' | 'panel_reads' | 'panel_vice_chair' | 'panel_vice_chair_name' | 'panel_vice_chair_uuid' | 'project_description_template' | 'project_name_template' | 'proposal_field_config' | 'proposal_field_metadata' | 'proposal_slug_template' | 'publish_results' | 'reference_code' | 'requires_expert_contract' | 'resource_template_selection_mode' | 'resource_templates' | 'review_score_max' | 'review_score_min' | 'review_score_step' | 'reviewer_eligibility' | 'reviewer_identity_visible_to_submitters' | 'reviews_visible_to_submitters' | 'rounds' | 'slug' | 'start_date' | 'state' | 'target_decision_days' | 'team_rounds' | 'team_scope' | 'team_scope_locked' | 'template_latest_version' | 'template_name' | 'template_uuid' | 'template_version' | 'undecided_at_round_completion' | 'url' | 'user_affiliations' | 'user_assurance_levels' | 'user_email_patterns' | 'user_identity_sources' | 'user_nationalities' | 'user_organization_types' | 'uuid';
 
 export type ProtectedCallOEnum = '-created' | '-manager__customer__name' | '-name' | 'created' | 'manager__customer__name' | 'name';
 
@@ -59520,6 +59664,7 @@ export type ChecklistsAdminListData = {
          * Checklists the whole portal shares (no organization)
          */
         is_shared?: boolean;
+        name?: string;
         /**
          * A page number within the paginated result set.
          */
@@ -59562,6 +59707,7 @@ export type ChecklistsAdminCountData = {
          * Checklists the whole portal shares (no organization)
          */
         is_shared?: boolean;
+        name?: string;
         /**
          * A page number within the paginated result set.
          */
@@ -60074,6 +60220,7 @@ export type ChecklistsAdminChecklistQuestionsData = {
          * Checklists the whole portal shares (no organization)
          */
         is_shared?: boolean;
+        name?: string;
         /**
          * A page number within the paginated result set.
          */
