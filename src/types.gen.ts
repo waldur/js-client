@@ -51826,6 +51826,8 @@ export type UserRequestedResourceOEnum = '-call__name' | '-created' | '-offering
 
 export type MyTaskDueEnum = 'due_soon' | 'overdue';
 
+export type ProposalFieldEnum = 'allocation_comment' | 'applicant_active_isds' | 'applicant_address' | 'applicant_affiliations' | 'applicant_birth_date' | 'applicant_civil_number' | 'applicant_country_of_residence' | 'applicant_eduperson_assurance' | 'applicant_email' | 'applicant_first_name' | 'applicant_full_name' | 'applicant_gender' | 'applicant_identity_source' | 'applicant_job_title' | 'applicant_last_name' | 'applicant_nationalities' | 'applicant_nationality' | 'applicant_organization' | 'applicant_organization_address' | 'applicant_organization_country' | 'applicant_organization_registry_code' | 'applicant_organization_type' | 'applicant_organization_vat_code' | 'applicant_personal_title' | 'applicant_phone_number' | 'applicant_place_of_birth' | 'applicant_registration_method' | 'applicant_username' | 'approved_by' | 'awaiting_manual_advance' | 'awarded_duration_months' | 'call_adoption_required' | 'call_managing_organisation_uuid' | 'call_name' | 'call_state' | 'call_uuid' | 'can_submit' | 'completed_at' | 'compliance_status' | 'created' | 'created_by' | 'created_by_name' | 'created_by_uuid' | 'decision_held' | 'description' | 'extension_requestable_until' | 'final_report_openable' | 'name' | 'oecd_fos_2007_code' | 'oecd_fos_2007_label' | 'offering_team_providers' | 'open_change_requests' | 'open_run_phase' | 'open_run_uuid' | 'panel_name' | 'panel_uuid' | 'post_award_status' | 'project' | 'project_name' | 'project_summary' | 'reads_own_offerings_only' | 'requested_duration_months' | 'round' | 'round_uuid' | 'science_fields' | 'slug' | 'state' | 'status_labels' | 'submitted_at' | 'supporting_documentation' | 'url' | 'uuid' | 'workflow_step';
+
 export type ProposalOEnum = '-created' | '-round__call__name' | '-round__cutoff_time' | '-round__start_time' | '-slug' | '-state' | 'created' | 'round__call__name' | 'round__cutoff_time' | 'round__start_time' | 'slug' | 'state';
 
 export type ProposalRunPhaseEnum = 'closing' | 'extension';
@@ -51845,6 +51847,8 @@ export type PublicCallStateEnum = 'active' | 'archived';
 export type ProposalRankingOEnum = '-final_score' | '-modified' | '-proposal_name' | '-rank' | 'final_score' | 'modified' | 'proposal_name' | 'rank';
 
 export type ProviderRequestedOfferingOEnum = '-call__name' | '-created' | '-offering__name' | '-state' | 'call__name' | 'created' | 'offering__name' | 'state';
+
+export type ProposalReviewFieldEnum = 'anonymous_reviewer_name' | 'call_managing_organisation_uuid' | 'call_name' | 'call_slug' | 'call_state' | 'call_uuid' | 'coi_confirmation_required' | 'coi_confirmed' | 'coi_confirmed_at' | 'coi_declaration_text' | 'comment_project_description' | 'comment_project_summary' | 'comment_project_supporting_documentation' | 'comment_project_title' | 'comment_resource_requests' | 'comment_team' | 'created' | 'criteria' | 'criteria_scores' | 'decline_reason' | 'modified' | 'override_workload_limit' | 'proposal' | 'proposal_name' | 'proposal_slug' | 'proposal_uuid' | 'rejection_cause' | 'review_end_date' | 'reviewer' | 'reviewer_email' | 'reviewer_full_name' | 'reviewer_image' | 'reviewer_organization' | 'reviewer_uuid' | 'round_cutoff_time' | 'round_name' | 'round_slug' | 'round_start_time' | 'round_uuid' | 'score_scale' | 'state' | 'submitted_at' | 'summary_private_comment' | 'summary_public_comment' | 'summary_score' | 'url' | 'uuid';
 
 export type StepDiscussionStateEnum1 = 'closed' | 'open';
 
@@ -61914,6 +61918,10 @@ export type CustomersProjectMetadataComplianceDetailsListData = {
          * Number of results to return per page.
          */
         page_size?: number;
+        /**
+         * Filter projects by name (case-insensitive substring).
+         */
+        query?: string;
     };
     url: '/api/customers/{customer_uuid}/project-metadata-compliance-details/';
 };
@@ -61941,6 +61949,10 @@ export type CustomersProjectMetadataComplianceDetailsCountData = {
          * Number of results to return per page.
          */
         page_size?: number;
+        /**
+         * Filter projects by name (case-insensitive substring).
+         */
+        query?: string;
     };
     url: '/api/customers/{customer_uuid}/project-metadata-compliance-details/';
 };
@@ -117672,6 +117684,7 @@ export type ProposalProposalsListData = {
          */
         changes_requested?: boolean;
         created_by_uuid?: string;
+        field?: Array<ProposalFieldEnum>;
         /**
          * Only proposals whose final report is past its due date
          */
@@ -117707,6 +117720,10 @@ export type ProposalProposalsListData = {
          *
          */
         post_award_status?: Array<PostAwardStatusEnum>;
+        /**
+         * Part of the proposal's name or of its ID
+         */
+        query?: string;
         round?: string;
         round_uuid?: string;
         /**
@@ -117799,6 +117816,10 @@ export type ProposalProposalsCountData = {
          *
          */
         post_award_status?: Array<PostAwardStatusEnum>;
+        /**
+         * Part of the proposal's name or of its ID
+         */
+        query?: string;
         round?: string;
         round_uuid?: string;
         /**
@@ -117877,7 +117898,9 @@ export type ProposalProposalsRetrieveData = {
     path: {
         uuid: string;
     };
-    query?: never;
+    query?: {
+        field?: Array<ProposalFieldEnum>;
+    };
     url: '/api/proposal-proposals/{uuid}/';
 };
 
@@ -118141,6 +118164,10 @@ export type ProposalProposalsChangeRequestsListData = {
          *
          */
         post_award_status?: Array<PostAwardStatusEnum>;
+        /**
+         * Part of the proposal's name or of its ID
+         */
+        query?: string;
         round?: string;
         round_uuid?: string;
         /**
@@ -118359,6 +118386,10 @@ export type ProposalProposalsContributionsListData = {
          *
          */
         post_award_status?: Array<PostAwardStatusEnum>;
+        /**
+         * Part of the proposal's name or of its ID
+         */
+        query?: string;
         round?: string;
         round_uuid?: string;
         /**
@@ -118519,6 +118550,10 @@ export type ProposalProposalsDiscardSuggestedReviewersData = {
          *
          */
         post_award_status?: Array<PostAwardStatusEnum>;
+        /**
+         * Part of the proposal's name or of its ID
+         */
+        query?: string;
         round?: string;
         round_uuid?: string;
         /**
@@ -118804,6 +118839,10 @@ export type ProposalProposalsOfferingAssessmentsListData = {
          *
          */
         post_award_status?: Array<PostAwardStatusEnum>;
+        /**
+         * Part of the proposal's name or of its ID
+         */
+        query?: string;
         round?: string;
         round_uuid?: string;
         /**
@@ -119012,6 +119051,10 @@ export type ProposalProposalsReleasedReportsListData = {
          *
          */
         post_award_status?: Array<PostAwardStatusEnum>;
+        /**
+         * Part of the proposal's name or of its ID
+         */
+        query?: string;
         round?: string;
         round_uuid?: string;
         /**
@@ -119562,6 +119605,10 @@ export type ProposalProposalsStepChecklistResponsesListData = {
          *
          */
         post_award_status?: Array<PostAwardStatusEnum>;
+        /**
+         * Part of the proposal's name or of its ID
+         */
+        query?: string;
         round?: string;
         round_uuid?: string;
         /**
@@ -119671,6 +119718,10 @@ export type ProposalProposalsStepInputsListData = {
          *
          */
         post_award_status?: Array<PostAwardStatusEnum>;
+        /**
+         * Part of the proposal's name or of its ID
+         */
+        query?: string;
         round?: string;
         round_uuid?: string;
         /**
@@ -119846,6 +119897,10 @@ export type ProposalProposalsSubmitChangesData = {
          *
          */
         post_award_status?: Array<PostAwardStatusEnum>;
+        /**
+         * Part of the proposal's name or of its ID
+         */
+        query?: string;
         round?: string;
         round_uuid?: string;
         /**
@@ -120119,6 +120174,10 @@ export type ProposalProposalsWorkflowStatesListData = {
          *
          */
         post_award_status?: Array<PostAwardStatusEnum>;
+        /**
+         * Part of the proposal's name or of its ID
+         */
+        query?: string;
         round?: string;
         round_uuid?: string;
         /**
@@ -120228,6 +120287,10 @@ export type ProposalProposalsFacetsListData = {
          *
          */
         post_award_status?: Array<PostAwardStatusEnum>;
+        /**
+         * Part of the proposal's name or of its ID
+         */
+        query?: string;
         round?: string;
         round_uuid?: string;
         /**
@@ -120300,6 +120363,10 @@ export type ProposalProtectedCallsListData = {
          */
         page_size?: number;
         /**
+         * Part of the call's name, its slug or one of its rounds' slugs
+         */
+        query?: string;
+        /**
          * Slug
          */
         slug?: string;
@@ -120343,6 +120410,10 @@ export type ProposalProtectedCallsCountData = {
          * Number of results to return per page.
          */
         page_size?: number;
+        /**
+         * Part of the call's name, its slug or one of its rounds' slugs
+         */
+        query?: string;
         /**
          * Slug
          */
@@ -120668,6 +120739,10 @@ export type ProposalProtectedCallsConflictsListData = {
          */
         page_size?: number;
         /**
+         * Part of the call's name, its slug or one of its rounds' slugs
+         */
+        query?: string;
+        /**
          * Slug
          */
         slug?: string;
@@ -120728,6 +120803,10 @@ export type ProposalProtectedCallsDecidableWorkflowStepsData = {
          * Number of results to return per page.
          */
         page_size?: number;
+        /**
+         * Part of the call's name, its slug or one of its rounds' slugs
+         */
+        query?: string;
         /**
          * Slug
          */
@@ -121873,6 +121952,10 @@ export type ProposalProtectedCallsProposalsComplianceAnswersListData = {
          */
         page_size?: number;
         /**
+         * Part of the call's name, its slug or one of its rounds' slugs
+         */
+        query?: string;
+        /**
          * Slug
          */
         slug?: string;
@@ -121918,6 +122001,10 @@ export type ProposalProtectedCallsProposedAssignmentsListData = {
          * Number of results to return per page.
          */
         page_size?: number;
+        /**
+         * Part of the call's name, its slug or one of its rounds' slugs
+         */
+        query?: string;
         /**
          * Slug
          */
@@ -122376,6 +122463,10 @@ export type ProposalProtectedCallsInviteReviewersData = {
          */
         page_size?: number;
         /**
+         * Part of the call's name, its slug or one of its rounds' slugs
+         */
+        query?: string;
+        /**
          * Slug
          */
         slug?: string;
@@ -122460,6 +122551,10 @@ export type ProposalProtectedCallsRoundsBulkSetData = {
          * Number of results to return per page.
          */
         page_size?: number;
+        /**
+         * Part of the call's name, its slug or one of its rounds' slugs
+         */
+        query?: string;
         /**
          * Slug
          */
@@ -122718,6 +122813,10 @@ export type ProposalProtectedCallsRoundsSetWorkflowStepDueDateData = {
          */
         page_size?: number;
         /**
+         * Part of the call's name, its slug or one of its rounds' slugs
+         */
+        query?: string;
+        /**
          * Slug
          */
         slug?: string;
@@ -122854,6 +122953,10 @@ export type ProposalProtectedCallsSuggestionsListData = {
          * Number of results to return per page.
          */
         page_size?: number;
+        /**
+         * Part of the call's name, its slug or one of its rounds' slugs
+         */
+        query?: string;
         /**
          * Slug
          */
@@ -123055,6 +123158,10 @@ export type ProposalProtectedCallsWorkflowVersionsListData = {
          */
         page_size?: number;
         /**
+         * Part of the call's name, its slug or one of its rounds' slugs
+         */
+        query?: string;
+        /**
          * Slug
          */
         slug?: string;
@@ -123228,6 +123335,10 @@ export type ProposalProtectedCallsAvailableComplianceChecklistsListData = {
          */
         page_size?: number;
         /**
+         * Part of the call's name, its slug or one of its rounds' slugs
+         */
+        query?: string;
+        /**
          * Slug
          */
         slug?: string;
@@ -123278,6 +123389,10 @@ export type ProposalProtectedCallsAvailableComplianceChecklistsCountData = {
          * Number of results to return per page.
          */
         page_size?: number;
+        /**
+         * Part of the call's name, its slug or one of its rounds' slugs
+         */
+        query?: string;
         /**
          * Slug
          */
@@ -123353,6 +123468,10 @@ export type ProposalProtectedCallsStepChecklistsListData = {
          */
         page_size?: number;
         /**
+         * Part of the call's name, its slug or one of its rounds' slugs
+         */
+        query?: string;
+        /**
          * Slug
          */
         slug?: string;
@@ -123400,6 +123519,10 @@ export type ProposalProtectedCallsStepChecklistsCountData = {
          */
         page_size?: number;
         /**
+         * Part of the call's name, its slug or one of its rounds' slugs
+         */
+        query?: string;
+        /**
          * Slug
          */
         slug?: string;
@@ -123445,6 +123568,10 @@ export type ProposalProtectedCallsWorkflowStepKindsListData = {
          */
         page_size?: number;
         /**
+         * Part of the call's name, its slug or one of its rounds' slugs
+         */
+        query?: string;
+        /**
          * Slug
          */
         slug?: string;
@@ -123488,6 +123615,10 @@ export type ProposalProtectedCallsWorkflowStepKindsCountData = {
          * Number of results to return per page.
          */
         page_size?: number;
+        /**
+         * Part of the call's name, its slug or one of its rounds' slugs
+         */
+        query?: string;
         /**
          * Slug
          */
@@ -123535,6 +123666,10 @@ export type ProposalPublicCallsListData = {
          */
         page_size?: number;
         /**
+         * Part of the call's name, its slug or one of its rounds' slugs
+         */
+        query?: string;
+        /**
          * Slug
          */
         slug?: string;
@@ -123578,6 +123713,10 @@ export type ProposalPublicCallsCountData = {
          * Number of results to return per page.
          */
         page_size?: number;
+        /**
+         * Part of the call's name, its slug or one of its rounds' slugs
+         */
+        query?: string;
         /**
          * Slug
          */
@@ -124342,6 +124481,7 @@ export type ProposalReviewsListData = {
          * Only reviews in progress whose deadline is at most this many days away, including ones already past it. Implies state=in_review.
          */
         due_within_days?: number;
+        field?: Array<ProposalReviewFieldEnum>;
         /**
          * Only reviews on calls where the current user is call manager, the same scope as the call manager dashboard.
          */
@@ -124364,6 +124504,10 @@ export type ProposalReviewsListData = {
         proposal?: string;
         proposal_name?: string;
         proposal_uuid?: string;
+        /**
+         * Part of the proposal's name or ID, or, from three characters, of the reviewer's name where the user may know who wrote the review
+         */
+        query?: string;
         reviewer_uuid?: string;
         round_uuid?: string;
         state?: Array<ProposalReviewStateEnum>;
@@ -124408,6 +124552,10 @@ export type ProposalReviewsCountData = {
         proposal?: string;
         proposal_name?: string;
         proposal_uuid?: string;
+        /**
+         * Part of the proposal's name or ID, or, from three characters, of the reviewer's name where the user may know who wrote the review
+         */
+        query?: string;
         reviewer_uuid?: string;
         round_uuid?: string;
         state?: Array<ProposalReviewStateEnum>;
@@ -124458,7 +124606,9 @@ export type ProposalReviewsRetrieveData = {
     path: {
         uuid: string;
     };
-    query?: never;
+    query?: {
+        field?: Array<ProposalReviewFieldEnum>;
+    };
     url: '/api/proposal-reviews/{uuid}/';
 };
 
@@ -124578,6 +124728,10 @@ export type ProposalReviewsFacetsListData = {
         proposal?: string;
         proposal_name?: string;
         proposal_uuid?: string;
+        /**
+         * Part of the proposal's name or ID, or, from three characters, of the reviewer's name where the user may know who wrote the review
+         */
+        query?: string;
         reviewer_uuid?: string;
         round_uuid?: string;
         state?: Array<ProposalReviewStateEnum>;
