@@ -12372,6 +12372,52 @@ export type ExecutionModeEnum = 'production' | 'emulator';
 
 export type ExecutionStateEnum = 'Scheduled' | 'Processing' | 'OK' | 'Erred';
 
+export type ExpertContract = {
+    readonly uuid: string;
+    call: string;
+    readonly call_name: string;
+    /**
+     * The round it covers; null for every round of the call.
+     */
+    round?: string | null;
+    readonly round_name: string | null;
+    user: string;
+    readonly user_full_name: string;
+    /**
+     * Email address
+     */
+    readonly user_email: string;
+    /**
+     * When the contract was fully signed; empty while it is not.
+     */
+    signed_on?: string | null;
+    reference?: string;
+    notes?: string;
+    readonly is_signed: boolean;
+    /**
+     * The expert holds a panel member's or a reviewer's role where the contract covers.
+     */
+    readonly has_access: boolean;
+    readonly created_by_full_name: string | null;
+    readonly created: string;
+    readonly modified: string;
+};
+
+export type ExpertContractRequest = {
+    call: string;
+    /**
+     * The round it covers; null for every round of the call.
+     */
+    round?: string | null;
+    user: string;
+    /**
+     * When the contract was fully signed; empty while it is not.
+     */
+    signed_on?: string | null;
+    reference?: string;
+    notes?: string;
+};
+
 export type ExpertiseCategory = {
     readonly url: string;
     readonly uuid: string;
@@ -27330,6 +27376,8 @@ export type PaidRequest = {
     proof?: Blob | File;
 };
 
+export type PanelReadsEnum = 'all' | 'own_panel';
+
 export type PartitionQoSItemRequest = {
     qos_uuid: string;
     is_default?: boolean;
@@ -28400,6 +28448,21 @@ export type PatchedEmailHookRequest = {
     event_types?: Array<EventTypesEnum>;
     event_groups?: Array<EventGroupsEnum>;
     email?: string;
+};
+
+export type PatchedExpertContractRequest = {
+    call?: string;
+    /**
+     * The round it covers; null for every round of the call.
+     */
+    round?: string | null;
+    user?: string;
+    /**
+     * When the contract was fully signed; empty while it is not.
+     */
+    signed_on?: string | null;
+    reference?: string;
+    notes?: string;
 };
 
 export type PatchedExternalLinkRequest = {
@@ -29706,6 +29769,14 @@ export type PatchedProtectedCallRequest = {
      * With team_scope changed to per round: the UUIDs of the call's rounds that get the call's panel members, reviewers, reviewer pool and panel chair seats. The other rounds start with no team.
      */
     team_rounds?: Array<string>;
+    /**
+     * A panel member or reviewer role, or an evaluator role on a proposal, is granted only to someone whose expert contract for the round -- or for the whole call -- is recorded as signed.
+     */
+    requires_expert_contract?: boolean;
+    /**
+     * Which proposals a panel member reads as the panel: every submitted proposal of the rounds they sit for, or only those routed to a panel they sit on. The panel chair and vice-chair seats read every proposal of their round either way.
+     */
+    panel_reads?: PanelReadsEnum;
     /**
      * Template for proposal slugs. Supports: {call_slug}, {round_slug}, {org_slug}, {year}, {month}, {counter}, {counter_padded}. Default: {round_slug}-{counter_padded}
      */
@@ -33839,6 +33910,14 @@ export type ProtectedCall = {
      */
     team_scope?: TeamScopeEnum;
     /**
+     * A panel member or reviewer role, or an evaluator role on a proposal, is granted only to someone whose expert contract for the round -- or for the whole call -- is recorded as signed.
+     */
+    requires_expert_contract?: boolean;
+    /**
+     * Which proposals a panel member reads as the panel: every submitted proposal of the rounds they sit for, or only those routed to a panel they sit on. The panel chair and vice-chair seats read every proposal of their round either way.
+     */
+    panel_reads?: PanelReadsEnum;
+    /**
      * Template for proposal slugs. Supports: {call_slug}, {round_slug}, {org_slug}, {year}, {month}, {counter}, {counter_padded}. Default: {round_slug}-{counter_padded}
      */
     proposal_slug_template?: string | null;
@@ -34009,6 +34088,14 @@ export type ProtectedCallRequest = {
      * With team_scope changed to per round: the UUIDs of the call's rounds that get the call's panel members, reviewers, reviewer pool and panel chair seats. The other rounds start with no team.
      */
     team_rounds?: Array<string>;
+    /**
+     * A panel member or reviewer role, or an evaluator role on a proposal, is granted only to someone whose expert contract for the round -- or for the whole call -- is recorded as signed.
+     */
+    requires_expert_contract?: boolean;
+    /**
+     * Which proposals a panel member reads as the panel: every submitted proposal of the rounds they sit for, or only those routed to a panel they sit on. The panel chair and vice-chair seats read every proposal of their round either way.
+     */
+    panel_reads?: PanelReadsEnum;
     /**
      * Template for proposal slugs. Supports: {call_slug}, {round_slug}, {org_slug}, {year}, {month}, {counter}, {counter_padded}. Default: {round_slug}-{counter_padded}
      */
@@ -45204,6 +45291,15 @@ export type UnansweredComplianceQuestion = {
     description: string;
 };
 
+export type UncontractedGrant = {
+    user_uuid: string;
+    user_full_name: string;
+    user_email: string;
+    role_name: string;
+    readonly round_uuid: string | null;
+    readonly round_name: string | null;
+};
+
 export type UndecidedAtRoundCompletionEnum = 'refuse' | 'reject';
 
 export type UnlockableParts = {
@@ -50159,6 +50255,14 @@ export type ProtectedCallRequestForm = {
      */
     team_rounds?: Array<string>;
     /**
+     * A panel member or reviewer role, or an evaluator role on a proposal, is granted only to someone whose expert contract for the round -- or for the whole call -- is recorded as signed.
+     */
+    requires_expert_contract?: boolean;
+    /**
+     * Which proposals a panel member reads as the panel: every submitted proposal of the rounds they sit for, or only those routed to a panel they sit on. The panel chair and vice-chair seats read every proposal of their round either way.
+     */
+    panel_reads?: PanelReadsEnum;
+    /**
      * Template for proposal slugs. Supports: {call_slug}, {round_slug}, {org_slug}, {year}, {month}, {counter}, {counter_padded}. Default: {round_slug}-{counter_padded}
      */
     proposal_slug_template?: string | null;
@@ -50306,6 +50410,14 @@ export type ProtectedCallRequestMultipart = {
      */
     team_rounds?: Array<string>;
     /**
+     * A panel member or reviewer role, or an evaluator role on a proposal, is granted only to someone whose expert contract for the round -- or for the whole call -- is recorded as signed.
+     */
+    requires_expert_contract?: boolean;
+    /**
+     * Which proposals a panel member reads as the panel: every submitted proposal of the rounds they sit for, or only those routed to a panel they sit on. The panel chair and vice-chair seats read every proposal of their round either way.
+     */
+    panel_reads?: PanelReadsEnum;
+    /**
      * Template for proposal slugs. Supports: {call_slug}, {round_slug}, {org_slug}, {year}, {month}, {counter}, {counter_padded}. Default: {round_slug}-{counter_padded}
      */
     proposal_slug_template?: string | null;
@@ -50452,6 +50564,14 @@ export type PatchedProtectedCallRequestForm = {
      */
     team_rounds?: Array<string>;
     /**
+     * A panel member or reviewer role, or an evaluator role on a proposal, is granted only to someone whose expert contract for the round -- or for the whole call -- is recorded as signed.
+     */
+    requires_expert_contract?: boolean;
+    /**
+     * Which proposals a panel member reads as the panel: every submitted proposal of the rounds they sit for, or only those routed to a panel they sit on. The panel chair and vice-chair seats read every proposal of their round either way.
+     */
+    panel_reads?: PanelReadsEnum;
+    /**
      * Template for proposal slugs. Supports: {call_slug}, {round_slug}, {org_slug}, {year}, {month}, {counter}, {counter_padded}. Default: {round_slug}-{counter_padded}
      */
     proposal_slug_template?: string | null;
@@ -50597,6 +50717,14 @@ export type PatchedProtectedCallRequestMultipart = {
      * With team_scope changed to per round: the UUIDs of the call's rounds that get the call's panel members, reviewers, reviewer pool and panel chair seats. The other rounds start with no team.
      */
     team_rounds?: Array<string>;
+    /**
+     * A panel member or reviewer role, or an evaluator role on a proposal, is granted only to someone whose expert contract for the round -- or for the whole call -- is recorded as signed.
+     */
+    requires_expert_contract?: boolean;
+    /**
+     * Which proposals a panel member reads as the panel: every submitted proposal of the rounds they sit for, or only those routed to a panel they sit on. The panel chair and vice-chair seats read every proposal of their round either way.
+     */
+    panel_reads?: PanelReadsEnum;
     /**
      * Template for proposal slugs. Supports: {call_slug}, {round_slug}, {org_slug}, {year}, {month}, {counter}, {counter_padded}. Default: {round_slug}-{counter_padded}
      */
@@ -51450,7 +51578,7 @@ export type ProposalOEnum = '-created' | '-round__call__name' | '-round__cutoff_
 
 export type ProposalRunPhaseEnum = 'closing' | 'extension';
 
-export type ProtectedCallFieldEnum = 'adoption_required' | 'allowed_duration_months' | 'applicant_cc_roles' | 'applicant_visibility_config' | 'backend_id' | 'budget_enforcement' | 'carry_over_drafts' | 'coi_declaration_text' | 'compliance_checklist' | 'compliance_checklist_name' | 'component_rules' | 'created' | 'created_by' | 'customer_name' | 'customer_uuid' | 'description' | 'documents' | 'end_date' | 'evaluation_start' | 'external_url' | 'fixed_duration_in_days' | 'has_eligibility_restrictions' | 'has_proposals' | 'has_scored_reviews' | 'image' | 'manager' | 'manager_uuid' | 'max_prepaid_duration_months' | 'name' | 'offerings' | 'order_author' | 'order_author_user' | 'order_author_user_name' | 'order_author_user_uuid' | 'panel_chair' | 'panel_chair_name' | 'panel_chair_uuid' | 'panel_vice_chair' | 'panel_vice_chair_name' | 'panel_vice_chair_uuid' | 'project_description_template' | 'project_name_template' | 'proposal_field_config' | 'proposal_field_metadata' | 'proposal_slug_template' | 'publish_results' | 'reference_code' | 'resource_template_selection_mode' | 'resource_templates' | 'review_score_max' | 'review_score_min' | 'review_score_step' | 'reviewer_eligibility' | 'reviewer_identity_visible_to_submitters' | 'reviews_visible_to_submitters' | 'rounds' | 'slug' | 'start_date' | 'state' | 'target_decision_days' | 'team_rounds' | 'team_scope' | 'template_latest_version' | 'template_name' | 'template_uuid' | 'template_version' | 'undecided_at_round_completion' | 'url' | 'user_affiliations' | 'user_assurance_levels' | 'user_email_patterns' | 'user_identity_sources' | 'user_nationalities' | 'user_organization_types' | 'uuid';
+export type ProtectedCallFieldEnum = 'adoption_required' | 'allowed_duration_months' | 'applicant_cc_roles' | 'applicant_visibility_config' | 'backend_id' | 'budget_enforcement' | 'carry_over_drafts' | 'coi_declaration_text' | 'compliance_checklist' | 'compliance_checklist_name' | 'component_rules' | 'created' | 'created_by' | 'customer_name' | 'customer_uuid' | 'description' | 'documents' | 'end_date' | 'evaluation_start' | 'external_url' | 'fixed_duration_in_days' | 'has_eligibility_restrictions' | 'has_proposals' | 'has_scored_reviews' | 'image' | 'manager' | 'manager_uuid' | 'max_prepaid_duration_months' | 'name' | 'offerings' | 'order_author' | 'order_author_user' | 'order_author_user_name' | 'order_author_user_uuid' | 'panel_chair' | 'panel_chair_name' | 'panel_chair_uuid' | 'panel_reads' | 'panel_vice_chair' | 'panel_vice_chair_name' | 'panel_vice_chair_uuid' | 'project_description_template' | 'project_name_template' | 'proposal_field_config' | 'proposal_field_metadata' | 'proposal_slug_template' | 'publish_results' | 'reference_code' | 'requires_expert_contract' | 'resource_template_selection_mode' | 'resource_templates' | 'review_score_max' | 'review_score_min' | 'review_score_step' | 'reviewer_eligibility' | 'reviewer_identity_visible_to_submitters' | 'reviews_visible_to_submitters' | 'rounds' | 'slug' | 'start_date' | 'state' | 'target_decision_days' | 'team_rounds' | 'team_scope' | 'template_latest_version' | 'template_name' | 'template_uuid' | 'template_version' | 'undecided_at_round_completion' | 'url' | 'user_affiliations' | 'user_assurance_levels' | 'user_email_patterns' | 'user_identity_sources' | 'user_nationalities' | 'user_organization_types' | 'uuid';
 
 export type ProtectedCallOEnum = '-created' | '-manager__customer__name' | '-name' | 'created' | 'manager__customer__name' | 'name';
 
@@ -116760,6 +116888,200 @@ export type ProposalBulkStepDecisionsRetrieveResponses = {
 };
 
 export type ProposalBulkStepDecisionsRetrieveResponse = ProposalBulkStepDecisionsRetrieveResponses[keyof ProposalBulkStepDecisionsRetrieveResponses];
+
+export type ProposalExpertContractsListData = {
+    body?: never;
+    path?: never;
+    query?: {
+        call_uuid?: string;
+        for_whole_call?: boolean;
+        has_access?: boolean;
+        is_signed?: boolean;
+        /**
+         * A page number within the paginated result set.
+         */
+        page?: number;
+        /**
+         * Number of results to return per page.
+         */
+        page_size?: number;
+        query?: string;
+        round_uuid?: string;
+        user_uuid?: string;
+    };
+    url: '/api/proposal-expert-contracts/';
+};
+
+export type ProposalExpertContractsListResponses = {
+    200: Array<ExpertContract>;
+};
+
+export type ProposalExpertContractsListResponse = ProposalExpertContractsListResponses[keyof ProposalExpertContractsListResponses];
+
+export type ProposalExpertContractsCountData = {
+    body?: never;
+    path?: never;
+    query?: {
+        call_uuid?: string;
+        for_whole_call?: boolean;
+        has_access?: boolean;
+        is_signed?: boolean;
+        /**
+         * A page number within the paginated result set.
+         */
+        page?: number;
+        /**
+         * Number of results to return per page.
+         */
+        page_size?: number;
+        query?: string;
+        round_uuid?: string;
+        user_uuid?: string;
+    };
+    url: '/api/proposal-expert-contracts/';
+};
+
+export type ProposalExpertContractsCountResponses = {
+    /**
+     * No response body
+     */
+    200: unknown;
+};
+
+export type ProposalExpertContractsCreateData = {
+    body: ExpertContractRequest;
+    path?: never;
+    query?: never;
+    url: '/api/proposal-expert-contracts/';
+};
+
+export type ProposalExpertContractsCreateResponses = {
+    201: ExpertContract;
+};
+
+export type ProposalExpertContractsCreateResponse = ProposalExpertContractsCreateResponses[keyof ProposalExpertContractsCreateResponses];
+
+export type ProposalExpertContractsDestroyData = {
+    body?: never;
+    path: {
+        uuid: string;
+    };
+    query?: never;
+    url: '/api/proposal-expert-contracts/{uuid}/';
+};
+
+export type ProposalExpertContractsDestroyResponses = {
+    /**
+     * No response body
+     */
+    204: void;
+};
+
+export type ProposalExpertContractsDestroyResponse = ProposalExpertContractsDestroyResponses[keyof ProposalExpertContractsDestroyResponses];
+
+export type ProposalExpertContractsRetrieveData = {
+    body?: never;
+    path: {
+        uuid: string;
+    };
+    query?: never;
+    url: '/api/proposal-expert-contracts/{uuid}/';
+};
+
+export type ProposalExpertContractsRetrieveResponses = {
+    200: ExpertContract;
+};
+
+export type ProposalExpertContractsRetrieveResponse = ProposalExpertContractsRetrieveResponses[keyof ProposalExpertContractsRetrieveResponses];
+
+export type ProposalExpertContractsPartialUpdateData = {
+    body?: PatchedExpertContractRequest;
+    path: {
+        uuid: string;
+    };
+    query?: never;
+    url: '/api/proposal-expert-contracts/{uuid}/';
+};
+
+export type ProposalExpertContractsPartialUpdateResponses = {
+    200: ExpertContract;
+};
+
+export type ProposalExpertContractsPartialUpdateResponse = ProposalExpertContractsPartialUpdateResponses[keyof ProposalExpertContractsPartialUpdateResponses];
+
+export type ProposalExpertContractsUpdateData = {
+    body: ExpertContractRequest;
+    path: {
+        uuid: string;
+    };
+    query?: never;
+    url: '/api/proposal-expert-contracts/{uuid}/';
+};
+
+export type ProposalExpertContractsUpdateResponses = {
+    200: ExpertContract;
+};
+
+export type ProposalExpertContractsUpdateResponse = ProposalExpertContractsUpdateResponses[keyof ProposalExpertContractsUpdateResponses];
+
+export type ProposalExpertContractsUncontractedListData = {
+    body?: never;
+    path?: never;
+    query: {
+        call_uuid: string;
+        for_whole_call?: boolean;
+        has_access?: boolean;
+        is_signed?: boolean;
+        /**
+         * A page number within the paginated result set.
+         */
+        page?: number;
+        /**
+         * Number of results to return per page.
+         */
+        page_size?: number;
+        query?: string;
+        round_uuid?: string;
+        user_uuid?: string;
+    };
+    url: '/api/proposal-expert-contracts/uncontracted/';
+};
+
+export type ProposalExpertContractsUncontractedListResponses = {
+    200: Array<UncontractedGrant>;
+};
+
+export type ProposalExpertContractsUncontractedListResponse = ProposalExpertContractsUncontractedListResponses[keyof ProposalExpertContractsUncontractedListResponses];
+
+export type ProposalExpertContractsUncontractedCountData = {
+    body?: never;
+    path?: never;
+    query: {
+        call_uuid: string;
+        for_whole_call?: boolean;
+        has_access?: boolean;
+        is_signed?: boolean;
+        /**
+         * A page number within the paginated result set.
+         */
+        page?: number;
+        /**
+         * Number of results to return per page.
+         */
+        page_size?: number;
+        query?: string;
+        round_uuid?: string;
+        user_uuid?: string;
+    };
+    url: '/api/proposal-expert-contracts/uncontracted/';
+};
+
+export type ProposalExpertContractsUncontractedCountResponses = {
+    /**
+     * No response body
+     */
+    200: unknown;
+};
 
 export type ProposalMyRequestedResourcesListData = {
     body?: never;
