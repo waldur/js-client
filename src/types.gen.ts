@@ -8159,6 +8159,7 @@ export type ConstanceSettings = {
     K8S_CONFIG_PATH?: string;
     K8S_JOB_TIMEOUT?: number;
     K8S_JOB_EPHEMERAL_STORAGE_LIMIT?: string;
+    SCRIPT_PULL_MIN_INTERVAL?: number;
     ENABLE_STRICT_CHECK_ACCEPTING_INVITATION?: boolean;
     INVITATION_DISABLE_MULTIPLE_ROLES?: boolean;
     INVITATION_REMINDER_HOURS_BEFORE_EXPIRATION?: number;
@@ -8550,6 +8551,7 @@ export type ConstanceSettingsRequest = {
     K8S_CONFIG_PATH?: string;
     K8S_JOB_TIMEOUT?: number;
     K8S_JOB_EPHEMERAL_STORAGE_LIMIT?: string;
+    SCRIPT_PULL_MIN_INTERVAL?: number;
     ENABLE_STRICT_CHECK_ACCEPTING_INVITATION?: boolean;
     INVITATION_DISABLE_MULTIPLE_ROLES?: boolean;
     INVITATION_REMINDER_HOURS_BEFORE_EXPIRATION?: number;
@@ -30067,6 +30069,22 @@ export type PatchedQuestionAdminRequest = {
      */
     max_files_count?: number | null;
     /**
+     * Most pages a PDF uploaded to a FILE or MULTIPLE_FILES question may have. Only for questions that accept PDF files alone.
+     */
+    max_pdf_pages?: number | null;
+    /**
+     * Fewest files a required MULTIPLE_FILES question needs to count as answered. Fewer may be saved while the form is a draft.
+     */
+    min_files_count?: number | null;
+    /**
+     * Fewest options a required MULTI_SELECT question needs to count as answered. Fewer may be saved while the form is a draft.
+     */
+    min_selections?: number | null;
+    /**
+     * Most options a MULTI_SELECT answer may choose.
+     */
+    max_selections?: number | null;
+    /**
      * Number of points on the Likert scale (3, 5, or 7). Required for LIKERT type questions.
      */
     likert_scale_length?: LikertScaleLengthEnum | NullEnum | null;
@@ -35827,6 +35845,22 @@ export type Question = {
      */
     max_files_count?: number | null;
     /**
+     * Most pages a PDF uploaded to a FILE or MULTIPLE_FILES question may have. Only for questions that accept PDF files alone.
+     */
+    max_pdf_pages?: number | null;
+    /**
+     * Fewest files a required MULTIPLE_FILES question needs to count as answered. Fewer may be saved while the form is a draft.
+     */
+    min_files_count?: number | null;
+    /**
+     * Fewest options a required MULTI_SELECT question needs to count as answered. Fewer may be saved while the form is a draft.
+     */
+    min_selections?: number | null;
+    /**
+     * Most options a MULTI_SELECT answer may choose.
+     */
+    max_selections?: number | null;
+    /**
      * Number of points on the Likert scale (3, 5, or 7). Required for LIKERT type questions.
      */
     likert_scale_length?: LikertScaleLengthEnum | NullEnum | null;
@@ -35932,6 +35966,22 @@ export type QuestionAdmin = {
      * Maximum number of files allowed for MULTIPLE_FILES type questions. If not set, no count limit is enforced.
      */
     max_files_count?: number | null;
+    /**
+     * Most pages a PDF uploaded to a FILE or MULTIPLE_FILES question may have. Only for questions that accept PDF files alone.
+     */
+    max_pdf_pages?: number | null;
+    /**
+     * Fewest files a required MULTIPLE_FILES question needs to count as answered. Fewer may be saved while the form is a draft.
+     */
+    min_files_count?: number | null;
+    /**
+     * Fewest options a required MULTI_SELECT question needs to count as answered. Fewer may be saved while the form is a draft.
+     */
+    min_selections?: number | null;
+    /**
+     * Most options a MULTI_SELECT answer may choose.
+     */
+    max_selections?: number | null;
     /**
      * Number of points on the Likert scale (3, 5, or 7). Required for LIKERT type questions.
      */
@@ -36041,6 +36091,22 @@ export type QuestionAdminRequest = {
      * Maximum number of files allowed for MULTIPLE_FILES type questions. If not set, no count limit is enforced.
      */
     max_files_count?: number | null;
+    /**
+     * Most pages a PDF uploaded to a FILE or MULTIPLE_FILES question may have. Only for questions that accept PDF files alone.
+     */
+    max_pdf_pages?: number | null;
+    /**
+     * Fewest files a required MULTIPLE_FILES question needs to count as answered. Fewer may be saved while the form is a draft.
+     */
+    min_files_count?: number | null;
+    /**
+     * Fewest options a required MULTI_SELECT question needs to count as answered. Fewer may be saved while the form is a draft.
+     */
+    min_selections?: number | null;
+    /**
+     * Most options a MULTI_SELECT answer may choose.
+     */
+    max_selections?: number | null;
     /**
      * Number of points on the Likert scale (3, 5, or 7). Required for LIKERT type questions.
      */
@@ -36243,6 +36309,22 @@ export type QuestionWithAnswer = {
      */
     readonly max_files_count: number | null;
     /**
+     * Most pages a PDF uploaded to a FILE or MULTIPLE_FILES question may have. Only for questions that accept PDF files alone.
+     */
+    readonly max_pdf_pages: number | null;
+    /**
+     * Fewest files a required MULTIPLE_FILES question needs to count as answered. Fewer may be saved while the form is a draft.
+     */
+    readonly min_files_count: number | null;
+    /**
+     * Fewest options a required MULTI_SELECT question needs to count as answered. Fewer may be saved while the form is a draft.
+     */
+    readonly min_selections: number | null;
+    /**
+     * Most options a MULTI_SELECT answer may choose.
+     */
+    readonly max_selections: number | null;
+    /**
      * Number of points on the Likert scale (3, 5, or 7). Required for LIKERT type questions.
      */
     likert_scale_length: LikertScaleLengthEnum | NullEnum | null;
@@ -36333,6 +36415,22 @@ export type QuestionWithAnswerReviewer = {
      * Maximum number of files allowed for MULTIPLE_FILES type questions. If not set, no count limit is enforced.
      */
     readonly max_files_count: number | null;
+    /**
+     * Most pages a PDF uploaded to a FILE or MULTIPLE_FILES question may have. Only for questions that accept PDF files alone.
+     */
+    readonly max_pdf_pages: number | null;
+    /**
+     * Fewest files a required MULTIPLE_FILES question needs to count as answered. Fewer may be saved while the form is a draft.
+     */
+    readonly min_files_count: number | null;
+    /**
+     * Fewest options a required MULTI_SELECT question needs to count as answered. Fewer may be saved while the form is a draft.
+     */
+    readonly min_selections: number | null;
+    /**
+     * Most options a MULTI_SELECT answer may choose.
+     */
+    readonly max_selections: number | null;
     /**
      * Number of points on the Likert scale (3, 5, or 7). Required for LIKERT type questions.
      */
@@ -37982,6 +38080,14 @@ export type RepeatingGroupChild = {
      * Maximum value allowed for NUMBER, YEAR, and RATING type questions
      */
     readonly max_value: string | null;
+    /**
+     * Fewest options a required MULTI_SELECT question needs to count as answered. Fewer may be saved while the form is a draft.
+     */
+    readonly min_selections: number | null;
+    /**
+     * Most options a MULTI_SELECT answer may choose.
+     */
+    readonly max_selections: number | null;
     /**
      * Maximum number of characters allowed in RICH_TEXT type answers. If not set, no limit is enforced.
      */
@@ -49552,6 +49658,7 @@ export type ConstanceSettingsRequestForm = {
     K8S_CONFIG_PATH?: string;
     K8S_JOB_TIMEOUT?: number;
     K8S_JOB_EPHEMERAL_STORAGE_LIMIT?: string;
+    SCRIPT_PULL_MIN_INTERVAL?: number;
     ENABLE_STRICT_CHECK_ACCEPTING_INVITATION?: boolean;
     INVITATION_DISABLE_MULTIPLE_ROLES?: boolean;
     INVITATION_REMINDER_HOURS_BEFORE_EXPIRATION?: number;
@@ -49943,6 +50050,7 @@ export type ConstanceSettingsRequestMultipart = {
     K8S_CONFIG_PATH?: string;
     K8S_JOB_TIMEOUT?: number;
     K8S_JOB_EPHEMERAL_STORAGE_LIMIT?: string;
+    SCRIPT_PULL_MIN_INTERVAL?: number;
     ENABLE_STRICT_CHECK_ACCEPTING_INVITATION?: boolean;
     INVITATION_DISABLE_MULTIPLE_ROLES?: boolean;
     INVITATION_REMINDER_HOURS_BEFORE_EXPIRATION?: number;
@@ -91092,6 +91200,10 @@ export type MarketplaceScriptSyncResourceErrors = {
      * No response body
      */
     404: unknown;
+    /**
+     * No response body
+     */
+    429: unknown;
 };
 
 export type MarketplaceScriptSyncResourceResponses = {
@@ -91973,6 +92085,10 @@ export type ServiceProviderComplianceOverviewData = {
         service_provider_uuid: string;
     };
     query?: {
+        /**
+         * Filter by offering name or compliance checklist name (case-insensitive substring).
+         */
+        name?: string;
         /**
          * A page number within the paginated result set.
          */
