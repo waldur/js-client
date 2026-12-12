@@ -12041,6 +12041,11 @@ export type EligibilityReason = {
 
 export type EligibilityReasonCodeEnum = 'user_restrictions' | 'applicant_capacity';
 
+export type EligibleCustomer = {
+    uuid: string;
+    name: string;
+};
+
 export type EligibleFromEnum = 'call_role:manager' | 'call_role:reviewer' | 'call_role:panel_member' | 'proposal_reviewers' | 'any_user' | 'panel:chair' | 'panel:member';
 
 export type EligibleProject = {
@@ -101372,18 +101377,18 @@ export type MatrixRoomsSyncMembersResponses = {
     202: unknown;
 };
 
-export type MatrixRoomsEligibleProjectsListData = {
+export type MatrixRoomsEligibleCustomersListData = {
     body?: never;
     path?: never;
     query?: {
         /**
-         * Limit results to projects under this customer.
+         * Name
          */
-        customer_uuid?: string;
+        name?: string;
         /**
-         * Only rooms the current user is a member of
+         * Name (exact)
          */
-        member?: boolean;
+        name_exact?: string;
         /**
          * A page number within the paginated result set.
          */
@@ -101392,15 +101397,71 @@ export type MatrixRoomsEligibleProjectsListData = {
          * Number of results to return per page.
          */
         page_size?: number;
+    };
+    url: '/api/matrix/rooms/eligible_customers/';
+};
+
+export type MatrixRoomsEligibleCustomersListResponses = {
+    200: Array<EligibleCustomer>;
+};
+
+export type MatrixRoomsEligibleCustomersListResponse = MatrixRoomsEligibleCustomersListResponses[keyof MatrixRoomsEligibleCustomersListResponses];
+
+export type MatrixRoomsEligibleCustomersCountData = {
+    body?: never;
+    path?: never;
+    query?: {
         /**
-         * Project UUID
+         * Name
          */
-        project_uuid?: string;
+        name?: string;
         /**
-         * Kind of room, such as project or step_discussion
+         * Name (exact)
          */
-        scope_type?: string;
-        state?: MatrixRoomStateEnum;
+        name_exact?: string;
+        /**
+         * A page number within the paginated result set.
+         */
+        page?: number;
+        /**
+         * Number of results to return per page.
+         */
+        page_size?: number;
+    };
+    url: '/api/matrix/rooms/eligible_customers/';
+};
+
+export type MatrixRoomsEligibleCustomersCountResponses = {
+    /**
+     * No response body
+     */
+    200: unknown;
+};
+
+export type MatrixRoomsEligibleProjectsListData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Customer UUID
+         */
+        customer_uuid?: string;
+        /**
+         * Name
+         */
+        name?: string;
+        /**
+         * Name (exact)
+         */
+        name_exact?: string;
+        /**
+         * A page number within the paginated result set.
+         */
+        page?: number;
+        /**
+         * Number of results to return per page.
+         */
+        page_size?: number;
     };
     url: '/api/matrix/rooms/eligible_projects/';
 };
@@ -101416,13 +101477,17 @@ export type MatrixRoomsEligibleProjectsCountData = {
     path?: never;
     query?: {
         /**
-         * Limit results to projects under this customer.
+         * Customer UUID
          */
         customer_uuid?: string;
         /**
-         * Only rooms the current user is a member of
+         * Name
          */
-        member?: boolean;
+        name?: string;
+        /**
+         * Name (exact)
+         */
+        name_exact?: string;
         /**
          * A page number within the paginated result set.
          */
@@ -101431,15 +101496,6 @@ export type MatrixRoomsEligibleProjectsCountData = {
          * Number of results to return per page.
          */
         page_size?: number;
-        /**
-         * Project UUID
-         */
-        project_uuid?: string;
-        /**
-         * Kind of room, such as project or step_discussion
-         */
-        scope_type?: string;
-        state?: MatrixRoomStateEnum;
     };
     url: '/api/matrix/rooms/eligible_projects/';
 };
