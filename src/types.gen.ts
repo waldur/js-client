@@ -8089,12 +8089,31 @@ export type ConfirmEmailRequestRequest = {
     code: string;
 };
 
+export type ConflictCheck = {
+    proposal_name: string;
+    project_summary: string;
+    /**
+     * The applicant team, with only the attributes the call shows its evaluators.
+     */
+    applicants: Array<ConflictCheckApplicant>;
+    requested_offerings: Array<string>;
+};
+
+export type ConflictCheckApplicant = {
+    full_name?: string | null;
+    organization?: string | null;
+    affiliations?: {
+        [key: string]: unknown;
+    } | null;
+};
+
 export type ConflictOfInterest = {
     readonly url: string;
     readonly uuid: string;
-    readonly reviewer: string;
-    readonly reviewer_uuid: string;
+    readonly reviewer: string | null;
+    readonly reviewer_uuid: string | null;
     readonly reviewer_name: string;
+    readonly user_uuid: string;
     readonly proposal: string | null;
     readonly proposal_uuid: string;
     readonly proposal_name: string;
@@ -33809,6 +33828,10 @@ export type ProposalRoleAssignment = {
      * A conflict of interest is recorded between the holder and the proposal and not dismissed or waived: the role gives no access meanwhile.
      */
     readonly has_standing_conflict: boolean | null;
+    /**
+     * While the holder is yet to confirm having no conflict of interest: what they read to decide, before the proposal opens to them. Null otherwise.
+     */
+    conflict_check: ConflictCheck | null;
 };
 
 export type ProposalRoleAssignmentActionRequest = {
@@ -34215,6 +34238,10 @@ export type ProtectedCall = {
      */
     compliance_checklist?: string | null;
     readonly compliance_checklist_name: string;
+    /**
+     * Whether the application form is shared: not the call's own, or used by another call too. Only staff edit a shared form. Null without a form.
+     */
+    readonly compliance_checklist_shared: boolean | null;
     panel_chair?: string | null;
     readonly panel_chair_uuid: string;
     readonly panel_chair_name: string;
@@ -38348,6 +38375,18 @@ export type ReplicationStats = {
      * Replication lag in bytes (only for replicas)
      */
     readonly replication_lag_bytes: number | null;
+};
+
+export type ReportConflictRequest = {
+    coi_type: CoiTypeEnum;
+    /**
+     * If omitted, the call's COI type handling decides it.
+     */
+    severity?: CoiSeverityLevel;
+    /**
+     * What the conflict is, for the call's managers.
+     */
+    description: string;
 };
 
 export type ReportSection = {
@@ -52293,7 +52332,7 @@ export type ProposalOEnum = '-created' | '-round__call__name' | '-round__cutoff_
 
 export type ProposalRunPhaseEnum = 'closing' | 'extension';
 
-export type ProtectedCallFieldEnum = 'adoption_required' | 'allowed_duration_months' | 'applicant_cc_roles' | 'applicant_visibility_config' | 'backend_id' | 'budget_enforcement' | 'carry_over_drafts' | 'coi_declaration_text' | 'compliance_checklist' | 'compliance_checklist_name' | 'component_rules' | 'created' | 'created_by' | 'customer_name' | 'customer_uuid' | 'description' | 'documents' | 'end_date' | 'evaluation_start' | 'external_url' | 'extra_non_working_days' | 'fixed_duration_in_days' | 'has_eligibility_restrictions' | 'has_proposals' | 'has_scored_reviews' | 'image' | 'manager' | 'manager_uuid' | 'max_prepaid_duration_months' | 'name' | 'offerings' | 'order_author' | 'order_author_user' | 'order_author_user_name' | 'order_author_user_uuid' | 'panel_chair' | 'panel_chair_name' | 'panel_chair_uuid' | 'panel_reads' | 'panel_vice_chair' | 'panel_vice_chair_name' | 'panel_vice_chair_uuid' | 'project_description_template' | 'project_name_template' | 'proposal_field_config' | 'proposal_field_metadata' | 'proposal_slug_template' | 'publish_results' | 'reference_code' | 'requires_expert_contract' | 'resource_template_selection_mode' | 'resource_templates' | 'review_score_max' | 'review_score_min' | 'review_score_step' | 'reviewer_eligibility' | 'reviewer_identity_visible_to_submitters' | 'reviews_visible_to_submitters' | 'rounds' | 'slug' | 'start_date' | 'state' | 'target_decision_days' | 'team_rounds' | 'team_scope' | 'team_scope_locked' | 'template_latest_version' | 'template_name' | 'template_uuid' | 'template_version' | 'undecided_at_round_completion' | 'url' | 'user_affiliations' | 'user_assurance_levels' | 'user_email_patterns' | 'user_identity_sources' | 'user_nationalities' | 'user_organization_types' | 'uuid';
+export type ProtectedCallFieldEnum = 'adoption_required' | 'allowed_duration_months' | 'applicant_cc_roles' | 'applicant_visibility_config' | 'backend_id' | 'budget_enforcement' | 'carry_over_drafts' | 'coi_declaration_text' | 'compliance_checklist' | 'compliance_checklist_name' | 'compliance_checklist_shared' | 'component_rules' | 'created' | 'created_by' | 'customer_name' | 'customer_uuid' | 'description' | 'documents' | 'end_date' | 'evaluation_start' | 'external_url' | 'extra_non_working_days' | 'fixed_duration_in_days' | 'has_eligibility_restrictions' | 'has_proposals' | 'has_scored_reviews' | 'image' | 'manager' | 'manager_uuid' | 'max_prepaid_duration_months' | 'name' | 'offerings' | 'order_author' | 'order_author_user' | 'order_author_user_name' | 'order_author_user_uuid' | 'panel_chair' | 'panel_chair_name' | 'panel_chair_uuid' | 'panel_reads' | 'panel_vice_chair' | 'panel_vice_chair_name' | 'panel_vice_chair_uuid' | 'project_description_template' | 'project_name_template' | 'proposal_field_config' | 'proposal_field_metadata' | 'proposal_slug_template' | 'publish_results' | 'reference_code' | 'requires_expert_contract' | 'resource_template_selection_mode' | 'resource_templates' | 'review_score_max' | 'review_score_min' | 'review_score_step' | 'reviewer_eligibility' | 'reviewer_identity_visible_to_submitters' | 'reviews_visible_to_submitters' | 'rounds' | 'slug' | 'start_date' | 'state' | 'target_decision_days' | 'team_rounds' | 'team_scope' | 'team_scope_locked' | 'template_latest_version' | 'template_name' | 'template_uuid' | 'template_version' | 'undecided_at_round_completion' | 'url' | 'user_affiliations' | 'user_assurance_levels' | 'user_email_patterns' | 'user_identity_sources' | 'user_nationalities' | 'user_organization_types' | 'uuid';
 
 export type ProtectedCallOEnum = '-created' | '-manager__customer__name' | '-name' | 'created' | 'manager__customer__name' | 'name';
 
@@ -124006,6 +124045,10 @@ export type ProposalProtectedCallsAvailableComplianceChecklistsListData = {
     path?: never;
     query: {
         /**
+         * The call the form is picked for: its own forms are listed, other calls' own forms are not. Without it, the own forms of the calls the caller configures are listed.
+         */
+        call_uuid?: string;
+        /**
          * Filter by checklist type (default: proposal_compliance)
          */
         checklist_type?: string;
@@ -124060,6 +124103,10 @@ export type ProposalProtectedCallsAvailableComplianceChecklistsCountData = {
     body?: never;
     path?: never;
     query: {
+        /**
+         * The call the form is picked for: its own forms are listed, other calls' own forms are not. Without it, the own forms of the calls the caller configures are listed.
+         */
+        call_uuid?: string;
         /**
          * Filter by checklist type (default: proposal_compliance)
          */
@@ -124142,6 +124189,10 @@ export type ProposalProtectedCallsStepChecklistsListData = {
     body?: never;
     path?: never;
     query?: {
+        /**
+         * The call the form is picked for: its own forms are listed, other calls' own forms are not. Without it, the own forms of the calls the caller configures are listed.
+         */
+        call_uuid?: string;
         customer?: string;
         customer_keyword?: string;
         /**
@@ -124193,6 +124244,10 @@ export type ProposalProtectedCallsStepChecklistsCountData = {
     body?: never;
     path?: never;
     query?: {
+        /**
+         * The call the form is picked for: its own forms are listed, other calls' own forms are not. Without it, the own forms of the calls the caller configures are listed.
+         */
+        call_uuid?: string;
         customer?: string;
         customer_keyword?: string;
         /**
@@ -125530,6 +125585,21 @@ export type ProposalRoleAssignmentsConfirmNoConflictResponses = {
 };
 
 export type ProposalRoleAssignmentsConfirmNoConflictResponse = ProposalRoleAssignmentsConfirmNoConflictResponses[keyof ProposalRoleAssignmentsConfirmNoConflictResponses];
+
+export type ProposalRoleAssignmentsReportConflictData = {
+    body: ReportConflictRequest;
+    path: {
+        uuid: string;
+    };
+    query?: never;
+    url: '/api/proposal-role-assignments/{uuid}/report_conflict/';
+};
+
+export type ProposalRoleAssignmentsReportConflictResponses = {
+    200: ProposalRoleAssignment;
+};
+
+export type ProposalRoleAssignmentsReportConflictResponse = ProposalRoleAssignmentsReportConflictResponses[keyof ProposalRoleAssignmentsReportConflictResponses];
 
 export type ProposalStepDiscussionsListData = {
     body?: never;
