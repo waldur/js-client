@@ -4327,6 +4327,23 @@ export type CachedProjectUsageReport = {
 
 export type CadenceEnum = 'monthly' | 'quarterly' | 'biannual' | 'yearly' | 'custom';
 
+export type CalendarFeed = {
+    active: boolean;
+    created: string | null;
+    /**
+     * When a calendar client last read the feed.
+     */
+    last_used_at: string | null;
+};
+
+export type CalendarFeedCreated = {
+    /**
+     * The feed's address, shown this once: only its hash is kept. Subscribe to it from a calendar client.
+     */
+    url: string;
+    created: string;
+};
+
 export type CallActivationRefused = {
     /**
      * Every error, in one message.
@@ -4508,6 +4525,47 @@ export type CallCoiConfiguration = {
     readonly created: string;
     readonly modified: string;
 };
+
+export type CallCalendar = {
+    start: string;
+    end: string;
+    calendar: WorkingCalendar;
+    events: Array<CallCalendarEvent>;
+    /**
+     * Non-working days in the range; empty when the calendar does not count them.
+     */
+    days_off: Array<DayOff>;
+};
+
+export type CallCalendarEvent = {
+    /**
+     * Stable identifier of the event.
+     */
+    uid: string;
+    kind: CallCalendarEventKindEnum;
+    title: string;
+    start: string;
+    /**
+     * For a step, its due date; for a round's date, its start.
+     */
+    end: string;
+    all_day: boolean;
+    /**
+     * A step run once per round for the whole round, such as a panel meeting.
+     */
+    meeting: boolean;
+    call_uuid: string;
+    call_name: string;
+    round_uuid: string;
+    round_name: string;
+    step_uuid: string | null;
+    step_key: string;
+    step_name: string;
+    source: RoundScheduleSourceEnum | NullEnum | null;
+    warnings: Array<RoundScheduleWarningEnum>;
+};
+
+export type CallCalendarEventKindEnum = 'round_start' | 'cutoff' | 'decision' | 'step';
 
 export type CallComplianceChecklistInfo = {
     uuid: string;
@@ -117580,6 +117638,63 @@ export type ProposalBulkStepDecisionsRetrieveResponses = {
 
 export type ProposalBulkStepDecisionsRetrieveResponse = ProposalBulkStepDecisionsRetrieveResponses[keyof ProposalBulkStepDecisionsRetrieveResponses];
 
+export type ProposalCalendarFeedRetrieveData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/proposal-calendar-feed/';
+};
+
+export type ProposalCalendarFeedRetrieveResponses = {
+    200: CalendarFeed;
+};
+
+export type ProposalCalendarFeedRetrieveResponse = ProposalCalendarFeedRetrieveResponses[keyof ProposalCalendarFeedRetrieveResponses];
+
+export type ProposalCalendarFeedCreateData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/proposal-calendar-feed/';
+};
+
+export type ProposalCalendarFeedCreateResponses = {
+    201: CalendarFeedCreated;
+};
+
+export type ProposalCalendarFeedCreateResponse = ProposalCalendarFeedCreateResponses[keyof ProposalCalendarFeedCreateResponses];
+
+export type ProposalCalendarFeedIcsRetrieveData = {
+    body?: never;
+    path: {
+        token: string;
+    };
+    query?: never;
+    url: '/api/proposal-calendar-feed/{token}.ics';
+};
+
+export type ProposalCalendarFeedIcsRetrieveResponses = {
+    200: string;
+};
+
+export type ProposalCalendarFeedIcsRetrieveResponse = ProposalCalendarFeedIcsRetrieveResponses[keyof ProposalCalendarFeedIcsRetrieveResponses];
+
+export type ProposalCalendarFeedRevokeData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/proposal-calendar-feed/revoke/';
+};
+
+export type ProposalCalendarFeedRevokeResponses = {
+    /**
+     * No response body
+     */
+    204: void;
+};
+
+export type ProposalCalendarFeedRevokeResponse = ProposalCalendarFeedRevokeResponses[keyof ProposalCalendarFeedRevokeResponses];
+
 export type ProposalExpertContractsListData = {
     body?: never;
     path?: never;
@@ -121047,6 +121162,34 @@ export type ProposalProtectedCallsAttachDocumentsResponses = {
      */
     200: unknown;
 };
+
+export type ProposalProtectedCallsCalendarRetrieveData = {
+    body?: never;
+    path: {
+        uuid: string;
+    };
+    query?: {
+        /**
+         * Last day; the end of the start's month by default.
+         */
+        end?: string;
+        /**
+         * Only this round of the call.
+         */
+        round_uuid?: string;
+        /**
+         * First day; the first of this month by default.
+         */
+        start?: string;
+    };
+    url: '/api/proposal-protected-calls/{uuid}/calendar/';
+};
+
+export type ProposalProtectedCallsCalendarRetrieveResponses = {
+    200: CallCalendar;
+};
+
+export type ProposalProtectedCallsCalendarRetrieveResponse = ProposalProtectedCallsCalendarRetrieveResponses[keyof ProposalProtectedCallsCalendarRetrieveResponses];
 
 export type ProposalProtectedCallsCoiConfigurationRetrieveData = {
     body?: never;
