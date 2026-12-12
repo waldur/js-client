@@ -1303,6 +1303,8 @@ export type AllowedScopeOutput = {
 
 export type AmountRangeEnum = 'none' | 'under_5k' | '5k_10k' | '10k_50k' | 'over_50k';
 
+export type AnchorSourceEnum = 'evaluation_started' | 'cutoff' | 'start';
+
 export type AnnouncementTypeEnum = 'information' | 'warning';
 
 export type AnonymousChatBudgetSnapshot = {
@@ -1617,6 +1619,14 @@ export type AnswerSubmitResponse = {
 export type ApplyComponentRequest = {
     component: string;
     field: AgentComponentFieldEnum;
+};
+
+export type ApplyRoundScheduleResponse = {
+    /**
+     * Deadlines moved.
+     */
+    moved: number;
+    schedule: RoundSchedule;
 };
 
 export type ArchiveCallRequest = {
@@ -4661,6 +4671,34 @@ export type CallManagingOrganisation = {
      * How many proposals an applicant may have under evaluation or running as a project, across all of this organization's calls, before they may submit another. Empty sets no limit.
      */
     max_active_proposals_per_applicant?: number | null;
+    /**
+     * Count step durations in working days, skipping weekends, public holidays and closures, and end deadlines at the end of a working day. Off: durations are calendar days from the exact start.
+     */
+    count_working_days?: boolean;
+    /**
+     * Weekdays not worked, 0 (Monday) to 6 (Sunday).
+     */
+    weekend_days?: Array<number>;
+    /**
+     * Country (ISO 3166-1 alpha-2) whose public holidays are not worked. Empty: no public holidays.
+     */
+    holiday_country?: string;
+    /**
+     * Region of the country whose own public holidays count too.
+     */
+    holiday_subdivision?: string;
+    /**
+     * Days the organization does not work besides weekends and public holidays.
+     */
+    closures?: Array<NonWorkingPeriod>;
+    /**
+     * Public holidays the organization works anyway.
+     */
+    working_holidays?: Array<string>;
+    /**
+     * IANA timezone of the organization, e.g. Europe/Luxembourg. A deadline counted in working days is the end of the day there.
+     */
+    calendar_timezone?: string;
 };
 
 export type CallManagingOrganisationRequest = {
@@ -4671,6 +4709,34 @@ export type CallManagingOrganisationRequest = {
      * How many proposals an applicant may have under evaluation or running as a project, across all of this organization's calls, before they may submit another. Empty sets no limit.
      */
     max_active_proposals_per_applicant?: number | null;
+    /**
+     * Count step durations in working days, skipping weekends, public holidays and closures, and end deadlines at the end of a working day. Off: durations are calendar days from the exact start.
+     */
+    count_working_days?: boolean;
+    /**
+     * Weekdays not worked, 0 (Monday) to 6 (Sunday).
+     */
+    weekend_days?: Array<number>;
+    /**
+     * Country (ISO 3166-1 alpha-2) whose public holidays are not worked. Empty: no public holidays.
+     */
+    holiday_country?: string;
+    /**
+     * Region of the country whose own public holidays count too.
+     */
+    holiday_subdivision?: string;
+    /**
+     * Days the organization does not work besides weekends and public holidays.
+     */
+    closures?: Array<NonWorkingPeriodRequest>;
+    /**
+     * Public holidays the organization works anyway.
+     */
+    working_holidays?: Array<string>;
+    /**
+     * IANA timezone of the organization, e.g. Europe/Luxembourg. A deadline counted in working days is the end of the day there.
+     */
+    calendar_timezone?: string;
 };
 
 export type CallManagingOrganisationStat = {
@@ -10521,6 +10587,12 @@ export type DatabaseStatsResponse = {
     replication: ReplicationStats;
 };
 
+export type DayOff = {
+    date: string;
+    kind: NonWorkingDayKindEnum;
+    name: string;
+};
+
 export type DeadLetterQueue = {
     /**
      * Total messages across all DLQs
@@ -10579,6 +10651,8 @@ export type DecideWorkflowStepsRequest = {
      */
     dry_run?: boolean;
 };
+
+export type DecisionDateSourceEnum = 'allocation_date' | 'target_decision_days';
 
 export type DeclineStepContributionRequest = {
     contribution_uuid: string;
@@ -20567,6 +20641,20 @@ export type NodeConfigurationModeEnum = 'node_groups' | 'workers_per_site';
 
 export type NodeDiskDriverEnum = 'sd' | 'vd';
 
+export type NonWorkingDayKindEnum = 'weekend' | 'public_holiday' | 'closure' | 'call';
+
+export type NonWorkingPeriod = {
+    start: string;
+    end?: string | null;
+    name?: string;
+};
+
+export type NonWorkingPeriodRequest = {
+    start: string;
+    end?: string | null;
+    name?: string;
+};
+
 export type Note = {
     /**
      * When the note was created (UTC)
@@ -27366,6 +27454,17 @@ export type OrderUpdateRequest = {
     start_date?: string | null;
 };
 
+export type OrganisationDaysOff = {
+    /**
+     * Whether deadlines skip these days; when off they are listed all the same.
+     */
+    count_working_days: boolean;
+    timezone: string;
+    start: string;
+    end: string;
+    days_off: Array<DayOff>;
+};
+
 export type OrganizationAccessSubnetRow = {
     inet: string;
     description: string;
@@ -27882,6 +27981,34 @@ export type PatchedCallManagingOrganisationRequest = {
      * How many proposals an applicant may have under evaluation or running as a project, across all of this organization's calls, before they may submit another. Empty sets no limit.
      */
     max_active_proposals_per_applicant?: number | null;
+    /**
+     * Count step durations in working days, skipping weekends, public holidays and closures, and end deadlines at the end of a working day. Off: durations are calendar days from the exact start.
+     */
+    count_working_days?: boolean;
+    /**
+     * Weekdays not worked, 0 (Monday) to 6 (Sunday).
+     */
+    weekend_days?: Array<number>;
+    /**
+     * Country (ISO 3166-1 alpha-2) whose public holidays are not worked. Empty: no public holidays.
+     */
+    holiday_country?: string;
+    /**
+     * Region of the country whose own public holidays count too.
+     */
+    holiday_subdivision?: string;
+    /**
+     * Days the organization does not work besides weekends and public holidays.
+     */
+    closures?: Array<NonWorkingPeriodRequest>;
+    /**
+     * Public holidays the organization works anyway.
+     */
+    working_holidays?: Array<string>;
+    /**
+     * IANA timezone of the organization, e.g. Europe/Luxembourg. A deadline counted in working days is the end of the day there.
+     */
+    calendar_timezone?: string;
 };
 
 export type PatchedCallNotificationOverrideRequest = {
@@ -29906,6 +30033,10 @@ export type PatchedProtectedCallRequest = {
      */
     target_decision_days?: number | null;
     /**
+     * Days not worked in this call besides its managing organization's. Counted when the organization counts working days.
+     */
+    extra_non_working_days?: Array<NonWorkingPeriodRequest>;
+    /**
      * The lowest score of the call's review scale. Cannot be changed once a review of the call is scored.
      */
     review_score_min?: number;
@@ -30554,6 +30685,25 @@ export type PatchedRoundMeetingNoteRequest = {
     removed_documents?: Array<string>;
 };
 
+export type PatchedRoundStepScheduleUpdateRequest = {
+    /**
+     * UUID of the step. Either this or step.
+     */
+    step_uuid?: string;
+    /**
+     * Key of the step. Either this or step_uuid.
+     */
+    step?: string;
+    /**
+     * A fixed due date for the step in this round; null to clear it. On a non-working day it moves to the next working day.
+     */
+    due_at?: string | null;
+    /**
+     * The step's duration in this round, in working days when the calendar counts them; null for the call's duration.
+     */
+    duration_in_days?: number | null;
+};
+
 export type PatchedRuleRequest = {
     name?: string;
     user_affiliations?: Array<string>;
@@ -31089,6 +31239,15 @@ export type PendingRecord = {
     billing_period: string;
     consumed_sell: string;
     last_sync_at: string | null;
+};
+
+export type PendingScheduleChange = {
+    current_due_at: string | null;
+    planned_due_at: string | null;
+    /**
+     * Proposals at the step affected.
+     */
+    count: number;
 };
 
 export type PeriodBreakdown = {
@@ -33836,7 +33995,7 @@ export type ProposalWorkflowStepInstance = {
     readonly completed_at: string | null;
     readonly completed_by: string | null;
     /**
-     * Computed from started_at + step duration_in_days.
+     * When the step is due: its round's due date for it, or its duration counted on the call's working calendar.
      */
     readonly deadline: string | null;
     readonly applicant_visible: boolean;
@@ -34089,6 +34248,10 @@ export type ProtectedCall = {
      */
     target_decision_days?: number | null;
     /**
+     * Days not worked in this call besides its managing organization's. Counted when the organization counts working days.
+     */
+    extra_non_working_days?: Array<NonWorkingPeriod>;
+    /**
      * The lowest score of the call's review scale. Cannot be changed once a review of the call is scored.
      */
     review_score_min?: number;
@@ -34261,6 +34424,10 @@ export type ProtectedCallRequest = {
      * Days from a round's cut-off to its decision the workflow is planned for, when the round has no allocation date. The workflow check compares the steps' durations with it.
      */
     target_decision_days?: number | null;
+    /**
+     * Days not worked in this call besides its managing organization's. Counted when the organization counts working days.
+     */
+    extra_non_working_days?: Array<NonWorkingPeriodRequest>;
     /**
      * The lowest score of the call's review scale. Cannot be changed once a review of the call is scored.
      */
@@ -41574,6 +41741,87 @@ export type RoundReviewer = {
     in_review_proposals: number;
 };
 
+export type RoundSchedule = {
+    round_uuid: string;
+    round_name: string;
+    /**
+     * When the plan starts.
+     */
+    anchor: string;
+    anchor_source: AnchorSourceEnum;
+    decision_date: string | null;
+    decision_date_source: DecisionDateSourceEnum | NullEnum | null;
+    /**
+     * When the last stage ends.
+     */
+    end: string;
+    calendar: WorkingCalendar;
+    steps: Array<RoundScheduleStep>;
+    stages: Array<RoundScheduleStage>;
+    critical_path: Array<string>;
+    /**
+     * Non-working days from the anchor to the end of the plan or the decision date; empty when the calendar does not count them.
+     */
+    days_off: Array<DayOff>;
+    pending_changes_count: number;
+};
+
+export type RoundScheduleSourceEnum = 'call' | 'round_duration' | 'fixed';
+
+export type RoundScheduleStage = {
+    stage: number;
+    steps: Array<string>;
+    start: string;
+    end: string;
+};
+
+export type RoundScheduleStep = {
+    step_uuid: string;
+    key: string;
+    readonly name: string;
+    kind: string;
+    round_scoped: boolean;
+    stage: number;
+    /**
+     * Planned start of the step.
+     */
+    start: string;
+    /**
+     * Planned due date; null without a duration.
+     */
+    due_at: string | null;
+    /**
+     * Where the due date comes from.
+     */
+    source: RoundScheduleSourceEnum | NullEnum | null;
+    /**
+     * The duration that applies in this round.
+     */
+    duration_in_days: number | null;
+    call_duration_in_days: number | null;
+    round_duration_in_days: number | null;
+    /**
+     * The round's fixed due date as set, before any move off a non-working day.
+     */
+    fixed_due_at: string | null;
+    warnings: Array<RoundScheduleWarningEnum>;
+    /**
+     * The step runs only on some proposals; planned as if taken.
+     */
+    conditional: boolean;
+    /**
+     * The longest step of its stage, which ends the stage.
+     */
+    critical: boolean;
+    proposals_at_step: number;
+    /**
+     * Deadlines of proposals at the step the schedule would now set differently; moved by apply_schedule.
+     */
+    pending_changes: Array<PendingScheduleChange>;
+};
+
+export type RoundScheduleWarningEnum = 'non_working_day' | 'past_decision_date' | 'before_start' | 'no_duration';
+
 export type RoundStatus = 'scheduled' | 'open' | 'ended';
 
 export type RoundStatusEnum = 'scheduled' | 'open' | 'ended';
@@ -47592,6 +47840,10 @@ export type WorkflowDescriptionRound = {
     review_duration_in_days: number | null;
     time_to_decision_days: number | null;
     time_to_decision_source: string | null;
+    /**
+     * The round's step schedule (calls only), as the round's schedule endpoint gives it.
+     */
+    schedule?: RoundSchedule | null;
 };
 
 export type WorkflowDescriptionRule = {
@@ -48152,6 +48404,14 @@ export type WorkflowVersionSummary = {
     steps_moved?: number;
 };
 
+export type WorkingCalendar = {
+    count_working_days: boolean;
+    readonly timezone: string;
+    readonly weekend_days: Array<number>;
+    holiday_country: string;
+    holiday_subdivision: string;
+};
+
 export type YAxisEnum = 'primary' | 'secondary';
 
 export type ZammadarticletypeEnum = 'email' | 'phone' | 'web' | 'note' | 'sms' | 'chat' | 'fax' | 'twitter status' | 'twitter direct-message' | 'facebook feed post' | 'facebook feed comment' | 'telegram personal-message';
@@ -48348,6 +48608,34 @@ export type CallManagingOrganisationRequestForm = {
      * How many proposals an applicant may have under evaluation or running as a project, across all of this organization's calls, before they may submit another. Empty sets no limit.
      */
     max_active_proposals_per_applicant?: number | null;
+    /**
+     * Count step durations in working days, skipping weekends, public holidays and closures, and end deadlines at the end of a working day. Off: durations are calendar days from the exact start.
+     */
+    count_working_days?: boolean;
+    /**
+     * Weekdays not worked, 0 (Monday) to 6 (Sunday).
+     */
+    weekend_days?: Array<number>;
+    /**
+     * Country (ISO 3166-1 alpha-2) whose public holidays are not worked. Empty: no public holidays.
+     */
+    holiday_country?: string;
+    /**
+     * Region of the country whose own public holidays count too.
+     */
+    holiday_subdivision?: string;
+    /**
+     * Days the organization does not work besides weekends and public holidays.
+     */
+    closures?: Array<NonWorkingPeriodRequest>;
+    /**
+     * Public holidays the organization works anyway.
+     */
+    working_holidays?: Array<string>;
+    /**
+     * IANA timezone of the organization, e.g. Europe/Luxembourg. A deadline counted in working days is the end of the day there.
+     */
+    calendar_timezone?: string;
 };
 
 export type CallManagingOrganisationRequestMultipart = {
@@ -48358,6 +48646,34 @@ export type CallManagingOrganisationRequestMultipart = {
      * How many proposals an applicant may have under evaluation or running as a project, across all of this organization's calls, before they may submit another. Empty sets no limit.
      */
     max_active_proposals_per_applicant?: number | null;
+    /**
+     * Count step durations in working days, skipping weekends, public holidays and closures, and end deadlines at the end of a working day. Off: durations are calendar days from the exact start.
+     */
+    count_working_days?: boolean;
+    /**
+     * Weekdays not worked, 0 (Monday) to 6 (Sunday).
+     */
+    weekend_days?: Array<number>;
+    /**
+     * Country (ISO 3166-1 alpha-2) whose public holidays are not worked. Empty: no public holidays.
+     */
+    holiday_country?: string;
+    /**
+     * Region of the country whose own public holidays count too.
+     */
+    holiday_subdivision?: string;
+    /**
+     * Days the organization does not work besides weekends and public holidays.
+     */
+    closures?: Array<NonWorkingPeriodRequest>;
+    /**
+     * Public holidays the organization works anyway.
+     */
+    working_holidays?: Array<string>;
+    /**
+     * IANA timezone of the organization, e.g. Europe/Luxembourg. A deadline counted in working days is the end of the day there.
+     */
+    calendar_timezone?: string;
 };
 
 export type PatchedCallManagingOrganisationRequestForm = {
@@ -48367,6 +48683,34 @@ export type PatchedCallManagingOrganisationRequestForm = {
      * How many proposals an applicant may have under evaluation or running as a project, across all of this organization's calls, before they may submit another. Empty sets no limit.
      */
     max_active_proposals_per_applicant?: number | null;
+    /**
+     * Count step durations in working days, skipping weekends, public holidays and closures, and end deadlines at the end of a working day. Off: durations are calendar days from the exact start.
+     */
+    count_working_days?: boolean;
+    /**
+     * Weekdays not worked, 0 (Monday) to 6 (Sunday).
+     */
+    weekend_days?: Array<number>;
+    /**
+     * Country (ISO 3166-1 alpha-2) whose public holidays are not worked. Empty: no public holidays.
+     */
+    holiday_country?: string;
+    /**
+     * Region of the country whose own public holidays count too.
+     */
+    holiday_subdivision?: string;
+    /**
+     * Days the organization does not work besides weekends and public holidays.
+     */
+    closures?: Array<NonWorkingPeriodRequest>;
+    /**
+     * Public holidays the organization works anyway.
+     */
+    working_holidays?: Array<string>;
+    /**
+     * IANA timezone of the organization, e.g. Europe/Luxembourg. A deadline counted in working days is the end of the day there.
+     */
+    calendar_timezone?: string;
 };
 
 export type PatchedCallManagingOrganisationRequestMultipart = {
@@ -48376,6 +48720,34 @@ export type PatchedCallManagingOrganisationRequestMultipart = {
      * How many proposals an applicant may have under evaluation or running as a project, across all of this organization's calls, before they may submit another. Empty sets no limit.
      */
     max_active_proposals_per_applicant?: number | null;
+    /**
+     * Count step durations in working days, skipping weekends, public holidays and closures, and end deadlines at the end of a working day. Off: durations are calendar days from the exact start.
+     */
+    count_working_days?: boolean;
+    /**
+     * Weekdays not worked, 0 (Monday) to 6 (Sunday).
+     */
+    weekend_days?: Array<number>;
+    /**
+     * Country (ISO 3166-1 alpha-2) whose public holidays are not worked. Empty: no public holidays.
+     */
+    holiday_country?: string;
+    /**
+     * Region of the country whose own public holidays count too.
+     */
+    holiday_subdivision?: string;
+    /**
+     * Days the organization does not work besides weekends and public holidays.
+     */
+    closures?: Array<NonWorkingPeriodRequest>;
+    /**
+     * Public holidays the organization works anyway.
+     */
+    working_holidays?: Array<string>;
+    /**
+     * IANA timezone of the organization, e.g. Europe/Luxembourg. A deadline counted in working days is the end of the day there.
+     */
+    calendar_timezone?: string;
 };
 
 export type CustomerRequestForm = {
@@ -50588,6 +50960,10 @@ export type ProtectedCallRequestForm = {
      */
     target_decision_days?: number | null;
     /**
+     * Days not worked in this call besides its managing organization's. Counted when the organization counts working days.
+     */
+    extra_non_working_days?: Array<NonWorkingPeriodRequest>;
+    /**
      * The lowest score of the call's review scale. Cannot be changed once a review of the call is scored.
      */
     review_score_min?: number;
@@ -50743,6 +51119,10 @@ export type ProtectedCallRequestMultipart = {
      */
     target_decision_days?: number | null;
     /**
+     * Days not worked in this call besides its managing organization's. Counted when the organization counts working days.
+     */
+    extra_non_working_days?: Array<NonWorkingPeriodRequest>;
+    /**
      * The lowest score of the call's review scale. Cannot be changed once a review of the call is scored.
      */
     review_score_min?: number;
@@ -50897,6 +51277,10 @@ export type PatchedProtectedCallRequestForm = {
      */
     target_decision_days?: number | null;
     /**
+     * Days not worked in this call besides its managing organization's. Counted when the organization counts working days.
+     */
+    extra_non_working_days?: Array<NonWorkingPeriodRequest>;
+    /**
      * The lowest score of the call's review scale. Cannot be changed once a review of the call is scored.
      */
     review_score_min?: number;
@@ -51050,6 +51434,10 @@ export type PatchedProtectedCallRequestMultipart = {
      * Days from a round's cut-off to its decision the workflow is planned for, when the round has no allocation date. The workflow check compares the steps' durations with it.
      */
     target_decision_days?: number | null;
+    /**
+     * Days not worked in this call besides its managing organization's. Counted when the organization counts working days.
+     */
+    extra_non_working_days?: Array<NonWorkingPeriodRequest>;
     /**
      * The lowest score of the call's review scale. Cannot be changed once a review of the call is scored.
      */
@@ -51832,7 +52220,7 @@ export type ProposalOEnum = '-created' | '-round__call__name' | '-round__cutoff_
 
 export type ProposalRunPhaseEnum = 'closing' | 'extension';
 
-export type ProtectedCallFieldEnum = 'adoption_required' | 'allowed_duration_months' | 'applicant_cc_roles' | 'applicant_visibility_config' | 'backend_id' | 'budget_enforcement' | 'carry_over_drafts' | 'coi_declaration_text' | 'compliance_checklist' | 'compliance_checklist_name' | 'component_rules' | 'created' | 'created_by' | 'customer_name' | 'customer_uuid' | 'description' | 'documents' | 'end_date' | 'evaluation_start' | 'external_url' | 'fixed_duration_in_days' | 'has_eligibility_restrictions' | 'has_proposals' | 'has_scored_reviews' | 'image' | 'manager' | 'manager_uuid' | 'max_prepaid_duration_months' | 'name' | 'offerings' | 'order_author' | 'order_author_user' | 'order_author_user_name' | 'order_author_user_uuid' | 'panel_chair' | 'panel_chair_name' | 'panel_chair_uuid' | 'panel_reads' | 'panel_vice_chair' | 'panel_vice_chair_name' | 'panel_vice_chair_uuid' | 'project_description_template' | 'project_name_template' | 'proposal_field_config' | 'proposal_field_metadata' | 'proposal_slug_template' | 'publish_results' | 'reference_code' | 'requires_expert_contract' | 'resource_template_selection_mode' | 'resource_templates' | 'review_score_max' | 'review_score_min' | 'review_score_step' | 'reviewer_eligibility' | 'reviewer_identity_visible_to_submitters' | 'reviews_visible_to_submitters' | 'rounds' | 'slug' | 'start_date' | 'state' | 'target_decision_days' | 'team_rounds' | 'team_scope' | 'team_scope_locked' | 'template_latest_version' | 'template_name' | 'template_uuid' | 'template_version' | 'undecided_at_round_completion' | 'url' | 'user_affiliations' | 'user_assurance_levels' | 'user_email_patterns' | 'user_identity_sources' | 'user_nationalities' | 'user_organization_types' | 'uuid';
+export type ProtectedCallFieldEnum = 'adoption_required' | 'allowed_duration_months' | 'applicant_cc_roles' | 'applicant_visibility_config' | 'backend_id' | 'budget_enforcement' | 'carry_over_drafts' | 'coi_declaration_text' | 'compliance_checklist' | 'compliance_checklist_name' | 'component_rules' | 'created' | 'created_by' | 'customer_name' | 'customer_uuid' | 'description' | 'documents' | 'end_date' | 'evaluation_start' | 'external_url' | 'extra_non_working_days' | 'fixed_duration_in_days' | 'has_eligibility_restrictions' | 'has_proposals' | 'has_scored_reviews' | 'image' | 'manager' | 'manager_uuid' | 'max_prepaid_duration_months' | 'name' | 'offerings' | 'order_author' | 'order_author_user' | 'order_author_user_name' | 'order_author_user_uuid' | 'panel_chair' | 'panel_chair_name' | 'panel_chair_uuid' | 'panel_reads' | 'panel_vice_chair' | 'panel_vice_chair_name' | 'panel_vice_chair_uuid' | 'project_description_template' | 'project_name_template' | 'proposal_field_config' | 'proposal_field_metadata' | 'proposal_slug_template' | 'publish_results' | 'reference_code' | 'requires_expert_contract' | 'resource_template_selection_mode' | 'resource_templates' | 'review_score_max' | 'review_score_min' | 'review_score_step' | 'reviewer_eligibility' | 'reviewer_identity_visible_to_submitters' | 'reviews_visible_to_submitters' | 'rounds' | 'slug' | 'start_date' | 'state' | 'target_decision_days' | 'team_rounds' | 'team_scope' | 'team_scope_locked' | 'template_latest_version' | 'template_name' | 'template_uuid' | 'template_version' | 'undecided_at_round_completion' | 'url' | 'user_affiliations' | 'user_assurance_levels' | 'user_email_patterns' | 'user_identity_sources' | 'user_nationalities' | 'user_organization_types' | 'uuid';
 
 export type ProtectedCallOEnum = '-created' | '-manager__customer__name' | '-name' | 'created' | 'manager__customer__name' | 'name';
 
@@ -57560,6 +57948,34 @@ export type CallManagingOrganisationsAddUserResponses = {
 };
 
 export type CallManagingOrganisationsAddUserResponse = CallManagingOrganisationsAddUserResponses[keyof CallManagingOrganisationsAddUserResponses];
+
+export type CallManagingOrganisationsDaysOffRetrieveData = {
+    body?: never;
+    path: {
+        uuid: string;
+    };
+    query?: {
+        /**
+         * Last day; a year after the start by default, at most 366 days.
+         */
+        end?: string;
+        /**
+         * List the weekend days too.
+         */
+        include_weekends?: boolean;
+        /**
+         * First day; today in the organization's time zone by default.
+         */
+        start?: string;
+    };
+    url: '/api/call-managing-organisations/{uuid}/days-off/';
+};
+
+export type CallManagingOrganisationsDaysOffRetrieveResponses = {
+    200: OrganisationDaysOff;
+};
+
+export type CallManagingOrganisationsDaysOffRetrieveResponse = CallManagingOrganisationsDaysOffRetrieveResponses[keyof CallManagingOrganisationsDaysOffRetrieveResponses];
 
 export type CallManagingOrganisationsDeleteUserData = {
     body: UserRoleDeleteRequest;
@@ -122666,6 +123082,22 @@ export type ProposalProtectedCallsRoundsAllocateInSubmissionOrderResponses = {
 
 export type ProposalProtectedCallsRoundsAllocateInSubmissionOrderResponse = ProposalProtectedCallsRoundsAllocateInSubmissionOrderResponses[keyof ProposalProtectedCallsRoundsAllocateInSubmissionOrderResponses];
 
+export type ProposalProtectedCallsRoundsApplyScheduleData = {
+    body?: never;
+    path: {
+        obj_uuid: string;
+        uuid: string;
+    };
+    query?: never;
+    url: '/api/proposal-protected-calls/{uuid}/rounds/{obj_uuid}/apply_schedule/';
+};
+
+export type ProposalProtectedCallsRoundsApplyScheduleResponses = {
+    200: ApplyRoundScheduleResponse;
+};
+
+export type ProposalProtectedCallsRoundsApplyScheduleResponse = ProposalProtectedCallsRoundsApplyScheduleResponses[keyof ProposalProtectedCallsRoundsApplyScheduleResponses];
+
 export type ProposalProtectedCallsRoundsCloseData = {
     body: ProtectedCallRequest;
     path: {
@@ -122779,6 +123211,38 @@ export type ProposalProtectedCallsRoundsRecordAdoptionResponses = {
 };
 
 export type ProposalProtectedCallsRoundsRecordAdoptionResponse = ProposalProtectedCallsRoundsRecordAdoptionResponses[keyof ProposalProtectedCallsRoundsRecordAdoptionResponses];
+
+export type ProposalProtectedCallsRoundsScheduleRetrieveData = {
+    body?: never;
+    path: {
+        obj_uuid: string;
+        uuid: string;
+    };
+    query?: never;
+    url: '/api/proposal-protected-calls/{uuid}/rounds/{obj_uuid}/schedule/';
+};
+
+export type ProposalProtectedCallsRoundsScheduleRetrieveResponses = {
+    200: RoundSchedule;
+};
+
+export type ProposalProtectedCallsRoundsScheduleRetrieveResponse = ProposalProtectedCallsRoundsScheduleRetrieveResponses[keyof ProposalProtectedCallsRoundsScheduleRetrieveResponses];
+
+export type ProposalProtectedCallsRoundsSchedulePartialUpdateData = {
+    body?: PatchedRoundStepScheduleUpdateRequest;
+    path: {
+        obj_uuid: string;
+        uuid: string;
+    };
+    query?: never;
+    url: '/api/proposal-protected-calls/{uuid}/rounds/{obj_uuid}/schedule/';
+};
+
+export type ProposalProtectedCallsRoundsSchedulePartialUpdateResponses = {
+    200: RoundSchedule;
+};
+
+export type ProposalProtectedCallsRoundsSchedulePartialUpdateResponse = ProposalProtectedCallsRoundsSchedulePartialUpdateResponses[keyof ProposalProtectedCallsRoundsSchedulePartialUpdateResponses];
 
 export type ProposalProtectedCallsRoundsSetWorkflowStepDueDateData = {
     body: RoundWorkflowStepDueDateRequest;
