@@ -11889,6 +11889,10 @@ export type DuplicateCallRequestRequest = {
     copy_coi_configuration?: boolean;
     copy_matching_configuration?: boolean;
     copy_assignment_configuration?: boolean;
+    /**
+     * Give the new call its own copies of its forms instead of sharing the source call's: the application form, and the workflow step forms when copy_workflow_steps is set. A form used by several steps is copied once. Answers are not copied.
+     */
+    copy_forms?: boolean;
 };
 
 export type DuplicateOfferingCandidate = {
@@ -60722,6 +60726,21 @@ export type ChecklistsAdminQuestionsUpdateResponses = {
 
 export type ChecklistsAdminQuestionsUpdateResponse = ChecklistsAdminQuestionsUpdateResponses[keyof ChecklistsAdminQuestionsUpdateResponses];
 
+export type ChecklistsAdminQuestionsDuplicateData = {
+    body?: never;
+    path: {
+        uuid: string;
+    };
+    query?: never;
+    url: '/api/checklists-admin-questions/{uuid}/duplicate/';
+};
+
+export type ChecklistsAdminQuestionsDuplicateResponses = {
+    201: QuestionAdmin;
+};
+
+export type ChecklistsAdminQuestionsDuplicateResponse = ChecklistsAdminQuestionsDuplicateResponses[keyof ChecklistsAdminQuestionsDuplicateResponses];
+
 export type ChecklistsAdminDestroyData = {
     body?: never;
     path: {
@@ -60784,6 +60803,21 @@ export type ChecklistsAdminUpdateResponses = {
 };
 
 export type ChecklistsAdminUpdateResponse = ChecklistsAdminUpdateResponses[keyof ChecklistsAdminUpdateResponses];
+
+export type ChecklistsAdminDuplicateData = {
+    body?: never;
+    path: {
+        uuid: string;
+    };
+    query?: never;
+    url: '/api/checklists-admin/{uuid}/duplicate/';
+};
+
+export type ChecklistsAdminDuplicateResponses = {
+    201: Checklist;
+};
+
+export type ChecklistsAdminDuplicateResponse = ChecklistsAdminDuplicateResponses[keyof ChecklistsAdminDuplicateResponses];
 
 export type ChecklistsAdminChecklistQuestionsData = {
     body?: never;
