@@ -11884,6 +11884,11 @@ export type DryRunRequestedOffering = {
     name: string;
 };
 
+export type DryRunRound = {
+    uuid: string;
+    name: string;
+};
+
 export type DryRunSlotRequest = {
     offering?: number | null;
     slot?: number | null;
@@ -11910,6 +11915,15 @@ export type DryRunStepState = {
     } | null;
     started_day: number | null;
     deadline_day: number | null;
+    /**
+     * The step's deadline in the run, as the call would set it on the day the step starts: on its working calendar, from the round's fixed date or duration, else the call's.
+     */
+    deadline: string | null;
+    deadline_source: RoundScheduleSourceEnum | NullEnum | null;
+    /**
+     * The duration counted to the deadline: working days when the call's organization counts them.
+     */
+    duration_in_days: number | null;
     ended_day: number | null;
     is_allocation_decision: boolean;
     decides_automatically: boolean;
@@ -20939,10 +20953,17 @@ export type NotificationPreview = {
     step: string | null;
     trigger: string | null;
     recipient: string | null;
+    /**
+     * The step's deadline the mail names: its due date in the round's schedule, on the call's working calendar.
+     */
+    deadline: string | null;
+    deadline_source: NotificationPreviewDeadlineSourceEnum | NullEnum | null;
     subject: string;
     text: string;
     html: string;
 };
+
+export type NotificationPreviewDeadlineSourceEnum = 'call' | 'round_duration' | 'fixed' | 'example';
 
 export type NotificationPreviewDraftRequest = {
     step?: string;
@@ -20951,6 +20972,10 @@ export type NotificationPreviewDraftRequest = {
     days_before?: number;
     mail_type?: string;
     variant?: string;
+    /**
+     * A round of the call whose schedule gives the example deadline; the latest round by default.
+     */
+    round?: string | null;
     /**
      * Whether the draft is the step's own wording, not the call's.
      */
@@ -20967,6 +20992,10 @@ export type NotificationPreviewSendRequest = {
     days_before?: number;
     mail_type?: string;
     variant?: string;
+    /**
+     * A round of the call whose schedule gives the example deadline; the latest round by default.
+     */
+    round?: string | null;
     /**
      * Whether the draft is the step's own wording, not the call's.
      */
@@ -44551,6 +44580,28 @@ export type SshKeyRequest = {
 
 export type StageEnum = 'execute' | 'undo';
 
+export type StartApplicationFormRequest = {
+    /**
+     * What the form starts from: a template (a form the call may use), the application form of another call, or nothing.
+     */
+    source: StartApplicationFormSourceEnum;
+    /**
+     * The template, with source=template: a form the portal shares or one of the call's organization, which no other call owns. The call's current form is accepted too.
+     */
+    checklist?: string;
+    /**
+     * The call whose application form is copied, with source=call: one the user may update.
+     */
+    call?: string;
+    name: string;
+    /**
+     * Confirms replacing the form the call uses now. The replaced form is deleted when it was the call's own and nothing else uses it, and only detached otherwise.
+     */
+    replace?: boolean;
+};
+
+export type StartApplicationFormSourceEnum = 'template' | 'call' | 'blank';
+
 export type StartableStepDiscussion = {
     proposal_step_uuid: string | null;
     round_step_uuid: string | null;
@@ -48290,6 +48341,22 @@ export type WorkflowDryRun = {
     proposal_state: string;
     decision_held: boolean;
     day: number;
+    /**
+     * Day 0 of the run: the round's cut-off, when evaluation starts.
+     */
+    started_at: string;
+    /**
+     * Whether deadlines count working days on the call's calendar.
+     */
+    working_days: boolean;
+    /**
+     * The time zone the calendar reads days in.
+     */
+    timezone: string;
+    /**
+     * The round whose step schedule the run follows.
+     */
+    round: DryRunRound | null;
     requested_offerings: Array<DryRunRequestedOffering>;
     steps: Array<DryRunStepState>;
     next: DryRunNext;
@@ -48312,6 +48379,10 @@ export type WorkflowDryRunParametersRequest = {
     requested_offerings?: Array<string>;
     actions?: Array<DryRunActionRequest>;
     view_as?: DryRunViewAsRequest | null;
+    /**
+     * A round of the call whose settings and step schedule -- its durations and fixed due dates -- the run follows; the latest round by default.
+     */
+    round?: string | null;
 };
 
 export type WorkflowEntityChange = {
@@ -122596,6 +122667,10 @@ export type ProposalProtectedCallsNotificationPreviewRetrieveData = {
         days_before?: number;
         mail_type?: string;
         recipient?: RecipientEnum;
+        /**
+         * A round of the call whose schedule gives the example deadline; the latest round by default.
+         */
+        round?: string;
         step?: string;
         trigger?: TriggerEnum;
         variant?: string;
@@ -124108,6 +124183,21 @@ export type ProposalProtectedCallsSendInvitationsResponses = {
 };
 
 export type ProposalProtectedCallsSendInvitationsResponse = ProposalProtectedCallsSendInvitationsResponses[keyof ProposalProtectedCallsSendInvitationsResponses];
+
+export type ProposalProtectedCallsStartApplicationFormData = {
+    body: StartApplicationFormRequest;
+    path: {
+        uuid: string;
+    };
+    query?: never;
+    url: '/api/proposal-protected-calls/{uuid}/start_application_form/';
+};
+
+export type ProposalProtectedCallsStartApplicationFormResponses = {
+    200: ProtectedCall;
+};
+
+export type ProposalProtectedCallsStartApplicationFormResponse = ProposalProtectedCallsStartApplicationFormResponses[keyof ProposalProtectedCallsStartApplicationFormResponses];
 
 export type ProposalProtectedCallsStatsRetrieveData = {
     body?: never;
