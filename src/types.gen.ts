@@ -5716,6 +5716,14 @@ export type CallWorkflowStep = {
      */
     checklist_required?: boolean;
     /**
+     * Whether the step's form is shared: not the call's own, or used by another call too. Only staff change it. Null without a form.
+     */
+    readonly checklist_shared: boolean | null;
+    /**
+     * Whether proposals have reached the step, so its form can no longer be replaced.
+     */
+    readonly checklist_locked: boolean;
+    /**
      * Evaluators cannot see each other's assessments.
      */
     blind_review?: boolean;
@@ -44601,6 +44609,28 @@ export type StartApplicationFormRequest = {
 };
 
 export type StartApplicationFormSourceEnum = 'template' | 'call' | 'blank';
+
+export type StartStepFormRequest = {
+    /**
+     * What the form starts from: a template (a step form the call may use), the form of a workflow step, or nothing.
+     */
+    source: StartStepFormSourceEnum;
+    /**
+     * The template, with source=template: a step form the portal shares or one of the call's organization, which no other call owns. The step's current form is accepted too.
+     */
+    checklist?: string;
+    /**
+     * The step whose form is copied, with source=step: a step of this call, this one included, or of another call the user may update.
+     */
+    step?: string;
+    name: string;
+    /**
+     * Confirms replacing the form the step uses now. The replaced form is deleted when it was the call's own, nothing else uses it and it holds no answers, and only detached otherwise.
+     */
+    replace?: boolean;
+};
+
+export type StartStepFormSourceEnum = 'template' | 'step' | 'blank';
 
 export type StartableStepDiscussion = {
     proposal_step_uuid: string | null;
@@ -124589,6 +124619,22 @@ export type ProposalProtectedCallsWorkflowStepsUpdateResponses = {
 };
 
 export type ProposalProtectedCallsWorkflowStepsUpdateResponse = ProposalProtectedCallsWorkflowStepsUpdateResponses[keyof ProposalProtectedCallsWorkflowStepsUpdateResponses];
+
+export type ProposalProtectedCallsWorkflowStepsStartFormData = {
+    body: StartStepFormRequest;
+    path: {
+        obj_uuid: string;
+        uuid: string;
+    };
+    query?: never;
+    url: '/api/proposal-protected-calls/{uuid}/workflow_steps/{obj_uuid}/start_form/';
+};
+
+export type ProposalProtectedCallsWorkflowStepsStartFormResponses = {
+    200: CallWorkflowStep;
+};
+
+export type ProposalProtectedCallsWorkflowStepsStartFormResponse = ProposalProtectedCallsWorkflowStepsStartFormResponses[keyof ProposalProtectedCallsWorkflowStepsStartFormResponses];
 
 export type ProposalProtectedCallsAvailableComplianceChecklistsListData = {
     body?: never;
