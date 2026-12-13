@@ -7304,7 +7304,7 @@ export type ChecklistTemplate = {
     initial_visible_questions: Array<Question>;
 };
 
-export type ChecklistTypeEnum = 'project_compliance' | 'proposal_compliance' | 'offering_compliance' | 'project_metadata' | 'onboarding_customer' | 'onboarding_intent' | 'workflow_step' | 'feedback';
+export type ChecklistTypeEnum = 'project_compliance' | 'proposal_compliance' | 'offering_compliance' | 'project_metadata' | 'onboarding_customer' | 'onboarding_intent' | 'workflow_step' | 'feedback' | 'resource_request';
 
 export type CidrIpVersionEnum = 'ipv4' | 'ipv6' | 'any';
 
@@ -20544,6 +20544,11 @@ export type NestedRequestedOffering = {
      * Whether a purchase order must accompany a resource request for this offering before the proposal can be submitted. Defaults to the offering's require_purchase_order_upload, and stays under the call manager's control afterwards.
      */
     require_purchase_order?: boolean;
+    /**
+     * The form asked on each resource request for this offering; null when the offering asks no questions of a request.
+     */
+    readonly request_checklist: string | null;
+    readonly request_checklist_name: string | null;
     readonly created: string;
 };
 
@@ -30658,6 +30663,10 @@ export type PatchedRequestedOfferingRequest = {
         [key: string]: unknown;
     };
     plan?: string | null;
+    /**
+     * The form asked on each resource request for this offering, a resource_request checklist; null asks nothing. Set or changed only while no proposal has a request on the offering.
+     */
+    request_checklist?: string | null;
     description?: string;
 };
 
@@ -35347,6 +35356,11 @@ export type ProviderRequestedOffering = {
      * Whether a purchase order must accompany a resource request for this offering before the proposal can be submitted. Defaults to the offering's require_purchase_order_upload, and stays under the call manager's control afterwards.
      */
     require_purchase_order?: boolean;
+    /**
+     * The form asked on each resource request for this offering; null when the offering asks no questions of a request.
+     */
+    readonly request_checklist: string | null;
+    readonly request_checklist_name: string | null;
     readonly created: string;
     readonly url: string;
     readonly call_name: string;
@@ -38628,6 +38642,22 @@ export type RequestChangesRequest = {
     due_at?: string | null;
 };
 
+export type RequestChecklistForm = {
+    checklist: ChecklistShort;
+    /**
+     * Always null: no request, and so no answers, yet.
+     */
+    completion: ChecklistCompletion | null;
+    questions: Array<QuestionWithAnswer>;
+};
+
+export type RequestChecklistRequest = {
+    /**
+     * A resource_request checklist asked on each resource request for the offering; null asks nothing.
+     */
+    request_checklist: string | null;
+};
+
 export type RequestExtensionRequest = {
     requested_end_date?: string | null;
     requested_limits?: {
@@ -38727,6 +38757,11 @@ export type RequestedOffering = {
      * Whether a purchase order must accompany a resource request for this offering before the proposal can be submitted. Defaults to the offering's require_purchase_order_upload, and stays under the call manager's control afterwards.
      */
     readonly require_purchase_order: boolean;
+    /**
+     * The form asked on each resource request for this offering, a resource_request checklist; null asks nothing. Set or changed only while no proposal has a request on the offering.
+     */
+    request_checklist?: string | null;
+    readonly request_checklist_name: string | null;
     readonly created: string;
     readonly url: string;
     readonly approved_by: string | null;
@@ -38754,6 +38789,10 @@ export type RequestedOfferingRequest = {
         [key: string]: unknown;
     };
     plan?: string | null;
+    /**
+     * The form asked on each resource request for this offering, a resource_request checklist; null asks nothing. Set or changed only while no proposal has a request on the offering.
+     */
+    request_checklist?: string | null;
     description?: string;
 };
 
@@ -95626,6 +95665,14 @@ export type MarketplaceServiceProvidersUsersListData = {
         query?: string;
         registration_method?: string;
         /**
+         * Holds an active, unexpired grant of any of these roles. With role_scope_uuid, on that scope.
+         */
+        role?: Array<string>;
+        /**
+         * Holds an active, unexpired grant on this scope: a call, organization, project, proposal, offering or other role scope. With role, the same grant must be of one of those roles.
+         */
+        role_scope_uuid?: string;
+        /**
          * User keyword
          */
         user_keyword?: string;
@@ -95735,6 +95782,14 @@ export type MarketplaceServiceProvidersUsersCountData = {
          */
         query?: string;
         registration_method?: string;
+        /**
+         * Holds an active, unexpired grant of any of these roles. With role_scope_uuid, on that scope.
+         */
+        role?: Array<string>;
+        /**
+         * Holds an active, unexpired grant on this scope: a call, organization, project, proposal, offering or other role scope. With role, the same grant must be of one of those roles.
+         */
+        role_scope_uuid?: string;
         /**
          * User keyword
          */
@@ -120486,6 +120541,65 @@ export type ProposalProposalsResourcesUpdateResponses = {
 
 export type ProposalProposalsResourcesUpdateResponse = ProposalProposalsResourcesUpdateResponses[keyof ProposalProposalsResourcesUpdateResponses];
 
+export type ProposalProposalsResourceChecklistRetrieveData = {
+    body?: never;
+    path: {
+        obj_uuid: string;
+        uuid: string;
+    };
+    query?: {
+        /**
+         * If true, returns all questions including hidden ones (for dynamic form visibility). Default: false.
+         */
+        include_all?: boolean;
+    };
+    url: '/api/proposal-proposals/{uuid}/resources/{obj_uuid}/checklist/';
+};
+
+export type ProposalProposalsResourceChecklistRetrieveErrors = {
+    /**
+     * No checklist configured
+     */
+    400: unknown;
+    /**
+     * Request not found
+     */
+    404: unknown;
+};
+
+export type ProposalProposalsResourceChecklistRetrieveResponses = {
+    200: ChecklistResponse;
+};
+
+export type ProposalProposalsResourceChecklistRetrieveResponse = ProposalProposalsResourceChecklistRetrieveResponses[keyof ProposalProposalsResourceChecklistRetrieveResponses];
+
+export type ProposalProposalsResourceCompletionStatusRetrieveData = {
+    body?: never;
+    path: {
+        obj_uuid: string;
+        uuid: string;
+    };
+    query?: never;
+    url: '/api/proposal-proposals/{uuid}/resources/{obj_uuid}/completion_status/';
+};
+
+export type ProposalProposalsResourceCompletionStatusRetrieveErrors = {
+    /**
+     * No checklist configured
+     */
+    400: unknown;
+    /**
+     * Request not found
+     */
+    404: unknown;
+};
+
+export type ProposalProposalsResourceCompletionStatusRetrieveResponses = {
+    200: ChecklistCompletion;
+};
+
+export type ProposalProposalsResourceCompletionStatusRetrieveResponse = ProposalProposalsResourceCompletionStatusRetrieveResponses[keyof ProposalProposalsResourceCompletionStatusRetrieveResponses];
+
 export type ProposalProposalsResourcePurchaseOrderDeleteData = {
     body?: never;
     path: {
@@ -120520,6 +120634,33 @@ export type ProposalProposalsResourcePurchaseOrderSetResponses = {
 };
 
 export type ProposalProposalsResourcePurchaseOrderSetResponse = ProposalProposalsResourcePurchaseOrderSetResponses[keyof ProposalProposalsResourcePurchaseOrderSetResponses];
+
+export type ProposalProposalsResourceSubmitAnswersData = {
+    body: Array<AnswerSubmitRequest>;
+    path: {
+        obj_uuid: string;
+        uuid: string;
+    };
+    query?: never;
+    url: '/api/proposal-proposals/{uuid}/resources/{obj_uuid}/submit_answers/';
+};
+
+export type ProposalProposalsResourceSubmitAnswersErrors = {
+    /**
+     * Validation error or no checklist configured
+     */
+    400: unknown;
+    /**
+     * Request not found
+     */
+    404: unknown;
+};
+
+export type ProposalProposalsResourceSubmitAnswersResponses = {
+    200: AnswerSubmitResponse;
+};
+
+export type ProposalProposalsResourceSubmitAnswersResponse = ProposalProposalsResourceSubmitAnswersResponses[keyof ProposalProposalsResourceSubmitAnswersResponses];
 
 export type ProposalProposalsReviewerSuggestionCandidatesListData = {
     body?: never;
@@ -122969,6 +123110,22 @@ export type ProposalProtectedCallsOfferingsUpdateResponses = {
 
 export type ProposalProtectedCallsOfferingsUpdateResponse = ProposalProtectedCallsOfferingsUpdateResponses[keyof ProposalProtectedCallsOfferingsUpdateResponses];
 
+export type ProposalProtectedCallsOfferingRequestChecklistData = {
+    body: RequestChecklistRequest;
+    path: {
+        obj_uuid: string;
+        uuid: string;
+    };
+    query?: never;
+    url: '/api/proposal-protected-calls/{uuid}/offerings/{obj_uuid}/request_checklist/';
+};
+
+export type ProposalProtectedCallsOfferingRequestChecklistResponses = {
+    200: RequestedOffering;
+};
+
+export type ProposalProtectedCallsOfferingRequestChecklistResponse = ProposalProtectedCallsOfferingRequestChecklistResponses[keyof ProposalProtectedCallsOfferingRequestChecklistResponses];
+
 export type ProposalProtectedCallsPanelsListData = {
     body?: never;
     path: {
@@ -125118,6 +125275,38 @@ export type ProposalPublicCallsCheckEligibilityRetrieveResponses = {
 };
 
 export type ProposalPublicCallsCheckEligibilityRetrieveResponse = ProposalPublicCallsCheckEligibilityRetrieveResponses[keyof ProposalPublicCallsCheckEligibilityRetrieveResponses];
+
+export type ProposalPublicCallsOfferingRequestChecklistRetrieveData = {
+    body?: never;
+    path: {
+        obj_uuid: string;
+        uuid: string;
+    };
+    query?: {
+        /**
+         * If true, returns all questions including those hidden until another is answered (for dynamic form visibility). Default: false, the questions shown before any answer.
+         */
+        include_all?: boolean;
+    };
+    url: '/api/proposal-public-calls/{uuid}/offerings/{obj_uuid}/request_checklist/';
+};
+
+export type ProposalPublicCallsOfferingRequestChecklistRetrieveErrors = {
+    /**
+     * No checklist configured
+     */
+    400: unknown;
+    /**
+     * Call or offering not found
+     */
+    404: unknown;
+};
+
+export type ProposalPublicCallsOfferingRequestChecklistRetrieveResponses = {
+    200: RequestChecklistForm;
+};
+
+export type ProposalPublicCallsOfferingRequestChecklistRetrieveResponse = ProposalPublicCallsOfferingRequestChecklistRetrieveResponses[keyof ProposalPublicCallsOfferingRequestChecklistRetrieveResponses];
 
 export type ProposalRankingsListData = {
     body?: never;
@@ -137765,6 +137954,14 @@ export type UsersListData = {
         query?: string;
         registration_method?: string;
         /**
+         * Holds an active, unexpired grant of any of these roles. With role_scope_uuid, on that scope.
+         */
+        role?: Array<string>;
+        /**
+         * Holds an active, unexpired grant on this scope: a call, organization, project, proposal, offering or other role scope. With role, the same grant must be of one of those roles.
+         */
+        role_scope_uuid?: string;
+        /**
          * User keyword
          */
         user_keyword?: string;
@@ -137872,6 +138069,14 @@ export type UsersCountData = {
          */
         query?: string;
         registration_method?: string;
+        /**
+         * Holds an active, unexpired grant of any of these roles. With role_scope_uuid, on that scope.
+         */
+        role?: Array<string>;
+        /**
+         * Holds an active, unexpired grant on this scope: a call, organization, project, proposal, offering or other role scope. With role, the same grant must be of one of those roles.
+         */
+        role_scope_uuid?: string;
         /**
          * User keyword
          */
@@ -138181,6 +138386,14 @@ export type UsersDataAccessHistoryListData = {
         query?: string;
         registration_method?: string;
         /**
+         * Holds an active, unexpired grant of any of these roles. With role_scope_uuid, on that scope.
+         */
+        role?: Array<string>;
+        /**
+         * Holds an active, unexpired grant on this scope: a call, organization, project, proposal, offering or other role scope. With role, the same grant must be of one of those roles.
+         */
+        role_scope_uuid?: string;
+        /**
          * Filter logs from this date (inclusive)
          */
         start_date?: string;
@@ -138317,6 +138530,14 @@ export type UsersHistoryListData = {
          */
         query?: string;
         registration_method?: string;
+        /**
+         * Holds an active, unexpired grant of any of these roles. With role_scope_uuid, on that scope.
+         */
+        role?: Array<string>;
+        /**
+         * Holds an active, unexpired grant on this scope: a call, organization, project, proposal, offering or other role scope. With role, the same grant must be of one of those roles.
+         */
+        role_scope_uuid?: string;
         /**
          * User keyword
          */
@@ -138606,6 +138827,14 @@ export type UsersDashboardPendingActionsListData = {
         query?: string;
         registration_method?: string;
         /**
+         * Holds an active, unexpired grant of any of these roles. With role_scope_uuid, on that scope.
+         */
+        role?: Array<string>;
+        /**
+         * Holds an active, unexpired grant on this scope: a call, organization, project, proposal, offering or other role scope. With role, the same grant must be of one of those roles.
+         */
+        role_scope_uuid?: string;
+        /**
          * User keyword
          */
         user_keyword?: string;
@@ -138783,6 +139012,14 @@ export type UsersUserActiveStatusCountListData = {
         query?: string;
         registration_method?: string;
         /**
+         * Holds an active, unexpired grant of any of these roles. With role_scope_uuid, on that scope.
+         */
+        role?: Array<string>;
+        /**
+         * Holds an active, unexpired grant on this scope: a call, organization, project, proposal, offering or other role scope. With role, the same grant must be of one of those roles.
+         */
+        role_scope_uuid?: string;
+        /**
          * User keyword
          */
         user_keyword?: string;
@@ -138890,6 +139127,14 @@ export type UsersUserActiveStatusCountCountData = {
          */
         query?: string;
         registration_method?: string;
+        /**
+         * Holds an active, unexpired grant of any of these roles. With role_scope_uuid, on that scope.
+         */
+        role?: Array<string>;
+        /**
+         * Holds an active, unexpired grant on this scope: a call, organization, project, proposal, offering or other role scope. With role, the same grant must be of one of those roles.
+         */
+        role_scope_uuid?: string;
         /**
          * User keyword
          */
@@ -139000,6 +139245,14 @@ export type UsersUserLanguageCountListData = {
         query?: string;
         registration_method?: string;
         /**
+         * Holds an active, unexpired grant of any of these roles. With role_scope_uuid, on that scope.
+         */
+        role?: Array<string>;
+        /**
+         * Holds an active, unexpired grant on this scope: a call, organization, project, proposal, offering or other role scope. With role, the same grant must be of one of those roles.
+         */
+        role_scope_uuid?: string;
+        /**
          * User keyword
          */
         user_keyword?: string;
@@ -139107,6 +139360,14 @@ export type UsersUserLanguageCountCountData = {
          */
         query?: string;
         registration_method?: string;
+        /**
+         * Holds an active, unexpired grant of any of these roles. With role_scope_uuid, on that scope.
+         */
+        role?: Array<string>;
+        /**
+         * Holds an active, unexpired grant on this scope: a call, organization, project, proposal, offering or other role scope. With role, the same grant must be of one of those roles.
+         */
+        role_scope_uuid?: string;
         /**
          * User keyword
          */
@@ -139217,6 +139478,14 @@ export type UsersUserRegistrationTrendListData = {
         query?: string;
         registration_method?: string;
         /**
+         * Holds an active, unexpired grant of any of these roles. With role_scope_uuid, on that scope.
+         */
+        role?: Array<string>;
+        /**
+         * Holds an active, unexpired grant on this scope: a call, organization, project, proposal, offering or other role scope. With role, the same grant must be of one of those roles.
+         */
+        role_scope_uuid?: string;
+        /**
          * User keyword
          */
         user_keyword?: string;
@@ -139324,6 +139593,14 @@ export type UsersUserRegistrationTrendCountData = {
          */
         query?: string;
         registration_method?: string;
+        /**
+         * Holds an active, unexpired grant of any of these roles. With role_scope_uuid, on that scope.
+         */
+        role?: Array<string>;
+        /**
+         * Holds an active, unexpired grant on this scope: a call, organization, project, proposal, offering or other role scope. With role, the same grant must be of one of those roles.
+         */
+        role_scope_uuid?: string;
         /**
          * User keyword
          */
