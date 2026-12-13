@@ -519,6 +519,29 @@ export type AgentConfigurationChange = {
     imported: unknown;
 };
 
+export type AgentConfigurationDriftItem = {
+    /**
+     * offering: the offering's own fields (name). role: an agent role's backend. setting: an event or agent setting. backend_setting: a backend setting, nested keys dotted. component: a component, with the fields that changed. policy: the periodic usage policy.
+     */
+    section: SectionEnum;
+    key: string;
+    change: AgentConfigurationDriftItemChangeEnum;
+    /**
+     * Of a changed component, the fields that changed.
+     */
+    fields: Array<string>;
+    /**
+     * Of a role, the backend the agent runs.
+     */
+    old_backend: string | null;
+    /**
+     * Of a role, the backend Waldur serves now.
+     */
+    new_backend: string | null;
+};
+
+export type AgentConfigurationDriftItemChangeEnum = 'added' | 'removed' | 'changed';
+
 export type AgentConfigurationImportRequest = {
     /**
      * The site agent configuration file, as YAML text.
@@ -575,6 +598,17 @@ export type AgentConfigurationImportResult = {
     applied: boolean;
 };
 
+export type AgentConfigurationReportRequestRequest = {
+    /**
+     * The agent process that loaded it. Each is kept on its own, as each is restarted on its own.
+     */
+    agent_mode: AgentModeEnum;
+    /**
+     * The version site_agent_config served when the agent loaded it.
+     */
+    configuration_version: string;
+};
+
 export type AgentConfigurationRequest = {
     order_processing_backend?: string;
     membership_sync_backend?: string;
@@ -594,6 +628,31 @@ export type AgentConfigurationRequest = {
     };
     event_settings?: EventSettingsRequest;
     agent_settings?: AgentSettingsRequest;
+};
+
+export type AgentConfigurationStatus = {
+    agent_mode: string;
+    /**
+     * The version the agent process loaded at start.
+     */
+    loaded_version: string;
+    /**
+     * The version site_agent_config serves now.
+     */
+    current_version: string;
+    /**
+     * When the agent process last reported; one that stopped running stops reporting.
+     */
+    reported_at: string;
+    /**
+     * The agent runs another version than Waldur serves. It keeps it until restarted.
+     */
+    restart_needed: boolean;
+    /**
+     * Whether Waldur still holds the loaded version, so that changes lists what changed; false for a version it no longer keeps.
+     */
+    changes_known: boolean;
+    changes: Array<AgentConfigurationDriftItem>;
 };
 
 export type AgentConnectionInfo = {
@@ -797,6 +856,8 @@ export type AgentIdentityRequest = {
      */
     last_restarted?: string;
 };
+
+export type AgentModeEnum = 'order_process' | 'report' | 'membership_sync' | 'event_process';
 
 export type AgentPlugin = {
     /**
@@ -8494,6 +8555,7 @@ export type ConstanceSettings = {
     MAINTENANCE_ANNOUNCEMENT_NOTIFY_BEFORE_MINUTES?: number;
     MAINTENANCE_ANNOUNCEMENT_TRAILING_BUFFER_MINUTES?: number;
     MAINTENANCE_ANNOUNCEMENT_NOTIFY_SYSTEM?: Array<NotifySystemEnum | BlankEnum>;
+    NOTIFICATIONS_MATCH_BY_ADDRESS?: boolean;
     ENFORCE_USER_CONSENT_FOR_OFFERINGS?: boolean;
     ENFORCE_OFFERING_USER_PROFILE_COMPLETENESS?: boolean;
     OFFERING_USER_STUCK_AFTER_HOURS?: number;
@@ -8886,6 +8948,7 @@ export type ConstanceSettingsRequest = {
     MAINTENANCE_ANNOUNCEMENT_NOTIFY_BEFORE_MINUTES?: number;
     MAINTENANCE_ANNOUNCEMENT_TRAILING_BUFFER_MINUTES?: number;
     MAINTENANCE_ANNOUNCEMENT_NOTIFY_SYSTEM?: Array<NotifySystemEnum | BlankEnum>;
+    NOTIFICATIONS_MATCH_BY_ADDRESS?: boolean;
     ENFORCE_USER_CONSENT_FOR_OFFERINGS?: boolean;
     ENFORCE_OFFERING_USER_PROFILE_COMPLETENESS?: boolean;
     OFFERING_USER_STUCK_AFTER_HOURS?: number;
@@ -9778,13 +9841,13 @@ export type Customer = {
      * Template for project slugs. Supports: {customer_slug}, {project_name}, {year}, {month}, {counter}, {counter_padded}. Default: slugified project name
      */
     project_slug_template?: string | null;
+    readonly is_service_provider: boolean;
+    readonly service_provider: string | null;
+    readonly service_provider_uuid: string | null;
     readonly payment_profiles: Array<PaymentProfile>;
     readonly customer_credit: string | null;
     readonly customer_unallocated_credit: string | null;
     readonly has_affiliate_links: boolean;
-    readonly is_service_provider: boolean;
-    readonly service_provider: string | null;
-    readonly service_provider_uuid: string | null;
     billing_price_estimate: NestedPriceEstimate;
     readonly has_active_helpdesk: boolean;
     readonly call_managing_organization_uuid: string | null;
@@ -13888,6 +13951,10 @@ export type GlobalUserRoleCreateRequest = {
     role: string;
     user: string;
     expiration_time?: string | null;
+    /**
+     * Why the role is granted. Stored on the grant and recorded in the audit event.
+     */
+    reason?: string;
 };
 
 export type GoodDirectionEnum = 'up' | 'down' | 'neutral';
@@ -19609,6 +19676,37 @@ export type MyAssignmentItem = {
     has_coi: boolean;
 };
 
+export type MyNotification = {
+    readonly uuid: string;
+    readonly url: string;
+    readonly created: string;
+    readonly notification_key: string;
+    status: NotificationDeliveryStatusEnum;
+    readonly email: string;
+    readonly subject: string;
+    readonly body_text: string;
+    readonly body_html: string;
+    readonly seen_at: string | null;
+    /**
+     * The type of the object the notification is about, as
+     * ``app_label.model``; null unless the caller may see the object.
+     */
+    readonly scope_type: string | null;
+    /**
+     * The uuid of the object the notification is about; null unless the
+     * caller may see the object.
+     */
+    readonly scope_uuid: string;
+    /**
+     * The per-recipient record, or the email log for mail sent before the records were kept or without one.
+     */
+    source: NotificationSourceEnum;
+    /**
+     * Shown because it was sent to the user's address, not recorded for the user: read-only, and its email is the user's own address, whoever else received it.
+     */
+    readonly matched_by_address: boolean;
+};
+
 export type MyTask = {
     /**
      * Identifies the task among the user's tasks; stable while it is open.
@@ -20778,6 +20876,35 @@ export type Notification = {
     };
 };
 
+export type NotificationDelivery = {
+    readonly uuid: string;
+    readonly url: string;
+    readonly created: string;
+    readonly notification_key: string;
+    status: NotificationDeliveryStatusEnum;
+    readonly email: string;
+    readonly subject: string;
+    readonly body_text: string;
+    readonly body_html: string;
+    readonly seen_at: string | null;
+    /**
+     * The type of the object the notification is about, as
+     * ``app_label.model``; null unless the caller may see the object.
+     */
+    readonly scope_type: string | null;
+    /**
+     * The uuid of the object the notification is about; null unless the
+     * caller may see the object.
+     */
+    readonly scope_uuid: string;
+    readonly user_uuid: string | null;
+    readonly user_username: string | null;
+    readonly email_log_uuid: string | null;
+    readonly message_id: string;
+};
+
+export type NotificationDeliveryStatusEnum = 'sent' | 'failed' | 'disabled' | 'opted_out';
+
 export type NotificationPreview = {
     key: string;
     mail_type: string;
@@ -20864,6 +20991,19 @@ export type NotificationRecipientOffering = {
 export type NotificationRequest = {
     key: string;
     description?: string;
+};
+
+export type NotificationSourceEnum = 'record' | 'email_log';
+
+export type NotificationSummary = {
+    /**
+     * Notifications the user has not opened.
+     */
+    readonly unseen: number;
+    /**
+     * Notifications created since the user last opened the list.
+     */
+    readonly new_since_last_visit: number;
 };
 
 export type NotificationTemplateDetailSerializers = {
@@ -35448,6 +35588,7 @@ export type ProviderUserRoleDetails = {
     readonly created_by_full_name: string;
     readonly created_by_uuid: string;
     readonly source: string;
+    readonly grant_reason: string;
     readonly user_phone_number: string;
     readonly user_organization: string;
     readonly user_job_title: string;
@@ -42779,6 +42920,8 @@ export type SectionCreateRequest = {
     is_standalone?: boolean;
 };
 
+export type SectionEnum = 'offering' | 'role' | 'setting' | 'backend_setting' | 'component' | 'policy';
+
 export type SectionRequest = {
     key: string;
     title: string;
@@ -47008,6 +47151,10 @@ export type UserRoleCreateRequest = {
     role: string;
     user: string;
     expiration_time?: string | null;
+    /**
+     * Why the role is granted, e.g. 'Contract EHPC-2026-123 signed on 2026-12-01'. Stored on the grant and recorded in the audit event.
+     */
+    reason?: string;
 };
 
 export type UserRoleDeleteRequest = {
@@ -47037,6 +47184,7 @@ export type UserRoleDetails = {
     readonly created_by_full_name: string;
     readonly created_by_uuid: string;
     readonly source: string;
+    readonly grant_reason: string;
 };
 
 export type UserRoleExpirationTime = {
@@ -47047,10 +47195,22 @@ export type UserRolePermissionActionRequest = {
     reason?: string;
 };
 
+export type UserRoleRestoreRequest = {
+    reason?: string;
+    /**
+     * Replaces the reason stored on the grant, e.g. the contract it now rests on. Left out or blank, the grant keeps its reason.
+     */
+    grant_reason?: string;
+};
+
 export type UserRoleUpdateRequest = {
     role: string;
     user: string;
     expiration_time?: string | null;
+    /**
+     * New reason for the grant, e.g. the contract it now rests on. Replaces the stored reason and is recorded in the audit event; left out or blank, the stored reason is kept. expiration_time is set as sent, so send it along to keep it.
+     */
+    reason?: string;
 };
 
 export type UsernameGenerationPolicyEnum = 'service_provider' | 'anonymized' | 'full_name' | 'waldur_username' | 'freeipa' | 'identity_claim';
@@ -50332,6 +50492,7 @@ export type ConstanceSettingsRequestForm = {
     MAINTENANCE_ANNOUNCEMENT_NOTIFY_BEFORE_MINUTES?: number;
     MAINTENANCE_ANNOUNCEMENT_TRAILING_BUFFER_MINUTES?: number;
     MAINTENANCE_ANNOUNCEMENT_NOTIFY_SYSTEM?: Array<NotifySystemEnum | BlankEnum>;
+    NOTIFICATIONS_MATCH_BY_ADDRESS?: boolean;
     ENFORCE_USER_CONSENT_FOR_OFFERINGS?: boolean;
     ENFORCE_OFFERING_USER_PROFILE_COMPLETENESS?: boolean;
     OFFERING_USER_STUCK_AFTER_HOURS?: number;
@@ -50724,6 +50885,7 @@ export type ConstanceSettingsRequestMultipart = {
     MAINTENANCE_ANNOUNCEMENT_NOTIFY_BEFORE_MINUTES?: number;
     MAINTENANCE_ANNOUNCEMENT_TRAILING_BUFFER_MINUTES?: number;
     MAINTENANCE_ANNOUNCEMENT_NOTIFY_SYSTEM?: Array<NotifySystemEnum | BlankEnum>;
+    NOTIFICATIONS_MATCH_BY_ADDRESS?: boolean;
     ENFORCE_USER_CONSENT_FOR_OFFERINGS?: boolean;
     ENFORCE_OFFERING_USER_PROFILE_COMPLETENESS?: boolean;
     OFFERING_USER_STUCK_AFTER_HOURS?: number;
@@ -52032,7 +52194,7 @@ export type BroadcastMessageOEnum = '-author_full_name' | '-created' | '-subject
 
 export type CallManagingOrganisationOEnum = '-customer_name' | 'customer_name';
 
-export type UserRoleDetailsFieldEnum = 'created' | 'created_by_full_name' | 'created_by_uuid' | 'expiration_time' | 'role_name' | 'role_uuid' | 'source' | 'user_email' | 'user_full_name' | 'user_image' | 'user_is_service_account' | 'user_username' | 'user_uuid' | 'uuid';
+export type UserRoleDetailsFieldEnum = 'created' | 'created_by_full_name' | 'created_by_uuid' | 'expiration_time' | 'grant_reason' | 'role_name' | 'role_uuid' | 'source' | 'user_email' | 'user_full_name' | 'user_image' | 'user_is_service_account' | 'user_username' | 'user_uuid' | 'uuid';
 
 export type UserRoleDetailsOEnum = 'created' | 'email' | 'expiration_time' | 'full_name' | 'native_name' | 'role' | 'username';
 
@@ -96236,6 +96398,21 @@ export type MarketplaceSiteAgentIdentitiesUpdateResponses = {
 
 export type MarketplaceSiteAgentIdentitiesUpdateResponse = MarketplaceSiteAgentIdentitiesUpdateResponses[keyof MarketplaceSiteAgentIdentitiesUpdateResponses];
 
+export type MarketplaceSiteAgentIdentitiesConfigurationStatusListData = {
+    body?: never;
+    path: {
+        uuid: string;
+    };
+    query?: never;
+    url: '/api/marketplace-site-agent-identities/{uuid}/configuration_status/';
+};
+
+export type MarketplaceSiteAgentIdentitiesConfigurationStatusListResponses = {
+    200: Array<AgentConfigurationStatus>;
+};
+
+export type MarketplaceSiteAgentIdentitiesConfigurationStatusListResponse = MarketplaceSiteAgentIdentitiesConfigurationStatusListResponses[keyof MarketplaceSiteAgentIdentitiesConfigurationStatusListResponses];
+
 export type MarketplaceSiteAgentIdentitiesRegisterEventSubscriptionData = {
     body: AgentEventSubscriptionCreateRequest;
     path: {
@@ -96283,6 +96460,21 @@ export type MarketplaceSiteAgentIdentitiesRegisterServiceResponses = {
 };
 
 export type MarketplaceSiteAgentIdentitiesRegisterServiceResponse = MarketplaceSiteAgentIdentitiesRegisterServiceResponses[keyof MarketplaceSiteAgentIdentitiesRegisterServiceResponses];
+
+export type MarketplaceSiteAgentIdentitiesReportConfigurationData = {
+    body: AgentConfigurationReportRequestRequest;
+    path: {
+        uuid: string;
+    };
+    query?: never;
+    url: '/api/marketplace-site-agent-identities/{uuid}/report_configuration/';
+};
+
+export type MarketplaceSiteAgentIdentitiesReportConfigurationResponses = {
+    200: AgentConfigurationStatus;
+};
+
+export type MarketplaceSiteAgentIdentitiesReportConfigurationResponse = MarketplaceSiteAgentIdentitiesReportConfigurationResponses[keyof MarketplaceSiteAgentIdentitiesReportConfigurationResponses];
 
 export type MarketplaceSiteAgentIdentitiesCleanupOrphanedData = {
     body?: CleanupRequestRequest;
@@ -101900,6 +102092,228 @@ export type MyAssignmentBatchesRetrieveResponses = {
 };
 
 export type MyAssignmentBatchesRetrieveResponse = MyAssignmentBatchesRetrieveResponses[keyof MyAssignmentBatchesRetrieveResponses];
+
+export type MyNotificationsListData = {
+    body?: never;
+    path?: never;
+    query?: {
+        created_from?: number;
+        created_to?: number;
+        /**
+         * Notification key, as app.event_type.
+         */
+        notification_key?: string;
+        /**
+         * A page number within the paginated result set.
+         */
+        page?: number;
+        /**
+         * Number of results to return per page.
+         */
+        page_size?: number;
+        status?: Array<NotificationDeliveryStatusEnum>;
+        /**
+         * Only notifications not yet opened (true), or only opened ones (false).
+         */
+        unseen?: boolean;
+    };
+    url: '/api/my-notifications/';
+};
+
+export type MyNotificationsListResponses = {
+    200: Array<MyNotification>;
+};
+
+export type MyNotificationsListResponse = MyNotificationsListResponses[keyof MyNotificationsListResponses];
+
+export type MyNotificationsCountData = {
+    body?: never;
+    path?: never;
+    query?: {
+        created_from?: number;
+        created_to?: number;
+        /**
+         * Notification key, as app.event_type.
+         */
+        notification_key?: string;
+        /**
+         * A page number within the paginated result set.
+         */
+        page?: number;
+        /**
+         * Number of results to return per page.
+         */
+        page_size?: number;
+        status?: Array<NotificationDeliveryStatusEnum>;
+        /**
+         * Only notifications not yet opened (true), or only opened ones (false).
+         */
+        unseen?: boolean;
+    };
+    url: '/api/my-notifications/';
+};
+
+export type MyNotificationsCountResponses = {
+    /**
+     * No response body
+     */
+    200: unknown;
+};
+
+export type MyNotificationsRetrieveData = {
+    body?: never;
+    path: {
+        uuid: string;
+    };
+    query?: never;
+    url: '/api/my-notifications/{uuid}/';
+};
+
+export type MyNotificationsRetrieveResponses = {
+    200: MyNotification;
+};
+
+export type MyNotificationsRetrieveResponse = MyNotificationsRetrieveResponses[keyof MyNotificationsRetrieveResponses];
+
+export type MyNotificationsMarkSeenData = {
+    body?: never;
+    path: {
+        uuid: string;
+    };
+    query?: never;
+    url: '/api/my-notifications/{uuid}/mark_seen/';
+};
+
+export type MyNotificationsMarkSeenResponses = {
+    200: MyNotification;
+};
+
+export type MyNotificationsMarkSeenResponse = MyNotificationsMarkSeenResponses[keyof MyNotificationsMarkSeenResponses];
+
+export type MyNotificationsMarkAllSeenData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/my-notifications/mark_all_seen/';
+};
+
+export type MyNotificationsMarkAllSeenResponses = {
+    200: NotificationSummary;
+};
+
+export type MyNotificationsMarkAllSeenResponse = MyNotificationsMarkAllSeenResponses[keyof MyNotificationsMarkAllSeenResponses];
+
+export type MyNotificationsSummaryRetrieveData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/my-notifications/summary/';
+};
+
+export type MyNotificationsSummaryRetrieveResponses = {
+    200: NotificationSummary;
+};
+
+export type MyNotificationsSummaryRetrieveResponse = MyNotificationsSummaryRetrieveResponses[keyof MyNotificationsSummaryRetrieveResponses];
+
+export type MyNotificationsVisitData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/my-notifications/visit/';
+};
+
+export type MyNotificationsVisitResponses = {
+    200: NotificationSummary;
+};
+
+export type MyNotificationsVisitResponse = MyNotificationsVisitResponses[keyof MyNotificationsVisitResponses];
+
+export type NotificationDeliveriesListData = {
+    body?: never;
+    path?: never;
+    query?: {
+        created_from?: number;
+        created_to?: number;
+        email?: string;
+        /**
+         * Notification key, as app.event_type.
+         */
+        notification_key?: string;
+        /**
+         * A page number within the paginated result set.
+         */
+        page?: number;
+        /**
+         * Number of results to return per page.
+         */
+        page_size?: number;
+        status?: Array<NotificationDeliveryStatusEnum>;
+        /**
+         * Only notifications not yet opened (true), or only opened ones (false).
+         */
+        unseen?: boolean;
+        user_uuid?: string;
+    };
+    url: '/api/notification-deliveries/';
+};
+
+export type NotificationDeliveriesListResponses = {
+    200: Array<NotificationDelivery>;
+};
+
+export type NotificationDeliveriesListResponse = NotificationDeliveriesListResponses[keyof NotificationDeliveriesListResponses];
+
+export type NotificationDeliveriesCountData = {
+    body?: never;
+    path?: never;
+    query?: {
+        created_from?: number;
+        created_to?: number;
+        email?: string;
+        /**
+         * Notification key, as app.event_type.
+         */
+        notification_key?: string;
+        /**
+         * A page number within the paginated result set.
+         */
+        page?: number;
+        /**
+         * Number of results to return per page.
+         */
+        page_size?: number;
+        status?: Array<NotificationDeliveryStatusEnum>;
+        /**
+         * Only notifications not yet opened (true), or only opened ones (false).
+         */
+        unseen?: boolean;
+        user_uuid?: string;
+    };
+    url: '/api/notification-deliveries/';
+};
+
+export type NotificationDeliveriesCountResponses = {
+    /**
+     * No response body
+     */
+    200: unknown;
+};
+
+export type NotificationDeliveriesRetrieveData = {
+    body?: never;
+    path: {
+        uuid: string;
+    };
+    query?: never;
+    url: '/api/notification-deliveries/{uuid}/';
+};
+
+export type NotificationDeliveriesRetrieveResponses = {
+    200: NotificationDelivery;
+};
+
+export type NotificationDeliveriesRetrieveResponse = NotificationDeliveriesRetrieveResponses[keyof NotificationDeliveriesRetrieveResponses];
 
 export type NotificationMessagesListData = {
     body?: never;
@@ -137050,7 +137464,7 @@ export type UserPermissionsRetrieveResponses = {
 export type UserPermissionsRetrieveResponse = UserPermissionsRetrieveResponses[keyof UserPermissionsRetrieveResponses];
 
 export type UserPermissionsRestoreData = {
-    body?: UserRolePermissionActionRequest;
+    body?: UserRoleRestoreRequest;
     path: {
         uuid: string;
     };
