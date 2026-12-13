@@ -7197,6 +7197,14 @@ export type Checklist = {
      */
     customer?: string | null;
     readonly customer_name: string | null;
+    /**
+     * Whether the user may change the checklist here; false for one they may only read, such as a form other calls use too.
+     */
+    readonly can_edit: boolean;
+    /**
+     * How many completions of the checklist have answers; null when the user may not edit it. Once it is above zero, only staff may change its questions freely.
+     */
+    readonly answered_completions_count: number | null;
 };
 
 export type ChecklistCompletion = {
@@ -36439,6 +36447,10 @@ export type QuestionAdmin = {
     readonly checklist_uuid: string;
     readonly checklist_type: string;
     checklist: string;
+    /**
+     * Whether the question, or the repeating group holding it, has answers. Its answer type, limits and conditions then stay as they are, unless staff change them.
+     */
+    readonly has_answers: boolean;
 };
 
 export type QuestionAdminRequest = {
