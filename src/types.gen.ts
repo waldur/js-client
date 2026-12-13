@@ -19706,6 +19706,10 @@ export type MyNotification = {
      */
     readonly scope_uuid: string;
     /**
+     * Whether a secret the notification carried (a password, a token, a link with one) was removed from the subject or a body stored here: the mail itself has it.
+     */
+    readonly redacted: boolean;
+    /**
      * The per-recipient record, or the email log for mail sent before the records were kept or without one.
      */
     source: NotificationSourceEnum;
@@ -20905,6 +20909,10 @@ export type NotificationDelivery = {
      * caller may see the object.
      */
     readonly scope_uuid: string;
+    /**
+     * Whether a secret the notification carried (a password, a token, a link with one) was removed from the subject or a body stored here: the mail itself has it.
+     */
+    readonly redacted: boolean;
     readonly user_uuid: string | null;
     readonly user_username: string | null;
     readonly email_log_uuid: string | null;
@@ -52419,6 +52427,8 @@ export type OpenStackInstanceAggregateGroupByEnum = 'availability_zone' | 'custo
 export type UserOfferingConsentOEnum = '-agreement_date' | '-created' | '-modified' | '-revocation_date' | 'agreement_date' | 'created' | 'modified' | 'revocation_date';
 
 export type MyAssignmentBatchStatusEnum = 'sent' | 'responded' | 'expired';
+
+export type MyNotificationSectionEnum = 'booking' | 'core' | 'feedback' | 'invoices' | 'marketplace' | 'marketplace_policy' | 'marketplace_remote' | 'matrix_chat' | 'onboarding' | 'openportal' | 'proposal' | 'structure' | 'support' | 'user_actions' | 'users';
 
 export type OnboardingJustificationOEnum = '-created' | '-modified' | '-validated_at' | 'created' | 'modified' | 'validated_at';
 
@@ -102123,6 +102133,12 @@ export type MyNotificationsListData = {
          * Number of results to return per page.
          */
         page_size?: number;
+        /**
+         * Notification section, the part of the key before the dot. Several values match any of them.
+         *
+         *
+         */
+        section?: Array<MyNotificationSectionEnum>;
         status?: Array<NotificationDeliveryStatusEnum>;
         /**
          * Only notifications not yet opened (true), or only opened ones (false).
@@ -102156,6 +102172,12 @@ export type MyNotificationsCountData = {
          * Number of results to return per page.
          */
         page_size?: number;
+        /**
+         * Notification section, the part of the key before the dot. Several values match any of them.
+         *
+         *
+         */
+        section?: Array<MyNotificationSectionEnum>;
         status?: Array<NotificationDeliveryStatusEnum>;
         /**
          * Only notifications not yet opened (true), or only opened ones (false).
@@ -102260,6 +102282,12 @@ export type NotificationDeliveriesListData = {
          * Number of results to return per page.
          */
         page_size?: number;
+        /**
+         * Notification section, the part of the key before the dot. Several values match any of them.
+         *
+         *
+         */
+        section?: Array<MyNotificationSectionEnum>;
         status?: Array<NotificationDeliveryStatusEnum>;
         /**
          * Only notifications not yet opened (true), or only opened ones (false).
@@ -102295,6 +102323,12 @@ export type NotificationDeliveriesCountData = {
          * Number of results to return per page.
          */
         page_size?: number;
+        /**
+         * Notification section, the part of the key before the dot. Several values match any of them.
+         *
+         *
+         */
+        section?: Array<MyNotificationSectionEnum>;
         status?: Array<NotificationDeliveryStatusEnum>;
         /**
          * Only notifications not yet opened (true), or only opened ones (false).
