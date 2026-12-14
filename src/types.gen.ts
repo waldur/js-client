@@ -7266,6 +7266,13 @@ export type ChecklistInfo = {
 
 export type ChecklistOperators = 'equals' | 'not_equals' | 'contains' | 'in' | 'not_in' | 'not_empty';
 
+export type ChecklistReorderRequest = {
+    /**
+     * Every top-level question of the form, once each, in the new order.
+     */
+    questions: Array<QuestionPlacementRequest>;
+};
+
 export type ChecklistRequest = {
     name: string;
     description?: string;
@@ -36717,6 +36724,17 @@ export type QuestionOptionsAdminRequest = {
     question: string;
 };
 
+export type QuestionPlacementRequest = {
+    /**
+     * A top-level question of the form.
+     */
+    uuid: string;
+    /**
+     * The section to show it under, or null for none.
+     */
+    section?: string | null;
+};
+
 export type QuestionTypeEnum = 'boolean' | 'single_select' | 'multi_select' | 'text_input' | 'text_area' | 'number' | 'date' | 'file' | 'multiple_files' | 'phone_number' | 'year' | 'email' | 'url' | 'country' | 'rating' | 'datetime' | 'likert' | 'rich_text' | 'repeating_group' | 'title' | 'instructions' | 'section';
 
 export type QuestionWithAnswer = {
@@ -61232,6 +61250,51 @@ export type ChecklistsAdminChecklistQuestionsResponses = {
 };
 
 export type ChecklistsAdminChecklistQuestionsResponse = ChecklistsAdminChecklistQuestionsResponses[keyof ChecklistsAdminChecklistQuestionsResponses];
+
+export type ChecklistsAdminReorderData = {
+    body: ChecklistReorderRequest;
+    path: {
+        uuid: string;
+    };
+    query?: {
+        /**
+         * Type of compliance this checklist addresses
+         *
+         *
+         */
+        checklist_type?: ChecklistTypeEnum;
+        /**
+         * Filter by multiple checklist types
+         *
+         *
+         */
+        checklist_type__in?: Array<ChecklistTypeEnum>;
+        /**
+         * Checklists of this organization
+         */
+        customer_uuid?: string;
+        /**
+         * Checklists the whole portal shares (no organization)
+         */
+        is_shared?: boolean;
+        name?: string;
+        /**
+         * A page number within the paginated result set.
+         */
+        page?: number;
+        /**
+         * Number of results to return per page.
+         */
+        page_size?: number;
+    };
+    url: '/api/checklists-admin/{uuid}/reorder/';
+};
+
+export type ChecklistsAdminReorderResponses = {
+    200: Array<QuestionAdmin>;
+};
+
+export type ChecklistsAdminReorderResponse = ChecklistsAdminReorderResponses[keyof ChecklistsAdminReorderResponses];
 
 export type CoiDetectionJobsListData = {
     body?: never;
