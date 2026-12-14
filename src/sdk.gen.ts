@@ -35922,7 +35922,7 @@ export const proposalProtectedCallsSendInvitations = <ThrowOnError extends boole
 });
 
 /**
- * Give the call an application form of its own: a copy of a template, a copy of another call's application form, or a blank form. Questions, options, sections and conditions are copied; answers never are. A call that already has a form needs replace=true: the replaced form is deleted when it was the call's own and nothing else uses it, and only detached otherwise. A name another form the call can use has already gets the call's name appended. Refused once the call has proposals, or when its form changed since the request was checked.
+ * Give the call an application form of its own: a copy of a template, a copy of another call's application form, or a blank form. Questions, options, sections and conditions are copied; answers never are. A call that already has a form needs replace=true: the replaced form is deleted when it was the call's own and nothing else uses it, and only detached otherwise. A name another form the call can use has already gets the call's name appended. Refused once the call has proposals, when its form is not the one named in replacing, or when its form changed since the request was checked.
  */
 export const proposalProtectedCallsStartApplicationForm = <ThrowOnError extends boolean = true>(options: Options<ProposalProtectedCallsStartApplicationFormData, ThrowOnError>) => (options.client ?? client).post<ProposalProtectedCallsStartApplicationFormResponses, unknown, ThrowOnError>({
     security: [
@@ -36194,7 +36194,7 @@ export const proposalProtectedCallsWorkflowStepsUpdate = <ThrowOnError extends b
 });
 
 /**
- * Give a workflow step a form of the call's own: a copy of a template, a copy of a step's form (of this call, the step itself included, or of another call the user may update), or a blank form. Questions, options, sections and conditions are copied; answers never are. A step that has a form needs replace=true: the replaced form is deleted when it was the call's own, nothing else uses it and it holds no answers, and only detached otherwise. Refused once proposals have reached the step, or when its form changed since the request was checked.
+ * Give a workflow step a form of the call's own: a copy of a template, a copy of a step's form (of this call, the step itself included, or of another call the user may update), or a blank form. Questions, options, sections and conditions are copied; answers never are. A step that has a form needs replace=true: the replaced form is deleted when it was the call's own, nothing else uses it and it holds no answers, and only detached otherwise. Refused once proposals have reached the step, when its form is not the one named in replacing, or when its form changed since the request was checked.
  */
 export const proposalProtectedCallsWorkflowStepsStartForm = <ThrowOnError extends boolean = true>(options: Options<ProposalProtectedCallsWorkflowStepsStartFormData, ThrowOnError>) => (options.client ?? client).post<ProposalProtectedCallsWorkflowStepsStartFormResponses, unknown, ThrowOnError>({
     security: [

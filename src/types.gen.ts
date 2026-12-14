@@ -44663,6 +44663,10 @@ export type StartApplicationFormRequest = {
      * Confirms replacing the form the call uses now. The replaced form is deleted when it was the call's own and nothing else uses it, and only detached otherwise.
      */
     replace?: boolean;
+    /**
+     * The form the user agreed to replace: the call's application form as the user saw it, null for none. Refused when the call uses another form by now. Left out, the form the call uses when the request arrives is replaced.
+     */
+    replacing?: string | null;
 };
 
 export type StartApplicationFormSourceEnum = 'template' | 'call' | 'blank';
@@ -44685,6 +44689,10 @@ export type StartStepFormRequest = {
      * Confirms replacing the form the step uses now. The replaced form is deleted when it was the call's own, nothing else uses it and it holds no answers, and only detached otherwise.
      */
     replace?: boolean;
+    /**
+     * The form the user agreed to replace: the step's form as the user saw it, null for none. Refused when the step uses another form by now. Left out, the form the step uses when the request arrives is replaced.
+     */
+    replacing?: string | null;
 };
 
 export type StartStepFormSourceEnum = 'template' | 'step' | 'blank';
