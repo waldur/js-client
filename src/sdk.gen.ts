@@ -3689,7 +3689,7 @@ export const callTemplatesUpdate = <ThrowOnError extends boolean = true>(options
 /**
  * Check the template's workflow
  *
- * Errors, warnings and notes on the template's workflow, each with the setting that fixes it. Only the rules that read the document run: a template has no rounds, offerings or people.
+ * Errors, warnings and notes on the template's workflow, each with the setting that fixes it. Only the rules that read the document run: a template has no rounds, offerings or people. The step forms it carries are checked; its application form, a form of the portal, is not.
  */
 export const callTemplatesWorkflowCheckRetrieve = <ThrowOnError extends boolean = true>(options: Options<CallTemplatesWorkflowCheckRetrieveData, ThrowOnError>) => (options.client ?? client).get<CallTemplatesWorkflowCheckRetrieveResponses, unknown, ThrowOnError>({
     security: [
@@ -35982,7 +35982,7 @@ export const proposalProtectedCallsUpdateUser = <ThrowOnError extends boolean = 
 /**
  * Check the call's workflow
  *
- * Errors, warnings and notes on the call's workflow, each with the setting that fixes it. Errors stop the call's activation; warnings do not. For those who configure the call, staff and support.
+ * Errors, warnings and notes on the call's workflow, each with the setting that fixes it. Errors stop the call's activation; warnings do not. The call's forms are checked when it owns them and no other call uses them. For those who configure the call, staff and support.
  */
 export const proposalProtectedCallsWorkflowCheckRetrieve = <ThrowOnError extends boolean = true>(options: Options<ProposalProtectedCallsWorkflowCheckRetrieveData, ThrowOnError>) => (options.client ?? client).get<ProposalProtectedCallsWorkflowCheckRetrieveResponses, unknown, ThrowOnError>({
     security: [
