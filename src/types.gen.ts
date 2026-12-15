@@ -17947,18 +17947,6 @@ export type MergedPluginOptions = {
      */
     resource_expiration_reminders?: Array<number>;
     /**
-     * Service provider can create offering user
-     */
-    service_provider_can_create_offering_user?: boolean;
-    /**
-     * This offering's identity model is per-resource robot accounts rather than automatic offering users. Unset means false. Cannot be combined with service_provider_can_create_offering_user. Does not block creating robot accounts on offerings that use offering users.
-     */
-    uses_robot_accounts?: boolean;
-    /**
-     * If set to True, offering users will be automatically marked for deletion by the cleanup task when users lose project access. If False (default), deletion must be triggered manually by the service provider.
-     */
-    offering_user_auto_deletion?: boolean;
-    /**
      * Maximum resource termination offset in days
      */
     max_resource_termination_offset_in_days?: number;
@@ -18059,10 +18047,6 @@ export type MergedPluginOptions = {
      */
     enable_resource_limit_change_requests?: boolean;
     /**
-     * Enable sub-project management within resources.
-     */
-    enable_resource_projects?: boolean;
-    /**
      * Enable per-member sync status reporting by the site agent: team views show whether each role grant has propagated to the provider backend, and providers can trigger a resync.
      */
     enable_membership_sync_status?: boolean;
@@ -18087,10 +18071,6 @@ export type MergedPluginOptions = {
      */
     conceal_subnet_restricted_resources?: boolean;
     /**
-     * How parent resource limits are enforced on child resource projects: 'none' (accepted as-is, default), 'per_project' (each resource project limit must be within the parent resource limit), or 'aggregate' (the sum of all resource project limits must be within the parent limit).
-     */
-    resource_projects_limit_policy?: ResourceProjectsLimitPolicyEnum | BlankEnum | NullEnum | null;
-    /**
      * What lowering a prepaid limit outside a renewal does with the value already paid for the rest of the term: 'credit' (the difference is credited for the calendar months left, a partial month as the fraction of its own days, default) or 'stretch_paid_term' (nothing is credited and the end date moves out: the days left x the old limit / the new limit, from the day the new limits apply, at most by the components' maximum renewal duration). Staff only.
      */
     limit_decrease_policy?: LimitDecreasePolicyEnum | NullEnum | null;
@@ -18098,18 +18078,6 @@ export type MergedPluginOptions = {
      * What a renewal that only lowers prepaid limits does with the value already paid for the rest of the current term: 'no_credit' (the lower limits apply at once and the extension starts at the current end date, default) or 'stretch_paid_term' (the value is spread over the lower limits, so the paid-up period lasts longer, and the extension starts when it runs out). Neither refunds or credits anything.
      */
     renewal_limit_decrease_policy?: RenewalLimitDecreasePolicyEnum | NullEnum | null;
-    /**
-     * If set to True, newly-created resource projects are immediately transitioned from CREATING to OK on save, bypassing the provider/site-agent reconciliation callback. Use for offerings that have no external backend to reconcile against.
-     */
-    auto_ok_resource_projects?: boolean;
-    /**
-     * If set to True, every limit-billing component declared by the offering must have a value when creating or updating a resource project. Use this for backends that reject projects without resource quotas (e.g. the rancher-keycloak-operator's project-level resourceQuota.limit cap).
-     */
-    resource_projects_limits_required?: boolean;
-    /**
-     * If set to True, create orders when resource projects are created, updated or deleted.
-     */
-    create_orders_on_resource_project_change?: boolean;
     /**
      * If set to True, resource can be restored.
      */
@@ -18355,26 +18323,6 @@ export type MergedPluginOptions = {
      */
     enforce_qos?: boolean;
     /**
-     * Lets consumers browse, download from and manage the buckets of an S3 resource in HomePort, through one of its API keys. Mastermind signs the S3 calls itself, so it must reach the resource's s3_endpoint, and staff must list that host in S3_BROWSER_ALLOWED_ENDPOINTS.
-     */
-    enable_s3_browser?: boolean;
-    /**
-     * The kind of S3 gateway behind the resources, which decides what the bucket browser reads and shows: bucket sizes only on Ceph, and on Garage none of the versioning, ACL, policy, lock, encryption or tag details it does not implement. 'generic' (the default) asks for every detail and hides those the gateway refuses.
-     */
-    s3_browser_flavor?: S3BrowserFlavorEnum;
-    /**
-     * Declares that the site agent can govern resource API keys one by one: request, assign, limit, pause, resume and delete them. Without it a resource's keys can only be revealed and rotated. Nothing checks the claim: turn it on only if the agent's backend supports per-key commands (such as the Envoy AI Gateway); on one that does not (such as Ceph S3) every such command errs.
-     */
-    enable_api_key_provisioning?: boolean;
-    /**
-     * Lets consumers set spending limits on API keys one by one. On unless set to false; needs enable_api_key_provisioning. Turned off, no new key limit is accepted, and limits keys already hold stay until cleared.
-     */
-    api_key_limits?: boolean;
-    /**
-     * Declares that the site agent reports each API key's usage per day. Only then are keys offered the day and week periods, and the quarter and year, that a component offers to resources; month, and total where the component offers it, are offered without it, as they need no usage per day. Off unless set; needs enable_api_key_provisioning. Nothing checks the claim: turn it on only if the agent reports per-key daily usage, or those limits are never reached.
-     */
-    api_key_daily_usage?: boolean;
-    /**
      * Enable issues for membership changes
      */
     enable_issues_for_membership_changes?: boolean;
@@ -18398,6 +18346,58 @@ export type MergedPluginOptions = {
      * Name of the cluster in slurm-monitor (Sonar's cluster name).
      */
     slurm_monitor_cluster_name?: string | null;
+    /**
+     * Service provider can create offering user
+     */
+    service_provider_can_create_offering_user?: boolean;
+    /**
+     * This offering's identity model is per-resource robot accounts rather than automatic offering users. Unset means false. Cannot be combined with service_provider_can_create_offering_user. Does not block creating robot accounts on offerings that use offering users.
+     */
+    uses_robot_accounts?: boolean;
+    /**
+     * If set to True, offering users will be automatically marked for deletion by the cleanup task when users lose project access. If False (default), deletion must be triggered manually by the service provider.
+     */
+    offering_user_auto_deletion?: boolean;
+    /**
+     * Declares that the site agent can govern resource API keys one by one: request, assign, limit, pause, resume and delete them. Without it a resource's keys can only be revealed and rotated. Nothing checks the claim: turn it on only if the agent's backend supports per-key commands (such as the Envoy AI Gateway); on one that does not (such as Ceph S3) every such command errs.
+     */
+    enable_api_key_provisioning?: boolean;
+    /**
+     * Lets consumers set spending limits on API keys one by one. On unless set to false; needs enable_api_key_provisioning. Turned off, no new key limit is accepted, and limits keys already hold stay until cleared.
+     */
+    api_key_limits?: boolean;
+    /**
+     * Declares that the site agent reports each API key's usage per day. Only then are keys offered the day and week periods, and the quarter and year, that a component offers to resources; month, and total where the component offers it, are offered without it, as they need no usage per day. Off unless set; needs enable_api_key_provisioning. Nothing checks the claim: turn it on only if the agent reports per-key daily usage, or those limits are never reached.
+     */
+    api_key_daily_usage?: boolean;
+    /**
+     * Enable sub-project management within resources.
+     */
+    enable_resource_projects?: boolean;
+    /**
+     * How parent resource limits are enforced on child resource projects: 'none' (accepted as-is, default), 'per_project' (each resource project limit must be within the parent resource limit), or 'aggregate' (the sum of all resource project limits must be within the parent limit).
+     */
+    resource_projects_limit_policy?: ResourceProjectsLimitPolicyEnum | BlankEnum | NullEnum | null;
+    /**
+     * If set to True, newly-created resource projects are immediately transitioned from CREATING to OK on save, bypassing the provider/site-agent reconciliation callback. Use for offerings that have no external backend to reconcile against.
+     */
+    auto_ok_resource_projects?: boolean;
+    /**
+     * If set to True, every limit-billing component declared by the offering must have a value when creating or updating a resource project. Use this for backends that reject projects without resource quotas (e.g. the rancher-keycloak-operator's project-level resourceQuota.limit cap).
+     */
+    resource_projects_limits_required?: boolean;
+    /**
+     * If set to True, create orders when resource projects are created, updated or deleted.
+     */
+    create_orders_on_resource_project_change?: boolean;
+    /**
+     * Lets consumers browse, download from and manage the buckets of an S3 resource in HomePort, through one of its API keys. Mastermind signs the S3 calls itself, so it must reach the resource's s3_endpoint, and staff must list that host in S3_BROWSER_ALLOWED_ENDPOINTS.
+     */
+    enable_s3_browser?: boolean;
+    /**
+     * The kind of S3 gateway behind the resources, which decides what the bucket browser reads and shows: bucket sizes only on Ceph, and on Garage none of the versioning, ACL, policy, lock, encryption or tag details it does not implement. 'generic' (the default) asks for every detail and hides those the gateway refuses.
+     */
+    s3_browser_flavor?: S3BrowserFlavorEnum;
     /**
      * Manage a POSIX/LDAP account (UID, GID, home directory, login shell and GLAuth exposure) for this offering's users. Disable for offerings that only need a username.
      */
@@ -18490,18 +18490,6 @@ export type MergedPluginOptionsRequest = {
      */
     resource_expiration_reminders?: Array<number>;
     /**
-     * Service provider can create offering user
-     */
-    service_provider_can_create_offering_user?: boolean;
-    /**
-     * This offering's identity model is per-resource robot accounts rather than automatic offering users. Unset means false. Cannot be combined with service_provider_can_create_offering_user. Does not block creating robot accounts on offerings that use offering users.
-     */
-    uses_robot_accounts?: boolean;
-    /**
-     * If set to True, offering users will be automatically marked for deletion by the cleanup task when users lose project access. If False (default), deletion must be triggered manually by the service provider.
-     */
-    offering_user_auto_deletion?: boolean;
-    /**
      * Maximum resource termination offset in days
      */
     max_resource_termination_offset_in_days?: number;
@@ -18602,10 +18590,6 @@ export type MergedPluginOptionsRequest = {
      */
     enable_resource_limit_change_requests?: boolean;
     /**
-     * Enable sub-project management within resources.
-     */
-    enable_resource_projects?: boolean;
-    /**
      * Enable per-member sync status reporting by the site agent: team views show whether each role grant has propagated to the provider backend, and providers can trigger a resync.
      */
     enable_membership_sync_status?: boolean;
@@ -18630,10 +18614,6 @@ export type MergedPluginOptionsRequest = {
      */
     conceal_subnet_restricted_resources?: boolean;
     /**
-     * How parent resource limits are enforced on child resource projects: 'none' (accepted as-is, default), 'per_project' (each resource project limit must be within the parent resource limit), or 'aggregate' (the sum of all resource project limits must be within the parent limit).
-     */
-    resource_projects_limit_policy?: ResourceProjectsLimitPolicyEnum | BlankEnum | NullEnum | null;
-    /**
      * What lowering a prepaid limit outside a renewal does with the value already paid for the rest of the term: 'credit' (the difference is credited for the calendar months left, a partial month as the fraction of its own days, default) or 'stretch_paid_term' (nothing is credited and the end date moves out: the days left x the old limit / the new limit, from the day the new limits apply, at most by the components' maximum renewal duration). Staff only.
      */
     limit_decrease_policy?: LimitDecreasePolicyEnum | NullEnum | null;
@@ -18641,18 +18621,6 @@ export type MergedPluginOptionsRequest = {
      * What a renewal that only lowers prepaid limits does with the value already paid for the rest of the current term: 'no_credit' (the lower limits apply at once and the extension starts at the current end date, default) or 'stretch_paid_term' (the value is spread over the lower limits, so the paid-up period lasts longer, and the extension starts when it runs out). Neither refunds or credits anything.
      */
     renewal_limit_decrease_policy?: RenewalLimitDecreasePolicyEnum | NullEnum | null;
-    /**
-     * If set to True, newly-created resource projects are immediately transitioned from CREATING to OK on save, bypassing the provider/site-agent reconciliation callback. Use for offerings that have no external backend to reconcile against.
-     */
-    auto_ok_resource_projects?: boolean;
-    /**
-     * If set to True, every limit-billing component declared by the offering must have a value when creating or updating a resource project. Use this for backends that reject projects without resource quotas (e.g. the rancher-keycloak-operator's project-level resourceQuota.limit cap).
-     */
-    resource_projects_limits_required?: boolean;
-    /**
-     * If set to True, create orders when resource projects are created, updated or deleted.
-     */
-    create_orders_on_resource_project_change?: boolean;
     /**
      * If set to True, resource can be restored.
      */
@@ -18898,26 +18866,6 @@ export type MergedPluginOptionsRequest = {
      */
     enforce_qos?: boolean;
     /**
-     * Lets consumers browse, download from and manage the buckets of an S3 resource in HomePort, through one of its API keys. Mastermind signs the S3 calls itself, so it must reach the resource's s3_endpoint, and staff must list that host in S3_BROWSER_ALLOWED_ENDPOINTS.
-     */
-    enable_s3_browser?: boolean;
-    /**
-     * The kind of S3 gateway behind the resources, which decides what the bucket browser reads and shows: bucket sizes only on Ceph, and on Garage none of the versioning, ACL, policy, lock, encryption or tag details it does not implement. 'generic' (the default) asks for every detail and hides those the gateway refuses.
-     */
-    s3_browser_flavor?: S3BrowserFlavorEnum;
-    /**
-     * Declares that the site agent can govern resource API keys one by one: request, assign, limit, pause, resume and delete them. Without it a resource's keys can only be revealed and rotated. Nothing checks the claim: turn it on only if the agent's backend supports per-key commands (such as the Envoy AI Gateway); on one that does not (such as Ceph S3) every such command errs.
-     */
-    enable_api_key_provisioning?: boolean;
-    /**
-     * Lets consumers set spending limits on API keys one by one. On unless set to false; needs enable_api_key_provisioning. Turned off, no new key limit is accepted, and limits keys already hold stay until cleared.
-     */
-    api_key_limits?: boolean;
-    /**
-     * Declares that the site agent reports each API key's usage per day. Only then are keys offered the day and week periods, and the quarter and year, that a component offers to resources; month, and total where the component offers it, are offered without it, as they need no usage per day. Off unless set; needs enable_api_key_provisioning. Nothing checks the claim: turn it on only if the agent reports per-key daily usage, or those limits are never reached.
-     */
-    api_key_daily_usage?: boolean;
-    /**
      * Enable issues for membership changes
      */
     enable_issues_for_membership_changes?: boolean;
@@ -18941,6 +18889,58 @@ export type MergedPluginOptionsRequest = {
      * Name of the cluster in slurm-monitor (Sonar's cluster name).
      */
     slurm_monitor_cluster_name?: string | null;
+    /**
+     * Service provider can create offering user
+     */
+    service_provider_can_create_offering_user?: boolean;
+    /**
+     * This offering's identity model is per-resource robot accounts rather than automatic offering users. Unset means false. Cannot be combined with service_provider_can_create_offering_user. Does not block creating robot accounts on offerings that use offering users.
+     */
+    uses_robot_accounts?: boolean;
+    /**
+     * If set to True, offering users will be automatically marked for deletion by the cleanup task when users lose project access. If False (default), deletion must be triggered manually by the service provider.
+     */
+    offering_user_auto_deletion?: boolean;
+    /**
+     * Declares that the site agent can govern resource API keys one by one: request, assign, limit, pause, resume and delete them. Without it a resource's keys can only be revealed and rotated. Nothing checks the claim: turn it on only if the agent's backend supports per-key commands (such as the Envoy AI Gateway); on one that does not (such as Ceph S3) every such command errs.
+     */
+    enable_api_key_provisioning?: boolean;
+    /**
+     * Lets consumers set spending limits on API keys one by one. On unless set to false; needs enable_api_key_provisioning. Turned off, no new key limit is accepted, and limits keys already hold stay until cleared.
+     */
+    api_key_limits?: boolean;
+    /**
+     * Declares that the site agent reports each API key's usage per day. Only then are keys offered the day and week periods, and the quarter and year, that a component offers to resources; month, and total where the component offers it, are offered without it, as they need no usage per day. Off unless set; needs enable_api_key_provisioning. Nothing checks the claim: turn it on only if the agent reports per-key daily usage, or those limits are never reached.
+     */
+    api_key_daily_usage?: boolean;
+    /**
+     * Enable sub-project management within resources.
+     */
+    enable_resource_projects?: boolean;
+    /**
+     * How parent resource limits are enforced on child resource projects: 'none' (accepted as-is, default), 'per_project' (each resource project limit must be within the parent resource limit), or 'aggregate' (the sum of all resource project limits must be within the parent limit).
+     */
+    resource_projects_limit_policy?: ResourceProjectsLimitPolicyEnum | BlankEnum | NullEnum | null;
+    /**
+     * If set to True, newly-created resource projects are immediately transitioned from CREATING to OK on save, bypassing the provider/site-agent reconciliation callback. Use for offerings that have no external backend to reconcile against.
+     */
+    auto_ok_resource_projects?: boolean;
+    /**
+     * If set to True, every limit-billing component declared by the offering must have a value when creating or updating a resource project. Use this for backends that reject projects without resource quotas (e.g. the rancher-keycloak-operator's project-level resourceQuota.limit cap).
+     */
+    resource_projects_limits_required?: boolean;
+    /**
+     * If set to True, create orders when resource projects are created, updated or deleted.
+     */
+    create_orders_on_resource_project_change?: boolean;
+    /**
+     * Lets consumers browse, download from and manage the buckets of an S3 resource in HomePort, through one of its API keys. Mastermind signs the S3 calls itself, so it must reach the resource's s3_endpoint, and staff must list that host in S3_BROWSER_ALLOWED_ENDPOINTS.
+     */
+    enable_s3_browser?: boolean;
+    /**
+     * The kind of S3 gateway behind the resources, which decides what the bucket browser reads and shows: bucket sizes only on Ceph, and on Garage none of the versioning, ACL, policy, lock, encryption or tag details it does not implement. 'generic' (the default) asks for every detail and hides those the gateway refuses.
+     */
+    s3_browser_flavor?: S3BrowserFlavorEnum;
     /**
      * Manage a POSIX/LDAP account (UID, GID, home directory, login shell and GLAuth exposure) for this offering's users. Disable for offerings that only need a username.
      */
@@ -19013,54 +19013,6 @@ export type MergedSecretOptions = {
      */
     dns_nameservers?: Array<string>;
     /**
-     * GLAuth shared user password
-     */
-    shared_user_password?: string;
-    /**
-     * Template confirmation comment
-     */
-    template_confirmation_comment?: string;
-    /**
-     * Script language: Python or Bash
-     */
-    language?: string;
-    /**
-     * Script environment variables
-     */
-    environ?: Array<ScriptEnvVar>;
-    /**
-     * Script for resource creation
-     */
-    create?: string;
-    /**
-     * Script for resource termination
-     */
-    terminate?: string;
-    /**
-     * Script for resource update
-     */
-    update?: string;
-    /**
-     * Script for regular resource pull
-     */
-    pull?: string;
-    /**
-     * Script run when a resource's options change
-     */
-    resource_options_handler?: string;
-    /**
-     * API URL
-     */
-    api_url?: string;
-    /**
-     * Waldur access token
-     */
-    token?: string;
-    /**
-     * Organization UUID
-     */
-    customer_uuid?: string;
-    /**
      * Rancher server URL
      */
     backend_url?: string;
@@ -19072,6 +19024,10 @@ export type MergedSecretOptions = {
      * Rancher secret key
      */
     password?: string;
+    /**
+     * UUID of organization where project can be created
+     */
+    customer_uuid?: string;
     /**
      * Cloud-init template for Rancher cluster node initialization
      */
@@ -19156,6 +19112,50 @@ export type MergedSecretOptions = {
      * OpenStack disk driver for Rancher nodes
      */
     node_disk_driver?: NodeDiskDriverEnum;
+    /**
+     * API URL
+     */
+    api_url?: string;
+    /**
+     * Waldur access token
+     */
+    token?: string;
+    /**
+     * Script language: Python or Bash
+     */
+    language?: string;
+    /**
+     * Script environment variables
+     */
+    environ?: Array<ScriptEnvVar>;
+    /**
+     * Script for resource creation
+     */
+    create?: string;
+    /**
+     * Script for resource termination
+     */
+    terminate?: string;
+    /**
+     * Script for resource update
+     */
+    update?: string;
+    /**
+     * Script for regular resource pull
+     */
+    pull?: string;
+    /**
+     * Script run when a resource's options change
+     */
+    resource_options_handler?: string;
+    /**
+     * Template confirmation comment
+     */
+    template_confirmation_comment?: string;
+    /**
+     * GLAuth shared user password
+     */
+    shared_user_password?: string;
 };
 
 export type MergedSecretOptionsRequest = {
@@ -19188,54 +19188,6 @@ export type MergedSecretOptionsRequest = {
      */
     dns_nameservers?: Array<string>;
     /**
-     * GLAuth shared user password
-     */
-    shared_user_password?: string;
-    /**
-     * Template confirmation comment
-     */
-    template_confirmation_comment?: string;
-    /**
-     * Script language: Python or Bash
-     */
-    language?: string;
-    /**
-     * Script environment variables
-     */
-    environ?: Array<ScriptEnvVarRequest>;
-    /**
-     * Script for resource creation
-     */
-    create?: string;
-    /**
-     * Script for resource termination
-     */
-    terminate?: string;
-    /**
-     * Script for resource update
-     */
-    update?: string;
-    /**
-     * Script for regular resource pull
-     */
-    pull?: string;
-    /**
-     * Script run when a resource's options change
-     */
-    resource_options_handler?: string;
-    /**
-     * API URL
-     */
-    api_url?: string;
-    /**
-     * Waldur access token
-     */
-    token?: string;
-    /**
-     * Organization UUID
-     */
-    customer_uuid?: string;
-    /**
      * Rancher server URL
      */
     backend_url?: string;
@@ -19247,6 +19199,10 @@ export type MergedSecretOptionsRequest = {
      * Rancher secret key
      */
     password?: string;
+    /**
+     * UUID of organization where project can be created
+     */
+    customer_uuid?: string;
     /**
      * Cloud-init template for Rancher cluster node initialization
      */
@@ -19331,6 +19287,50 @@ export type MergedSecretOptionsRequest = {
      * OpenStack disk driver for Rancher nodes
      */
     node_disk_driver?: NodeDiskDriverEnum;
+    /**
+     * API URL
+     */
+    api_url?: string;
+    /**
+     * Waldur access token
+     */
+    token?: string;
+    /**
+     * Script language: Python or Bash
+     */
+    language?: string;
+    /**
+     * Script environment variables
+     */
+    environ?: Array<ScriptEnvVarRequest>;
+    /**
+     * Script for resource creation
+     */
+    create?: string;
+    /**
+     * Script for resource termination
+     */
+    terminate?: string;
+    /**
+     * Script for resource update
+     */
+    update?: string;
+    /**
+     * Script for regular resource pull
+     */
+    pull?: string;
+    /**
+     * Script run when a resource's options change
+     */
+    resource_options_handler?: string;
+    /**
+     * Template confirmation comment
+     */
+    template_confirmation_comment?: string;
+    /**
+     * GLAuth shared user password
+     */
+    shared_user_password?: string;
 };
 
 export type Message = {
