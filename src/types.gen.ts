@@ -7286,9 +7286,6 @@ export type Checklist = {
 
 export type ChecklistCompletion = {
     readonly uuid: string;
-    /**
-     * Whether all required questions have been answered
-     */
     readonly is_completed: boolean;
     readonly completion_percentage: number;
     readonly unanswered_required_questions: Array<unknown>;
@@ -7300,9 +7297,6 @@ export type ChecklistCompletion = {
 
 export type ChecklistCompletionReviewer = {
     readonly uuid: string;
-    /**
-     * Whether all required questions have been answered
-     */
     readonly is_completed: boolean;
     readonly completion_percentage: number;
     readonly unanswered_required_questions: Array<unknown>;
@@ -21346,7 +21340,16 @@ export type Offering = {
     readonly offering_group_uuid: string | null;
     readonly offering_group_title: string | null;
     readonly user_has_consent: boolean;
+    /**
+     * Deprecated, use user_uses_offering.
+     *
+     * @deprecated
+     */
     readonly user_has_offering_user: boolean;
+    /**
+     * Whether the current user has an account of the offering, or a project role on a project with a live resource of it: the offerings whose Terms of Service concern the user.
+     */
+    readonly user_uses_offering: boolean;
     readonly is_accessible: boolean;
     readonly open_for_proposals: boolean;
     /**
@@ -30614,6 +30617,10 @@ export type PatchedQuestionAdminRequest = {
      * Profile field of the user filling in the form that is suggested as the answer while the question has none.
      */
     autofill_source?: AutofillSourceEnum | BlankEnum;
+    /**
+     * Keep the question's answers from the applicant team, such as a confidential note to the call team in an evaluation form. On a section it applies to every question in it.
+     */
+    hidden_from_applicant?: boolean;
     operator?: ChecklistOperators | BlankEnum;
     review_answer_value?: unknown;
     /**
@@ -36102,7 +36109,16 @@ export type PublicOfferingDetails = {
     readonly offering_group_uuid: string | null;
     readonly offering_group_title: string | null;
     readonly user_has_consent: boolean;
+    /**
+     * Deprecated, use user_uses_offering.
+     *
+     * @deprecated
+     */
     readonly user_has_offering_user: boolean;
+    /**
+     * Whether the current user has an account of the offering, or a project role on a project with a live resource of it: the offerings whose Terms of Service concern the user.
+     */
+    readonly user_uses_offering: boolean;
     readonly is_accessible: boolean;
     readonly open_for_proposals: boolean;
     /**
@@ -36453,6 +36469,10 @@ export type Question = {
      * Profile field of the user filling in the form that is suggested as the answer while the question has none.
      */
     autofill_source?: AutofillSourceEnum | BlankEnum;
+    /**
+     * Keep the question's answers from the applicant team, such as a confidential note to the call team in an evaluation form. On a section it applies to every question in it.
+     */
+    hidden_from_applicant?: boolean;
     operator?: ChecklistOperators | BlankEnum;
     review_answer_value?: unknown;
     /**
@@ -36583,6 +36603,10 @@ export type QuestionAdmin = {
      * Profile field of the user filling in the form that is suggested as the answer while the question has none.
      */
     autofill_source?: AutofillSourceEnum | BlankEnum;
+    /**
+     * Keep the question's answers from the applicant team, such as a confidential note to the call team in an evaluation form. On a section it applies to every question in it.
+     */
+    hidden_from_applicant?: boolean;
     operator?: ChecklistOperators | BlankEnum;
     review_answer_value?: unknown;
     /**
@@ -36720,6 +36744,10 @@ export type QuestionAdminRequest = {
      * Profile field of the user filling in the form that is suggested as the answer while the question has none.
      */
     autofill_source?: AutofillSourceEnum | BlankEnum;
+    /**
+     * Keep the question's answers from the applicant team, such as a confidential note to the call team in an evaluation form. On a section it applies to every question in it.
+     */
+    hidden_from_applicant?: boolean;
     operator?: ChecklistOperators | BlankEnum;
     review_answer_value?: unknown;
     /**
@@ -36960,6 +36988,10 @@ export type QuestionWithAnswer = {
      * The requesting user's profile value the question's autofill source names, to suggest as the answer. Null when the question has no autofill source or an answer, or the value is empty.
      */
     readonly autofill_value: string | null;
+    /**
+     * Keep the question's answers from the applicant team, such as a confidential note to the call team in an evaluation form. On a section it applies to every question in it.
+     */
+    readonly hidden_from_applicant: boolean;
     dependencies_info: QuestionDependencyInfo | null;
 };
 
@@ -37079,6 +37111,10 @@ export type QuestionWithAnswerReviewer = {
      * The requesting user's profile value the question's autofill source names, to suggest as the answer. Null when the question has no autofill source or an answer, or the value is empty.
      */
     readonly autofill_value: string | null;
+    /**
+     * Keep the question's answers from the applicant team, such as a confidential note to the call team in an evaluation form. On a section it applies to every question in it.
+     */
+    readonly hidden_from_applicant: boolean;
     dependencies_info: QuestionDependencyInfo | null;
     operator?: ChecklistOperators | BlankEnum;
     review_answer_value?: unknown;
@@ -52518,7 +52554,7 @@ export type AwsVolumeFieldEnum = 'access_url' | 'backend_id' | 'created' | 'cust
 
 export type BackendResourceReqOEnum = '-created' | 'created';
 
-export type OfferingFieldEnum = 'access_url' | 'account_settings' | 'agent_configuration' | 'aggregated_offering_count' | 'attributes' | 'backend_id' | 'backend_metadata' | 'billable' | 'billing_mode_components' | 'billing_period_applies' | 'billing_type_classification' | 'can_update_integration' | 'can_update_options' | 'category' | 'category_title' | 'category_uuid' | 'citation_count' | 'compliance_checklist' | 'compliance_checklist_details' | 'components' | 'country' | 'created' | 'customer' | 'customer_name' | 'customer_uuid' | 'datacite_doi' | 'default_access_subnets' | 'description' | 'documentation_url' | 'effective_available_limits' | 'endpoints' | 'files' | 'full_description' | 'getting_started' | 'has_compliance_requirements' | 'helpdesk_url' | 'image' | 'integration_guide' | 'is_accessible' | 'latitude' | 'longitude' | 'name' | 'offering_group' | 'offering_group_title' | 'offering_group_uuid' | 'open_for_proposals' | 'options' | 'order_count' | 'organization_groups' | 'parent_description' | 'parent_name' | 'parent_uuid' | 'partitions' | 'paused_reason' | 'plans' | 'plugin_options' | 'privacy_policy_link' | 'profile_name' | 'profile_uuid' | 'project' | 'project_name' | 'project_uuid' | 'qos_profiles' | 'quotas' | 'resource_options' | 'scope' | 'scope_error_message' | 'scope_name' | 'scope_resource' | 'scope_resource_name' | 'scope_resource_uuid' | 'scope_state' | 'scope_uuid' | 'screenshots' | 'secret_options' | 'service_attributes' | 'shared' | 'slug' | 'software_catalogs' | 'state' | 'supplier_details' | 'tags' | 'thumbnail' | 'total_cost' | 'total_cost_estimated' | 'total_customers' | 'type' | 'url' | 'user_has_consent' | 'user_has_offering_user' | 'uuid' | 'vendor_details';
+export type OfferingFieldEnum = 'access_url' | 'account_settings' | 'agent_configuration' | 'aggregated_offering_count' | 'attributes' | 'backend_id' | 'backend_metadata' | 'billable' | 'billing_mode_components' | 'billing_period_applies' | 'billing_type_classification' | 'can_update_integration' | 'can_update_options' | 'category' | 'category_title' | 'category_uuid' | 'citation_count' | 'compliance_checklist' | 'compliance_checklist_details' | 'components' | 'country' | 'created' | 'customer' | 'customer_name' | 'customer_uuid' | 'datacite_doi' | 'default_access_subnets' | 'description' | 'documentation_url' | 'effective_available_limits' | 'endpoints' | 'files' | 'full_description' | 'getting_started' | 'has_compliance_requirements' | 'helpdesk_url' | 'image' | 'integration_guide' | 'is_accessible' | 'latitude' | 'longitude' | 'name' | 'offering_group' | 'offering_group_title' | 'offering_group_uuid' | 'open_for_proposals' | 'options' | 'order_count' | 'organization_groups' | 'parent_description' | 'parent_name' | 'parent_uuid' | 'partitions' | 'paused_reason' | 'plans' | 'plugin_options' | 'privacy_policy_link' | 'profile_name' | 'profile_uuid' | 'project' | 'project_name' | 'project_uuid' | 'qos_profiles' | 'quotas' | 'resource_options' | 'scope' | 'scope_error_message' | 'scope_name' | 'scope_resource' | 'scope_resource_name' | 'scope_resource_uuid' | 'scope_state' | 'scope_uuid' | 'screenshots' | 'secret_options' | 'service_attributes' | 'shared' | 'slug' | 'software_catalogs' | 'state' | 'supplier_details' | 'tags' | 'thumbnail' | 'total_cost' | 'total_cost_estimated' | 'total_customers' | 'type' | 'url' | 'user_has_consent' | 'user_has_offering_user' | 'user_uses_offering' | 'uuid' | 'vendor_details';
 
 export type BookingResourceFieldEnum = 'api_key_counts' | 'attributes' | 'available_actions' | 'backend_id' | 'backend_metadata' | 'can_terminate' | 'category_icon' | 'category_title' | 'category_uuid' | 'consumer_reviewed_by' | 'consumer_reviewed_by_full_name' | 'consumer_reviewed_by_username' | 'created' | 'created_by' | 'created_by_full_name' | 'created_by_username' | 'creation_order' | 'current_usages' | 'customer_abbreviation' | 'customer_name' | 'customer_slug' | 'customer_uuid' | 'description' | 'display_limits' | 'downscaled' | 'effective_id' | 'end_date' | 'end_date_requested_by' | 'end_date_updated_at' | 'endpoints' | 'error_message' | 'error_traceback' | 'grace_period_end_date' | 'has_api_keys' | 'is_in_grace_period' | 'is_limit_based' | 'is_usage_based' | 'last_sync' | 'limit_usage' | 'limits' | 'modified' | 'name' | 'offering' | 'offering_account_settings' | 'offering_backend_id' | 'offering_billable' | 'offering_components' | 'offering_description' | 'offering_image' | 'offering_name' | 'offering_plugin_options' | 'offering_release_settings' | 'offering_shared' | 'offering_slug' | 'offering_state' | 'offering_thumbnail' | 'offering_type' | 'offering_uuid' | 'option_secrets' | 'options' | 'order_in_progress' | 'parent_name' | 'parent_offering_name' | 'parent_offering_slug' | 'parent_offering_uuid' | 'parent_uuid' | 'paused' | 'plan' | 'plan_description' | 'plan_name' | 'plan_unit' | 'plan_uuid' | 'prepaid_total_component_types' | 'project' | 'project_description' | 'project_effective_end_date' | 'project_end_date' | 'project_end_date_requested_by' | 'project_is_in_grace_period' | 'project_name' | 'project_slug' | 'project_start_date' | 'project_uuid' | 'provider_description' | 'provider_name' | 'provider_slug' | 'provider_uuid' | 'renewal_date' | 'report' | 'resource_effective_end_date' | 'resource_type' | 'resource_uuid' | 'restrict_member_access' | 'scope' | 'service_settings_uuid' | 'slots' | 'slug' | 'spending_limit_status' | 'spending_limits' | 'state' | 'terminated_at' | 'url' | 'usage_limit_restriction' | 'usage_limit_resumes_at' | 'user_requires_reconsent' | 'username' | 'uuid';
 
@@ -52670,7 +52706,7 @@ export type OrderDetailsFieldEnum = 'accepting_terms_of_service' | 'activation_p
 
 export type OrderDetailsOEnum = '-consumer_reviewed_at' | '-cost' | '-created' | '-state' | 'consumer_reviewed_at' | 'cost' | 'created' | 'state';
 
-export type PublicOfferingDetailsFieldEnum = 'access_url' | 'account_settings' | 'agent_configuration' | 'aggregated_offering_count' | 'attributes' | 'backend_id' | 'backend_metadata' | 'billable' | 'billing_mode_components' | 'billing_period_applies' | 'billing_type_classification' | 'can_update_integration' | 'can_update_options' | 'category' | 'category_title' | 'category_uuid' | 'citation_count' | 'compliance_checklist' | 'compliance_checklist_details' | 'components' | 'config_drive_default' | 'country' | 'created' | 'customer' | 'customer_name' | 'customer_uuid' | 'datacite_doi' | 'default_access_subnets' | 'description' | 'documentation_url' | 'effective_available_limits' | 'endpoints' | 'files' | 'full_description' | 'getting_started' | 'has_compliance_requirements' | 'helpdesk_url' | 'image' | 'integration_guide' | 'is_accessible' | 'latitude' | 'longitude' | 'name' | 'offering_group' | 'offering_group_title' | 'offering_group_uuid' | 'open_for_proposals' | 'options' | 'order_count' | 'organization_groups' | 'parent_description' | 'parent_name' | 'parent_uuid' | 'partitions' | 'paused_reason' | 'plans' | 'plugin_options' | 'privacy_policy_link' | 'profile_name' | 'profile_uuid' | 'project' | 'project_name' | 'project_uuid' | 'promotion_campaigns' | 'qos_profiles' | 'quotas' | 'resource_options' | 'scope' | 'scope_error_message' | 'scope_name' | 'scope_resource' | 'scope_resource_name' | 'scope_resource_uuid' | 'scope_state' | 'scope_uuid' | 'screenshots' | 'secret_options' | 'service_attributes' | 'shared' | 'slug' | 'software_catalogs' | 'state' | 'supplier_details' | 'tags' | 'thumbnail' | 'total_cost' | 'total_cost_estimated' | 'total_customers' | 'type' | 'url' | 'user_has_consent' | 'user_has_offering_user' | 'uuid' | 'vendor_details';
+export type PublicOfferingDetailsFieldEnum = 'access_url' | 'account_settings' | 'agent_configuration' | 'aggregated_offering_count' | 'attributes' | 'backend_id' | 'backend_metadata' | 'billable' | 'billing_mode_components' | 'billing_period_applies' | 'billing_type_classification' | 'can_update_integration' | 'can_update_options' | 'category' | 'category_title' | 'category_uuid' | 'citation_count' | 'compliance_checklist' | 'compliance_checklist_details' | 'components' | 'config_drive_default' | 'country' | 'created' | 'customer' | 'customer_name' | 'customer_uuid' | 'datacite_doi' | 'default_access_subnets' | 'description' | 'documentation_url' | 'effective_available_limits' | 'endpoints' | 'files' | 'full_description' | 'getting_started' | 'has_compliance_requirements' | 'helpdesk_url' | 'image' | 'integration_guide' | 'is_accessible' | 'latitude' | 'longitude' | 'name' | 'offering_group' | 'offering_group_title' | 'offering_group_uuid' | 'open_for_proposals' | 'options' | 'order_count' | 'organization_groups' | 'parent_description' | 'parent_name' | 'parent_uuid' | 'partitions' | 'paused_reason' | 'plans' | 'plugin_options' | 'privacy_policy_link' | 'profile_name' | 'profile_uuid' | 'project' | 'project_name' | 'project_uuid' | 'promotion_campaigns' | 'qos_profiles' | 'quotas' | 'resource_options' | 'scope' | 'scope_error_message' | 'scope_name' | 'scope_resource' | 'scope_resource_name' | 'scope_resource_uuid' | 'scope_state' | 'scope_uuid' | 'screenshots' | 'secret_options' | 'service_attributes' | 'shared' | 'slug' | 'software_catalogs' | 'state' | 'supplier_details' | 'tags' | 'thumbnail' | 'total_cost' | 'total_cost_estimated' | 'total_customers' | 'type' | 'url' | 'user_has_consent' | 'user_has_offering_user' | 'user_uses_offering' | 'uuid' | 'vendor_details';
 
 export type PosixIdPoolFieldEnum = 'created' | 'customer_name' | 'customer_uuid' | 'description' | 'gid_used' | 'gid_utilization' | 'group_gid_used' | 'group_gid_utilization' | 'max_gid' | 'max_group_gid' | 'max_uid' | 'min_gid' | 'min_group_gid' | 'min_uid' | 'next_gid' | 'next_group_gid' | 'next_uid' | 'offering' | 'scope' | 'service_provider' | 'uid_used' | 'uid_utilization' | 'url' | 'uuid';
 
@@ -81277,9 +81313,15 @@ export type MarketplaceProviderOfferingsListData = {
          */
         user_has_consent?: boolean;
         /**
-         * User Has Offering User
+         * User Has Offering User. Deprecated, use user_uses_offering.
+         *
+         * @deprecated
          */
         user_has_offering_user?: boolean;
+        /**
+         * User uses offering
+         */
+        user_uses_offering?: boolean;
         /**
          * Comma-separated offering UUIDs
          */
@@ -81480,9 +81522,15 @@ export type MarketplaceProviderOfferingsCountData = {
          */
         user_has_consent?: boolean;
         /**
-         * User Has Offering User
+         * User Has Offering User. Deprecated, use user_uses_offering.
+         *
+         * @deprecated
          */
         user_has_offering_user?: boolean;
+        /**
+         * User uses offering
+         */
+        user_uses_offering?: boolean;
         /**
          * Comma-separated offering UUIDs
          */
@@ -81906,9 +81954,13 @@ export type MarketplaceProviderOfferingsComponentStatsListData = {
          */
         user_has_consent?: boolean;
         /**
-         * User Has Offering User
+         * User Has Offering User. Deprecated, use user_uses_offering.
          */
         user_has_offering_user?: boolean;
+        /**
+         * User uses offering
+         */
+        user_uses_offering?: boolean;
         /**
          * Comma-separated offering UUIDs
          */
@@ -82120,9 +82172,13 @@ export type MarketplaceProviderOfferingsCostsListData = {
          */
         user_has_consent?: boolean;
         /**
-         * User Has Offering User
+         * User Has Offering User. Deprecated, use user_uses_offering.
          */
         user_has_offering_user?: boolean;
+        /**
+         * User uses offering
+         */
+        user_uses_offering?: boolean;
         /**
          * Comma-separated offering UUIDs
          */
@@ -82342,9 +82398,13 @@ export type MarketplaceProviderOfferingsCustomersListData = {
          */
         user_has_consent?: boolean;
         /**
-         * User Has Offering User
+         * User Has Offering User. Deprecated, use user_uses_offering.
          */
         user_has_offering_user?: boolean;
+        /**
+         * User uses offering
+         */
+        user_uses_offering?: boolean;
         /**
          * Comma-separated offering UUIDs
          */
@@ -82777,9 +82837,13 @@ export type MarketplaceProviderOfferingsHistoryListData = {
          */
         user_has_consent?: boolean;
         /**
-         * User Has Offering User
+         * User Has Offering User. Deprecated, use user_uses_offering.
          */
         user_has_offering_user?: boolean;
+        /**
+         * User uses offering
+         */
+        user_uses_offering?: boolean;
         /**
          * Comma-separated offering UUIDs
          */
@@ -83104,9 +83168,13 @@ export type MarketplaceProviderOfferingsListCourseAccountsListData = {
          */
         user_has_consent?: boolean;
         /**
-         * User Has Offering User
+         * User Has Offering User. Deprecated, use user_uses_offering.
          */
         user_has_offering_user?: boolean;
+        /**
+         * User uses offering
+         */
+        user_uses_offering?: boolean;
         /**
          * Comma-separated offering UUIDs
          */
@@ -83334,9 +83402,13 @@ export type MarketplaceProviderOfferingsListCustomerServiceAccountsListData = {
          */
         user_has_consent?: boolean;
         /**
-         * User Has Offering User
+         * User Has Offering User. Deprecated, use user_uses_offering.
          */
         user_has_offering_user?: boolean;
+        /**
+         * User uses offering
+         */
+        user_uses_offering?: boolean;
         /**
          * Comma-separated offering UUIDs
          */
@@ -83564,9 +83636,13 @@ export type MarketplaceProviderOfferingsListProjectServiceAccountsListData = {
          */
         user_has_consent?: boolean;
         /**
-         * User Has Offering User
+         * User Has Offering User. Deprecated, use user_uses_offering.
          */
         user_has_offering_user?: boolean;
+        /**
+         * User uses offering
+         */
+        user_uses_offering?: boolean;
         /**
          * Comma-separated offering UUIDs
          */
@@ -84868,9 +84944,13 @@ export type MarketplaceProviderOfferingsFacetsListData = {
          */
         user_has_consent?: boolean;
         /**
-         * User Has Offering User
+         * User Has Offering User. Deprecated, use user_uses_offering.
          */
         user_has_offering_user?: boolean;
+        /**
+         * User uses offering
+         */
+        user_uses_offering?: boolean;
         /**
          * Comma-separated offering UUIDs
          */
@@ -85067,9 +85147,13 @@ export type MarketplaceProviderOfferingsGroupsListData = {
          */
         user_has_consent?: boolean;
         /**
-         * User Has Offering User
+         * User Has Offering User. Deprecated, use user_uses_offering.
          */
         user_has_offering_user?: boolean;
+        /**
+         * User uses offering
+         */
+        user_uses_offering?: boolean;
         /**
          * Comma-separated offering UUIDs
          */
@@ -85266,9 +85350,13 @@ export type MarketplaceProviderOfferingsGroupsCountData = {
          */
         user_has_consent?: boolean;
         /**
-         * User Has Offering User
+         * User Has Offering User. Deprecated, use user_uses_offering.
          */
         user_has_offering_user?: boolean;
+        /**
+         * User uses offering
+         */
+        user_uses_offering?: boolean;
         /**
          * Comma-separated offering UUIDs
          */
@@ -87624,9 +87712,15 @@ export type MarketplacePublicOfferingsListData = {
          */
         user_has_consent?: boolean;
         /**
-         * User Has Offering User
+         * User Has Offering User. Deprecated, use user_uses_offering.
+         *
+         * @deprecated
          */
         user_has_offering_user?: boolean;
+        /**
+         * User uses offering
+         */
+        user_uses_offering?: boolean;
         /**
          * Comma-separated offering UUIDs
          */
@@ -87823,9 +87917,15 @@ export type MarketplacePublicOfferingsCountData = {
          */
         user_has_consent?: boolean;
         /**
-         * User Has Offering User
+         * User Has Offering User. Deprecated, use user_uses_offering.
+         *
+         * @deprecated
          */
         user_has_offering_user?: boolean;
+        /**
+         * User uses offering
+         */
+        user_uses_offering?: boolean;
         /**
          * Comma-separated offering UUIDs
          */
@@ -88099,9 +88199,13 @@ export type MarketplacePublicOfferingsFacetsListData = {
          */
         user_has_consent?: boolean;
         /**
-         * User Has Offering User
+         * User Has Offering User. Deprecated, use user_uses_offering.
          */
         user_has_offering_user?: boolean;
+        /**
+         * User uses offering
+         */
+        user_uses_offering?: boolean;
         /**
          * Comma-separated offering UUIDs
          */
@@ -94268,9 +94372,15 @@ export type MarketplaceServiceProvidersOfferingsListData = {
          */
         user_has_consent?: boolean;
         /**
-         * User Has Offering User
+         * User Has Offering User. Deprecated, use user_uses_offering.
+         *
+         * @deprecated
          */
         user_has_offering_user?: boolean;
+        /**
+         * User uses offering
+         */
+        user_uses_offering?: boolean;
         /**
          * Comma-separated offering UUIDs
          */
@@ -94469,9 +94579,15 @@ export type MarketplaceServiceProvidersOfferingsCountData = {
          */
         user_has_consent?: boolean;
         /**
-         * User Has Offering User
+         * User Has Offering User. Deprecated, use user_uses_offering.
+         *
+         * @deprecated
          */
         user_has_offering_user?: boolean;
+        /**
+         * User uses offering
+         */
+        user_uses_offering?: boolean;
         /**
          * Comma-separated offering UUIDs
          */
@@ -94675,9 +94791,13 @@ export type MarketplaceServiceProvidersOfferingsFacetsListData = {
          */
         user_has_consent?: boolean;
         /**
-         * User Has Offering User
+         * User Has Offering User. Deprecated, use user_uses_offering.
          */
         user_has_offering_user?: boolean;
+        /**
+         * User uses offering
+         */
+        user_uses_offering?: boolean;
         /**
          * Comma-separated offering UUIDs
          */
@@ -94876,9 +94996,13 @@ export type MarketplaceServiceProvidersOfferingsTypesListData = {
          */
         user_has_consent?: boolean;
         /**
-         * User Has Offering User
+         * User Has Offering User. Deprecated, use user_uses_offering.
          */
         user_has_offering_user?: boolean;
+        /**
+         * User uses offering
+         */
+        user_uses_offering?: boolean;
         /**
          * Comma-separated offering UUIDs
          */
@@ -95077,9 +95201,13 @@ export type MarketplaceServiceProvidersOfferingsTypesCountData = {
          */
         user_has_consent?: boolean;
         /**
-         * User Has Offering User
+         * User Has Offering User. Deprecated, use user_uses_offering.
          */
         user_has_offering_user?: boolean;
+        /**
+         * User uses offering
+         */
+        user_uses_offering?: boolean;
         /**
          * Comma-separated offering UUIDs
          */
