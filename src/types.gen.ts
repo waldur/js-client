@@ -1651,6 +1651,7 @@ export type Answer = {
     readonly question_description: string;
     readonly question_type: string;
     readonly question_required: boolean;
+    readonly question_export_alias: string;
     /**
      * Flexible answer storage for different question types
      */
@@ -3046,6 +3047,8 @@ export type AuthTypeEnum = 'password' | 'v3applicationcredential';
 export type AuthorizedViaEnum = 'staff' | 'support' | 'customer_owner' | 'offering_manager' | 'identity_manager' | 'scope_role' | 'self';
 
 export type AutoApprovedByRuleScopeEnum = 'project' | 'customer';
+
+export type AutofillSourceEnum = 'full_name' | 'first_name' | 'last_name' | 'email' | 'phone_number' | 'organization' | 'job_title' | 'orcid';
 
 export type AutomaticDecisionGuardEnum = 'earlier_step' | 'provider_fulfilment';
 
@@ -30603,6 +30606,14 @@ export type PatchedQuestionAdminRequest = {
      * Toolbar level for the rich text editor: 'minimal', 'standard', or 'extended'.
      */
     rich_text_toolbar_level?: RichTextToolbarLevelEnum | BlankEnum;
+    /**
+     * Column header of the question's answers in exports, in place of its text. Unique within the checklist.
+     */
+    export_alias?: string;
+    /**
+     * Profile field of the user filling in the form that is suggested as the answer while the question has none.
+     */
+    autofill_source?: AutofillSourceEnum | BlankEnum;
     operator?: ChecklistOperators | BlankEnum;
     review_answer_value?: unknown;
     /**
@@ -36434,6 +36445,14 @@ export type Question = {
      * Toolbar level for the rich text editor: 'minimal', 'standard', or 'extended'.
      */
     rich_text_toolbar_level?: RichTextToolbarLevelEnum | BlankEnum;
+    /**
+     * Column header of the question's answers in exports, in place of its text. Unique within the checklist.
+     */
+    export_alias?: string;
+    /**
+     * Profile field of the user filling in the form that is suggested as the answer while the question has none.
+     */
+    autofill_source?: AutofillSourceEnum | BlankEnum;
     operator?: ChecklistOperators | BlankEnum;
     review_answer_value?: unknown;
     /**
@@ -36556,6 +36575,14 @@ export type QuestionAdmin = {
      * Toolbar level for the rich text editor: 'minimal', 'standard', or 'extended'.
      */
     rich_text_toolbar_level?: RichTextToolbarLevelEnum | BlankEnum;
+    /**
+     * Column header of the question's answers in exports, in place of its text. Unique within the checklist.
+     */
+    export_alias?: string;
+    /**
+     * Profile field of the user filling in the form that is suggested as the answer while the question has none.
+     */
+    autofill_source?: AutofillSourceEnum | BlankEnum;
     operator?: ChecklistOperators | BlankEnum;
     review_answer_value?: unknown;
     /**
@@ -36685,6 +36712,14 @@ export type QuestionAdminRequest = {
      * Toolbar level for the rich text editor: 'minimal', 'standard', or 'extended'.
      */
     rich_text_toolbar_level?: RichTextToolbarLevelEnum | BlankEnum;
+    /**
+     * Column header of the question's answers in exports, in place of its text. Unique within the checklist.
+     */
+    export_alias?: string;
+    /**
+     * Profile field of the user filling in the form that is suggested as the answer while the question has none.
+     */
+    autofill_source?: AutofillSourceEnum | BlankEnum;
     operator?: ChecklistOperators | BlankEnum;
     review_answer_value?: unknown;
     /**
@@ -36913,6 +36948,18 @@ export type QuestionWithAnswer = {
      * Toolbar level for the rich text editor: 'minimal', 'standard', or 'extended'.
      */
     rich_text_toolbar_level: RichTextToolbarLevelEnum;
+    /**
+     * Column header of the question's answers in exports, in place of its text. Unique within the checklist.
+     */
+    readonly export_alias: string;
+    /**
+     * Profile field of the user filling in the form that is suggested as the answer while the question has none.
+     */
+    autofill_source: AutofillSourceEnum;
+    /**
+     * The requesting user's profile value the question's autofill source names, to suggest as the answer. Null when the question has no autofill source or an answer, or the value is empty.
+     */
+    readonly autofill_value: string | null;
     dependencies_info: QuestionDependencyInfo | null;
 };
 
@@ -37020,6 +37067,18 @@ export type QuestionWithAnswerReviewer = {
      * Toolbar level for the rich text editor: 'minimal', 'standard', or 'extended'.
      */
     rich_text_toolbar_level: RichTextToolbarLevelEnum;
+    /**
+     * Column header of the question's answers in exports, in place of its text. Unique within the checklist.
+     */
+    readonly export_alias: string;
+    /**
+     * Profile field of the user filling in the form that is suggested as the answer while the question has none.
+     */
+    autofill_source: AutofillSourceEnum;
+    /**
+     * The requesting user's profile value the question's autofill source names, to suggest as the answer. Null when the question has no autofill source or an answer, or the value is empty.
+     */
+    readonly autofill_value: string | null;
     dependencies_info: QuestionDependencyInfo | null;
     operator?: ChecklistOperators | BlankEnum;
     review_answer_value?: unknown;
@@ -45888,6 +45947,7 @@ export type TechnicalAssessmentAnswer = {
     question_uuid: string;
     question_description: string;
     question_type: string;
+    question_export_alias: string;
     answer_data: {
         [key: string]: unknown;
     };
