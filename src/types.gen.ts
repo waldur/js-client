@@ -258,6 +258,8 @@ export type AddNoteRequest = {
     text: string;
 };
 
+export type AddressModeEnum = 'static-remap' | 'dhcp' | 'preserve';
+
 export type AdjustResourceDatesRequest = {
     /**
      * New start date of the originating order.
@@ -1363,6 +1365,127 @@ export type AllowedScopeOutput = {
 };
 
 export type AmountRangeEnum = 'none' | 'under_5k' | '5k_10k' | '10k_50k' | 'over_50k';
+
+export type Analysis = {
+    components: Array<AnalysisComponent>;
+    /**
+     * Names of the references whose component was deleted.
+     */
+    broken_references: Array<string>;
+    sites: Array<string>;
+    components_without_site: Array<string>;
+    /**
+     * Components on the service path with fewer copies than required_count + 1, or with every copy in one site.
+     */
+    single_points_of_failure: Array<SinglePointOfFailure>;
+    /**
+     * The site that holds every component on the service path, when there is one.
+     */
+    single_site: string | null;
+    availability: AnalysisAvailability;
+};
+
+export type AnalysisAvailability = {
+    status: AvailabilityStatusEnum;
+    /**
+     * The service's availability, 0..1, when every component on the path is known. A site shared by components counts once.
+     */
+    value: number | null;
+    /**
+     * When partial: the product of the known factors, which the service cannot exceed.
+     */
+    at_most: number | null;
+    target: number | null;
+    meets_target: boolean | null;
+    downtime: AvailabilityDowntime | null;
+    entry_points: Array<string>;
+    entry_points_derived: boolean;
+    /**
+     * The component on the path with the lowest pool_value.
+     */
+    limiting_component: string | null;
+    /**
+     * A site whose own availability is lower than every pool on the path, when there is one.
+     */
+    limiting_site: string | null;
+    /**
+     * The sites the service figure counts, each once, with their factors below 1.
+     */
+    sites: Array<AvailabilitySiteFactor>;
+    /**
+     * exact: every up/down state of the sites enumerated; approximate: too many sites, the product of the components' values.
+     */
+    method: AvailabilityMethodEnum;
+    components: Array<AvailabilityComponent>;
+    path: Array<string>;
+    excluded: Array<AvailabilityExcluded>;
+    operator_access: AvailabilityOperatorAccess | null;
+    missing_promises: Array<AvailabilityMissingPromise>;
+};
+
+export type AnalysisBinding = {
+    uuid: string;
+    resource_uuid: string;
+    resource_name: string;
+    scope_kind: string;
+    scope_name: string;
+    origin: string;
+};
+
+export type AnalysisComponent = {
+    uuid: string;
+    name: string;
+    role: string;
+    kind: string;
+    /**
+     * True when the component connects to resources outside the caller's projects, or its selector can reach other projects. Every field below is null then, and the component's resources count toward none of the infosystem's sites, single points of failure or missing promises. Always false for staff, support and holders of a role on the organization.
+     */
+    details_hidden: boolean;
+    /**
+     * The live bindings of the component. Null when details_hidden is true.
+     */
+    live_bindings: Array<AnalysisBinding> | null;
+    /**
+     * The number of live bindings. Null when details_hidden is true.
+     */
+    count: number | null;
+    expected_min: number | null;
+    expected_max: number | null;
+    drift: Array<string> | null;
+    single_point_of_failure: boolean | null;
+    /**
+     * Selected resources another component holds. Null when details_hidden is true.
+     */
+    held_elsewhere: Array<AnalysisHeldElsewhere> | null;
+    /**
+     * For a reference, those of the referenced component.
+     */
+    declared: {
+        [key: string]: unknown;
+    } | null;
+    /**
+     * For a reference: the component it refers to, whose resources, sites and single point of failure the row shows. Null when broken, when the caller may not see the owner's infosystem, and for any other kind.
+     */
+    referenced: AnalysisReferenced | null;
+    /**
+     * A reference whose component was deleted: it has no resources. Null when details_hidden is true.
+     */
+    broken: boolean | null;
+};
+
+export type AnalysisHeldElsewhere = {
+    resource_uuid: string;
+    resource_name: string;
+    component_name: string | null;
+    environment_name: string | null;
+};
+
+export type AnalysisReferenced = {
+    component_uuid: string;
+    component_name: string;
+    environment_uuid: string;
+    environment_name: string;
+};
 
 export type AnchorSourceEnum = 'evaluation_started' | 'cutoff' | 'start';
 
@@ -3052,6 +3175,94 @@ export type AutofillSourceEnum = 'full_name' | 'first_name' | 'last_name' | 'ema
 
 export type AutomaticDecisionGuardEnum = 'earlier_step' | 'provider_fulfilment';
 
+export type AvailabilityComponent = {
+    name: string;
+    role: string;
+    on_path: boolean;
+    /**
+     * The component's availability, 0..1. Null when unknown or its details are hidden.
+     */
+    value: number | null;
+    /**
+     * The component's availability with every site up: what its copies give, without the sites' own factors.
+     */
+    pool_value: number | null;
+    required_count: number;
+    sites: Array<AvailabilitySite>;
+    /**
+     * Why it does not count toward the service figure. Null when it does.
+     */
+    exclusion_reason: AvailabilityExclusionReasonEnum | NullEnum | null;
+};
+
+export type AvailabilityDowntime = {
+    year_minutes: number;
+    month_minutes: number;
+};
+
+export type AvailabilityExcluded = {
+    name: string;
+    reason: AvailabilityExclusionReasonEnum;
+};
+
+export type AvailabilityExclusionReasonEnum = 'soft-dependency' | 'not-critical' | 'off-path' | 'operator-access' | 'hidden';
+
+export type AvailabilityMethodEnum = 'exact' | 'approximate';
+
+export type AvailabilityMissingPromise = {
+    offering: string;
+    /**
+     * The offering, to link to where its provider states a promise.
+     */
+    offering_uuid: string;
+    /**
+     * The organization that provides the offering.
+     */
+    customer_uuid: string;
+    components: Array<string>;
+};
+
+export type AvailabilityOperatorAccess = {
+    value: number | null;
+    components: Array<string>;
+};
+
+export type AvailabilityResource = {
+    name: string;
+    offering: string;
+    /**
+     * The offering's promise beyond its site's, 0..1: 1 when the offering defines the site itself. Null when it states none.
+     */
+    value: number | null;
+};
+
+export type AvailabilitySite = {
+    site: string;
+    /**
+     * The site's own availability, 0..1: the promise of the offering that defines it, the parent of a per-tenant offering or else the resources' own offering. Null when unknown.
+     */
+    site_value: number | null;
+    resources: Array<AvailabilityResource>;
+    /**
+     * The probability that enough of the copies in the site are up: 1 − Π(1 − a), or k-of-n when more than one copy is required.
+     */
+    pool_value: number | null;
+    /**
+     * site_value × pool_value.
+     */
+    value: number | null;
+};
+
+export type AvailabilitySiteFactor = {
+    site: string;
+    /**
+     * The site's own availability, 0..1.
+     */
+    value: number;
+};
+
+export type AvailabilityStatusEnum = 'known' | 'partial' | 'unknown';
+
 export type AvailabilityZoneResponse = {
     name: string;
     state: string;
@@ -3719,6 +3930,8 @@ export type BasicUser = {
     image?: string | null;
 };
 
+export type BasisEnum = 'measured-validation' | 'measured-backup' | 'descriptor' | 'default';
+
 export type BidEnum = 'eager' | 'willing' | 'not_willing' | 'conflict';
 
 export type BillingChangesJob = {
@@ -3805,6 +4018,12 @@ export type BillingTypeEnum = 'fixed' | 'usage' | 'limit' | 'one' | 'few';
 
 export type BillingUnit = 'month' | 'quarter' | 'half_month' | 'day' | 'hour' | 'quantity';
 
+export type BindRequestRequest = {
+    resource: string;
+    scope_kind?: string;
+    scope_name?: string;
+};
+
 export type BindableEntity = {
     type: string;
     uuid: string;
@@ -3813,6 +4032,23 @@ export type BindableEntity = {
      * Where the entity belongs, such as its organization.
      */
     context: string;
+};
+
+export type Binding = {
+    readonly url: string;
+    readonly uuid: string;
+    readonly component: string;
+    readonly component_name: string;
+    readonly environment: string;
+    readonly resource_uuid: string;
+    readonly resource_name: string;
+    readonly scope_kind: string;
+    readonly scope_name: string;
+    origin: OriginEnum;
+    readonly bound_at: string;
+    readonly unbound_at: string | null;
+    readonly unbind_reason: string;
+    readonly is_live: boolean;
 };
 
 export type BlankEnum = '';
@@ -3998,7 +4234,8 @@ export type BookingResource = {
     readonly customer_slug: string;
     readonly customer_abbreviation: string;
     /**
-     * Check if the current user needs to re-consent for this resource's offering.
+     * Whether the current user is on the resource's project team and has
+     * not accepted the offering's current Terms of Service.
      */
     readonly user_requires_reconsent: boolean;
     readonly renewal_date: {
@@ -4049,6 +4286,25 @@ export type BookingSlot = {
     start: string;
     end: string;
     backend_id: string;
+};
+
+export type BroadRule = {
+    /**
+     * Name of the component.
+     */
+    to_component: string;
+    port: number;
+    protocol: string;
+    cidr: string;
+    security_group: string;
+    /**
+     * How many other components the range admits.
+     */
+    sources_count: number;
+    /**
+     * True when the range admits too many components to suggest an edge from each: no edge is made from this rule. False when its edges are made, with low confidence.
+     */
+    summarized: boolean;
 };
 
 export type BroadcastMessage = {
@@ -6345,6 +6601,80 @@ export type CannedResponseRequest = {
     is_active?: boolean;
 };
 
+export type CapabilityNameEnum = 'rhosp17';
+
+export type CapacityQuote = {
+    /**
+     * Whether the prices are the organization's own, simulated, or the plans' estimates before its discounts and credit.
+     */
+    exact: boolean;
+    category_uuid: string;
+    category_title: string;
+    components: Array<CapacityQuoteComponent>;
+    offerings: Array<CapacityQuoteOffering>;
+};
+
+export type CapacityQuoteComponent = {
+    type: string;
+    name: string;
+    measured_unit: string;
+};
+
+export type CapacityQuoteOffering = {
+    offering_uuid: string;
+    offering_name: string;
+    provider_name: string;
+    /**
+     * Whether a plan of the offering covers every sizing.
+     */
+    complete: boolean;
+    rows: Array<CapacityQuoteRow>;
+};
+
+export type CapacityQuoteRequestRequest = {
+    customer: string;
+    /**
+     * Where the resources would be ordered; the first project of the organization if empty.
+     */
+    project?: string | null;
+    category: string;
+    /**
+     * Price on this offering only; every fitting one if empty.
+     */
+    offering?: string | null;
+    sizings: Array<CapacitySizingRequest>;
+    /**
+     * Simulate the organization's month, with its discounts and credit, instead of the plans' own estimates. Slow: for a few sizings on one offering.
+     */
+    exact?: boolean;
+};
+
+export type CapacityQuoteRow = {
+    key: string;
+    plan_uuid: string | null;
+    plan_name: string | null;
+    limits: {
+        [key: string]: unknown;
+    };
+    monthly: string | null;
+    fits: boolean;
+    problem: string;
+    usage_components: Array<string>;
+};
+
+export type CapacitySizingRequest = {
+    /**
+     * The caller's name for the sizing: an environment and a year.
+     */
+    key: string;
+    /**
+     * Amounts by category component type, such as vcpu, ram, storage.
+     */
+    sizing: {
+        [key: string]: number;
+    };
+};
+
 export type CascadeConfig = {
     steps: Array<CascadeStep>;
 };
@@ -6464,6 +6794,12 @@ export type CategoryComponent = {
      * Unit of measurement, for example, GB.
      */
     measured_unit?: string;
+};
+
+export type CategoryComponentRef = {
+    type: string;
+    name: string;
+    measured_unit: string;
 };
 
 export type CategoryComponentRequest = {
@@ -6915,6 +7251,8 @@ export type ChangelogUpgradeReport = {
     announcement: string;
     announcement_type: AnnouncementTypeEnum;
 };
+
+export type ChargeEnum = 'monthly' | 'one_time';
 
 export type ChartAnnotation = {
     type: ChartAnnotationTypeEnum;
@@ -7575,6 +7913,12 @@ export type CleanupResponseItem = {
     modified?: string;
 };
 
+export type CloneEnvironmentRequestRequest = {
+    kind: EnvironmentKindEnum;
+    name?: string;
+    project?: string | null;
+};
+
 export type ClusterSecurityGroup = {
     readonly uuid: string;
     readonly name: string;
@@ -7808,6 +8152,82 @@ export type ComplianceOverview = {
     readonly average_completion_percentage: number;
 };
 
+export type Component = {
+    readonly url: string;
+    readonly uuid: string;
+    environment: string;
+    readonly environment_name: string;
+    name: string;
+    description?: string | null;
+    role?: ComponentRoleEnum;
+    kind?: ComponentKindEnum;
+    /**
+     * How resources are found: {"type": "resource", "offering_uuid", "offering_type", "plan_uuid", "project_uuid", "name_glob"} or {"type": "manual"}.
+     */
+    selector?: {
+        [key: string]: unknown;
+    } | null;
+    expected_min?: number | null;
+    expected_max?: number | null;
+    intended_plan?: string | null;
+    category?: string | null;
+    readonly category_title: string | null;
+    /**
+     * The limits a planned component would be ordered with, by offering component type.
+     */
+    planned_limits?: {
+        [key: string]: unknown;
+    };
+    /**
+     * How many resources a planned component would be ordered.
+     */
+    planned_count?: number;
+    /**
+     * Values stated for an external component, such as availability, RTO, RPO and jurisdiction.
+     */
+    declared?: {
+        [key: string]: unknown;
+    } | null;
+    /**
+     * How many of its resources must be up for it to serve, such as 2 for a database of three nodes with a quorum of two.
+     */
+    required_count?: number;
+    /**
+     * Whether the service fails without it. One that only degrades the service does not count toward its availability.
+     */
+    critical?: boolean;
+    /**
+     * Whether users reach the service through it. Empty to derive it: the web components, or else those nothing depends on.
+     */
+    entry_point?: boolean | null;
+    /**
+     * For a reference only, and given when it is created: the component of another infosystem of the organization that it uses. Null once that component is deleted.
+     */
+    referenced?: string | null;
+    readonly referenced_component_name: string | null;
+    readonly referenced_environment_uuid: string | null;
+    /**
+     * Null when the caller may not see the infosystem that owns the referenced component, as is its uuid and the component's name.
+     */
+    readonly referenced_environment_name: string | null;
+    /**
+     * A reference whose component was deleted.
+     */
+    readonly broken: boolean;
+    /**
+     * Other infosystems with a reference to the component, which deleting it leaves broken. Only those the caller may see are named; referenced_by_hidden_count counts the rest.
+     */
+    readonly referenced_by: Array<InfosystemEnvironmentRef>;
+    readonly referenced_by_hidden_count: number;
+    readonly live_bindings_count: number | null;
+    /**
+     * True when the component connects to resources outside the caller's projects, or its selector can reach other projects. Only uuid, name, kind, role and the infosystem are given then; description, selector, expected_min, expected_max, intended_plan, declared and live_bindings_count are null. Always false for staff, support and holders of a role on the organization.
+     */
+    readonly details_hidden: boolean;
+    readonly created: string;
+    readonly modified: string;
+};
+
 export type ComponentActivity = {
     commits_since_base?: number;
     commits_since_previous?: number;
@@ -7878,6 +8298,8 @@ export type ComponentFormulaTargetRequest = {
     formula: string;
 };
 
+export type ComponentKindEnum = 'bound' | 'external' | 'planned' | 'reference';
+
 export type ComponentMultiplierConfig = {
     component_type: string;
     factor: number;
@@ -7891,6 +8313,58 @@ export type ComponentMultiplierConfigRequest = {
     min_limit?: number;
     max_limit?: number;
 };
+
+export type ComponentRequest = {
+    environment: string;
+    name: string;
+    description?: string | null;
+    role?: ComponentRoleEnum;
+    kind?: ComponentKindEnum;
+    /**
+     * How resources are found: {"type": "resource", "offering_uuid", "offering_type", "plan_uuid", "project_uuid", "name_glob"} or {"type": "manual"}.
+     */
+    selector?: {
+        [key: string]: unknown;
+    } | null;
+    expected_min?: number | null;
+    expected_max?: number | null;
+    intended_plan?: string | null;
+    category?: string | null;
+    /**
+     * The limits a planned component would be ordered with, by offering component type.
+     */
+    planned_limits?: {
+        [key: string]: unknown;
+    };
+    /**
+     * How many resources a planned component would be ordered.
+     */
+    planned_count?: number;
+    /**
+     * Values stated for an external component, such as availability, RTO, RPO and jurisdiction.
+     */
+    declared?: {
+        [key: string]: unknown;
+    } | null;
+    /**
+     * How many of its resources must be up for it to serve, such as 2 for a database of three nodes with a quorum of two.
+     */
+    required_count?: number;
+    /**
+     * Whether the service fails without it. One that only degrades the service does not count toward its availability.
+     */
+    critical?: boolean;
+    /**
+     * Whether users reach the service through it. Empty to derive it: the web components, or else those nothing depends on.
+     */
+    entry_point?: boolean | null;
+    /**
+     * For a reference only, and given when it is created: the component of another infosystem of the organization that it uses. Null once that component is deleted.
+     */
+    referenced?: string | null;
+};
+
+export type ComponentRoleEnum = 'database' | 'application' | 'web' | 'access' | 'cache' | 'queue' | 'load-balancer' | 'monitoring' | 'other';
 
 export type ComponentStats = {
     readonly type: string;
@@ -7936,6 +8410,22 @@ export type ComponentStatsPerOffering = {
     readonly current_period_label: string;
     readonly current_period_start: string | null;
     readonly current_period_end: string | null;
+};
+
+export type ComponentSuggestion = {
+    name: string;
+    /**
+     * A component role, guessed from the offering.
+     */
+    role: string;
+    selector: {
+        [key: string]: unknown;
+    };
+    expected_min: number;
+    expected_max: number;
+    offering_uuid: string;
+    offering_name: string;
+    resources: Array<DiscoveredResource>;
 };
 
 export type ComponentSumConfig = {
@@ -8398,6 +8888,8 @@ export type ConsentScope = {
     name: string;
     description: string;
 };
+
+export type ConsistencyEnum = 'crash' | 'quiesced';
 
 export type ConsoleUrl = {
     readonly url: string;
@@ -9208,6 +9700,17 @@ export type ConsumptionStatusResponse = {
 
 export type ContainerFormatEnum = 'bare' | 'ovf' | 'aki' | 'ami' | 'ari';
 
+export type ContainerResource = {
+    uuid: string;
+    name: string;
+    state: string;
+    project_name: string;
+    plan_name: string;
+    offering_uuid: string;
+    offering_name: string;
+    offering_type: string;
+};
+
 export type ContentTypeInputEnum = 'resource' | 'resource_project';
 
 export type ContributionDelegationCandidate = {
@@ -9216,6 +9719,25 @@ export type ContributionDelegationCandidate = {
 };
 
 export type ContributionOutcomeEnum = 'accepted' | 'conditionally_accepted' | 'rejected';
+
+export type CopyTarget = {
+    offering_uuid: string;
+    offering_name: string;
+    site: string;
+    jurisdiction: string;
+    /**
+     * The resource's own offering, or one at its site.
+     */
+    same_site: boolean;
+    default_plan_uuid: string;
+    plans: Array<CopyTargetPlan>;
+};
+
+export type CopyTargetPlan = {
+    uuid: string;
+    name: string;
+    description: string;
+};
 
 export type CoreAuthToken = {
     /**
@@ -9246,6 +9768,59 @@ export type CorrectiveAction = {
 export type CorrectiveActionCategoryEnum = 'view' | 'approve' | 'reject' | 'extend' | 'terminate' | 'backup' | 'migrate' | 'contact' | 'escalate' | 'configure' | 'repair' | 'monitor';
 
 export type CorrectiveActionSeverityEnum = 'safe' | 'low' | 'medium' | 'high' | 'critical';
+
+export type CostPlanEnvironmentRequest = {
+    /**
+     * The caller's id for the environment: exclusions name it.
+     */
+    key: string;
+    name?: string;
+    kind: EnvironmentKindEnum;
+    /**
+     * The environment's sizing as a share of production's, 1 being the same; the environment kind's own if empty.
+     */
+    scale?: string | null;
+    /**
+     * Whether the environment runs one of each function instead of as many as production; the environment kind's own if empty.
+     */
+    one_of_each?: boolean | null;
+};
+
+export type CostPlanRequestRequest = {
+    /**
+     * Price for this organization: only the plans it may order, at their own prices, before its discounts and credit. Without it, the list prices of the offerings every organization may order.
+     */
+    customer?: string | null;
+    /**
+     * Where the resources would be ordered; the first project of the organization if empty.
+     */
+    project?: string | null;
+    tier?: TierEnum;
+    /**
+     * The offering uuid to use, by template component uuid.
+     */
+    choices?: {
+        [key: string]: string;
+    };
+    /**
+     * The category of the runtime platform the compute functions run on, one of the platforms listed; as the template names if empty.
+     */
+    platform?: string | null;
+    /**
+     * Services ordered with the infosystem, priced beside it.
+     */
+    services?: Array<ServiceItemRequest>;
+    /**
+     * The environments to price, in order; at least one of kind production, whose offerings the others use.
+     */
+    environments?: Array<CostPlanEnvironmentRequest>;
+    /**
+     * Template component uuids left out of a phase, by environment kind (test, staging, production).
+     */
+    excluded?: {
+        [key: string]: Array<string>;
+    };
+};
 
 export type CostsForPeriod = {
     readonly total_price: string;
@@ -10542,6 +11117,987 @@ export type DlqQueue = {
     readonly consumers: number;
 };
 
+export type DrArtifactTiming = {
+    artifact: string;
+    component: string | null;
+    started_at: string;
+    finished_at: string | null;
+    seconds: number;
+    bytes: number | null;
+    step: string | null;
+    bytes_done: number | null;
+    bytes_total: number | null;
+};
+
+export type DrCheckVerdictEnum = 'passed' | 'failed' | 'inconclusive' | 'skipped';
+
+export type DrCommand = {
+    protocolVersion: string;
+    taskId: string;
+    environmentId: string;
+    operation: string;
+    parameters: {
+        [key: string]: unknown;
+    };
+    requestedBy: string;
+    issuedAt: string;
+    state: string;
+    store?: DrCommandStore;
+    manifest?: {
+        [key: string]: unknown;
+    };
+    /**
+     * recover and validate: each gate of the operation that its manifest names, with its state now.
+     */
+    gates?: Array<DrCommandGate>;
+};
+
+export type DrCommandGate = {
+    id: string;
+    position: DrGatePositionEnum;
+    /**
+     * before-level only: the boot level.
+     */
+    level?: number;
+    kind: DrGateKindEnum;
+    state: DrGateRunStateEnum;
+    clearedAt: string | null;
+};
+
+export type DrCommandStore = {
+    uuid: string;
+    name: string;
+    endpoint: string;
+    region: string;
+    bucket: string;
+    encryption: string;
+};
+
+export type DrEvent = {
+    seq: number;
+    event: string;
+    source?: DrEventSourceEnum;
+    readonly stage: string | null;
+    readonly progress_percent: number | null;
+    readonly reason_code: string | null;
+    detail: DrProgressDetail | null;
+    readonly revision: string | null;
+    readonly user_uuid: string | null;
+    readonly user_name: string;
+    emitted_at?: string | null;
+    received_at?: string;
+};
+
+export type DrEventRequestRequest = {
+    protocolVersion: string;
+    taskId?: string;
+    seq: number;
+    event: EventEnum;
+    emittedAt?: string;
+    state?: string;
+    stage?: string;
+    progressPercent?: number;
+    instructionsRef?: string;
+    reasonCode?: string;
+    revision?: string;
+    sizeBytes?: number;
+    indexChecksum?: string;
+    packageFormatVersion?: string;
+    index?: {
+        [key: string]: unknown;
+    };
+    capture?: {
+        [key: string]: unknown;
+    };
+    consistency?: {
+        [key: string]: unknown;
+    };
+    verdict?: string;
+    checks?: Array<{
+        [key: string]: unknown;
+    }>;
+    executed?: number;
+    /**
+     * validation-summary: level, verdict and durationSeconds per check level.
+     */
+    levels?: Array<{
+        [key: string]: unknown;
+    }>;
+    cloneSeconds?: number;
+    tornDown?: boolean;
+    /**
+     * validation-summary: the signed report's path, sha256, signatureAlgorithm and publicKeyFingerprint.
+     */
+    report?: {
+        [key: string]: unknown;
+    };
+    /**
+     * Where the work is: component (manifest name), artifact (package path), step, bytesDone/bytesTotal, itemsDone/itemsTotal.
+     */
+    detail?: {
+        [key: string]: unknown;
+    };
+};
+
+export type DrEventResult = {
+    /**
+     * False when the event was a duplicate or out of order.
+     */
+    applied: boolean;
+    state: string;
+};
+
+export type DrEventSourceEnum = 'service' | 'waldur';
+
+export type DrFailure = {
+    reason_code: string;
+    cause: DrFailureCauseEnum | NullEnum | null;
+    detail: DrFailureReferences;
+};
+
+export type DrFailureCauseEnum = 'target-not-configured' | 'project-not-allowed' | 'store-mismatch' | 'store-not-configured' | 'profile-missing' | 'signing-key-missing' | 'schema-invalid' | 'dependency-cycle' | 'unsupported-operation' | 'startup-gate-refused' | 'startup-gate-failed' | 'probe-image-unusable' | 'flavor-unavailable' | 'package-missing' | 'index-mismatch' | 'index-identity-mismatch' | 'artifact-mismatch' | 'artifact-missing' | 'manifest-invalid' | 'store-unreachable' | 'store-denied' | 'object-missing' | 'upload-failed' | 'gate-timed-out' | 'cloud-api-error' | 'quota-exceeded' | 'boot-timeout' | 'boot-failed' | 'guest-unreachable' | 'image-upload-failed' | 'unexpected' | 'service-silent' | 'abort-requested' | 'interrupted' | 'operator-abort';
+
+export type DrFailureLimitEnum = 'instances' | 'cores' | 'ram' | 'volumes' | 'gigabytes' | 'snapshots' | 'ports' | 'networks' | 'subnets' | 'routers' | 'floating-ips' | 'security-groups' | 'security-group-rules' | 'key-pairs';
+
+export type DrFailureReferences = {
+    component?: string;
+    artifact?: string;
+    gate?: string;
+    profile?: string;
+    resource?: DrFailureResourceEnum;
+    limit?: DrFailureLimitEnum;
+    incident?: string;
+};
+
+export type DrFailureResourceEnum = 'compute' | 'volume' | 'image' | 'network' | 'store' | 'quota';
+
+export type DrGate = {
+    readonly url: string;
+    readonly uuid: string;
+    environment: string;
+    readonly environment_name: string;
+    /**
+     * The operation the gate stops.
+     */
+    operation?: DrGateOperationEnum;
+    position?: DrGatePositionEnum;
+    /**
+     * Before-level: the boot level the gate stops before, from 2.
+     */
+    level?: number | null;
+    is_enabled?: boolean;
+    order?: number;
+    kind: DrGateKindEnum;
+    title: string;
+    /**
+     * Shown while the recovery waits; Markdown.
+     */
+    instructions?: string;
+    /**
+     * Approval: how many distinct approvers.
+     */
+    approvals_required?: number;
+    /**
+     * Secret: names from the policy's secrets; never values.
+     */
+    secret_names?: {
+        [key: string]: unknown;
+    };
+    /**
+     * Secret: how many distinct custodians confirm each secret.
+     */
+    confirmations_required?: number;
+    /**
+     * Manual: the role whose holders complete the step; the infosystem's managers when empty.
+     */
+    owner_role?: string;
+    /**
+     * How long a recovery waits at the gate: "30m", "24h", "2d" or seconds; a day by default.
+     */
+    timeout?: string | null;
+    readonly timeout_seconds: number;
+    readonly created: string;
+    readonly modified: string;
+};
+
+export type DrGateApproveRequest = {
+    /**
+     * The gate's uuid, its id in the manifest.
+     */
+    gate: string;
+    comment?: string;
+};
+
+export type DrGateCompleteRequest = {
+    /**
+     * The gate's uuid, its id in the manifest.
+     */
+    gate: string;
+    comment?: string;
+};
+
+export type DrGateConfirmRequest = {
+    /**
+     * The gate's uuid, its id in the manifest.
+     */
+    gate: string;
+    secret_name: string;
+};
+
+export type DrGateConfirmation = {
+    secret_name: string;
+    given: number;
+    required: number;
+    confirmed_by: Array<string>;
+};
+
+export type DrGateKindEnum = 'approval' | 'secret' | 'manual';
+
+export type DrGateOperationEnum = 'recover' | 'validate' | 'failback';
+
+export type DrGatePositionEnum = 'before-freeze' | 'before-transfer' | 'after-restore' | 'before-level' | 'before-applications' | 'before-checks' | 'before-switchover' | 'before-handover' | 'before-teardown' | 'before-decommission';
+
+export type DrGateReorderRequest = {
+    environment: string;
+    /**
+     * Every gate of the infosystem, in the order wanted.
+     */
+    gates: Array<string>;
+};
+
+export type DrGateRequest = {
+    environment: string;
+    /**
+     * The operation the gate stops.
+     */
+    operation?: DrGateOperationEnum;
+    position?: DrGatePositionEnum;
+    /**
+     * Before-level: the boot level the gate stops before, from 2.
+     */
+    level?: number | null;
+    is_enabled?: boolean;
+    order?: number;
+    kind: DrGateKindEnum;
+    title: string;
+    /**
+     * Shown while the recovery waits; Markdown.
+     */
+    instructions?: string;
+    /**
+     * Approval: how many distinct approvers.
+     */
+    approvals_required?: number;
+    /**
+     * Secret: names from the policy's secrets; never values.
+     */
+    secret_names?: {
+        [key: string]: unknown;
+    };
+    /**
+     * Secret: how many distinct custodians confirm each secret.
+     */
+    confirmations_required?: number;
+    /**
+     * Manual: the role whose holders complete the step; the infosystem's managers when empty.
+     */
+    owner_role?: string;
+    /**
+     * How long a recovery waits at the gate: "30m", "24h", "2d" or seconds; a day by default.
+     */
+    timeout?: string | null;
+};
+
+export type DrGateRun = {
+    uuid: string;
+    /**
+     * The gate's id: its uuid.
+     */
+    gate: string;
+    title: string;
+    kind: DrGateKindEnum;
+    operation: DrGateOperationEnum;
+    position: DrGatePositionEnum;
+    /**
+     * A before-level gate's boot level.
+     */
+    level: number | null;
+    instructions: string;
+    state: DrGateRunStateEnum;
+    opened_at: string;
+    deadline: string;
+    cleared_at: string | null;
+    waited_seconds: number;
+    timeout_seconds: number | null;
+    approvals_given: number;
+    approvals_required: number;
+    approvers: Array<string>;
+    confirmations: Array<DrGateConfirmation>;
+    owner_role: string;
+    completed_by: string;
+    /**
+     * What the caller may do at this gate, and why not.
+     */
+    you?: DrGateViewer;
+};
+
+export type DrGateRunStateEnum = 'pending' | 'cleared' | 'timed-out';
+
+export type DrGateViewer = {
+    can_act: boolean;
+    /**
+     * The secrets the caller may still confirm (secret gates).
+     */
+    secrets: Array<string>;
+    reason: string;
+};
+
+export type DrLastValidation = {
+    run_uuid: string;
+    number: number;
+    verdict: DrValidationVerdictEnum;
+    finished_at: string | null;
+};
+
+export type DrManifest = {
+    manifest: {
+        [key: string]: unknown;
+    } | null;
+    errors: Array<string>;
+};
+
+export type DrOperation = {
+    readonly url: string;
+    readonly uuid: string;
+    readonly environment: string;
+    readonly environment_name: string;
+    operation: OperationEnum;
+    readonly parameters: {
+        [key: string]: unknown;
+    };
+    state: DrOperationStateEnum;
+    readonly stage: string;
+    readonly progress_percent: number;
+    readonly reason_code: string;
+    /**
+     * Why the operation failed or was aborted: its reason code, the cause and what it refers to; null otherwise.
+     */
+    failure: DrFailure | null;
+    readonly instructions_ref: string;
+    readonly last_seq: number;
+    readonly requested_by_name: string;
+    readonly requested_by_uuid: string | null;
+    /**
+     * What the DR service last said it was doing.
+     */
+    progress_detail: DrProgressDetail | null;
+    /**
+     * How long each stage and artifact took, and the estimated end.
+     */
+    timing: DrTiming;
+    /**
+     * The gates the recovery has reached, with who has acted.
+     */
+    readonly gates: Array<DrGateRun>;
+    readonly claimed_at: string | null;
+    readonly finished_at: string | null;
+    readonly created: string;
+    readonly modified: string;
+};
+
+export type DrOperationStateEnum = 'PENDING' | 'RUNNING' | 'WAITING_INPUT' | 'COMPLETED' | 'FAILED' | 'ABORTED';
+
+export type DrPackage = {
+    readonly url: string;
+    readonly uuid: string;
+    readonly environment: string;
+    readonly operation: string | null;
+    readonly store_name: string | null;
+    readonly revision: string;
+    readonly size_bytes: number;
+    readonly index_checksum: string;
+    readonly package_format_version: string;
+    readonly capture: {
+        [key: string]: unknown;
+    };
+    readonly artifacts_count: number;
+    readonly validation_summary: {
+        [key: string]: unknown;
+    };
+    readonly last_validated: string | null;
+    readonly created: string;
+};
+
+export type DrPackageDetail = {
+    readonly url: string;
+    readonly uuid: string;
+    readonly environment: string;
+    readonly operation: string | null;
+    readonly store_name: string | null;
+    readonly revision: string;
+    readonly size_bytes: number;
+    readonly index_checksum: string;
+    readonly package_format_version: string;
+    readonly capture: {
+        [key: string]: unknown;
+    };
+    readonly artifacts_count: number;
+    readonly validation_summary: {
+        [key: string]: unknown;
+    };
+    readonly last_validated: string | null;
+    readonly created: string;
+    readonly manifest: {
+        [key: string]: unknown;
+    };
+    readonly index: {
+        [key: string]: unknown;
+    };
+};
+
+export type DrPlan = {
+    operation: DrGateOperationEnum;
+    /**
+     * Whether the operation can be requested now.
+     */
+    available: boolean;
+    /**
+     * Why not, when it cannot.
+     */
+    unavailable_reason: string;
+    rto_seconds: number | null;
+    /**
+     * The sum of the steps' known estimates; gates are left out.
+     */
+    total_seconds: number | null;
+    rows: Array<DrPlanRow>;
+    slots: Array<DrPlanSlot>;
+    findings: Array<DrPlanFinding>;
+};
+
+export type DrPlanFinding = {
+    code: DrPlanFindingCodeEnum;
+    severity: RoleHygieneFindingSeverityEnum;
+    message: string;
+    /**
+     * The uuid of the gate it is about, if any.
+     */
+    gate: string | null;
+};
+
+export type DrPlanFindingCodeEnum = 'no-approver' | 'no-custodian' | 'over-rto' | 'timeout-over-rto' | 'missing-level' | 'no-roles' | 'unsupported' | 'level-conflict';
+
+export type DrPlanRow = {
+    type: DrPlanRowTypeEnum;
+    /**
+     * A step's key (freeze, capture, transfer, restore, boot-<n>, checks, switchover, handover, teardown, decommission) or gate:<uuid>.
+     */
+    key: string;
+    stage: DrPlanRowStageEnum;
+    title: string;
+    /**
+     * A boot step's level in the dependency DAG; a before-level gate's level.
+     */
+    level: number | null;
+    /**
+     * A boot step's phase; null without component roles.
+     */
+    phase: DrRecoveryPhaseEnum | NullEnum | null;
+    components: Array<string>;
+    /**
+     * A step's estimate; null when unknown and for gates.
+     */
+    estimate_seconds: number | null;
+    /**
+     * A gate row's gate; null for a step.
+     */
+    gate: DrGate | null;
+};
+
+export type DrPlanRowStageEnum = 'freeze' | 'capture' | 'transfer' | 'restore' | 'boot' | 'checks' | 'switchover' | 'handover' | 'teardown' | 'decommission';
+
+export type DrPlanRowTypeEnum = 'step' | 'gate';
+
+export type DrPlanSlot = {
+    position: DrGatePositionEnum;
+    /**
+     * before-level: the boot level.
+     */
+    level: number | null;
+    /**
+     * The key of the step the slot follows; null at the start.
+     */
+    after_key: string | null;
+    label: string;
+};
+
+export type DrPolicy = {
+    /**
+     * The team members an external DR service acts as: their role on the infosystem lets them execute its DR operations.
+     */
+    readonly dr_services: Array<DrService>;
+    store?: string | null;
+    profiles?: Array<string>;
+    schedule?: string;
+    retention?: {
+        [key: string]: unknown;
+    };
+    /**
+     * How often the newest package is validated: "1d", "7d" or seconds; never when empty.
+     */
+    validate_every?: string | null;
+    readonly validate_every_seconds: number | null;
+    /**
+     * The infosystem's latest validation run.
+     */
+    last_validation: DrLastValidation | null;
+    /**
+     * Recovery point objective: "30m", "4h", "2d" or seconds.
+     */
+    rpo?: string | null;
+    readonly rpo_seconds: number | null;
+    /**
+     * Recovery time objective: "30m", "4h", "2d" or seconds.
+     */
+    rto?: string | null;
+    readonly rto_seconds: number | null;
+    /**
+     * Whether the newest package keeps to the RPO.
+     */
+    protection_status: DrProtectionStatus;
+    consistency?: ConsistencyEnum;
+    address_mode?: AddressModeEnum;
+    /**
+     * Names of the secrets an operator supplies on restore; never values.
+     */
+    secrets_required?: {
+        [key: string]: unknown;
+    };
+    /**
+     * Application-level checks (level 3), in the manifest's form.
+     */
+    application_checks?: {
+        [key: string]: unknown;
+    };
+    /**
+     * Fingerprint of the key validation reports must be signed with; any key when empty.
+     */
+    report_key_fingerprint?: string;
+    /**
+     * pinned when validation reports must name the key report_key_fingerprint names, and locate the signed report; unpinned when any key is accepted. Waldur compares the reported key only: the signature is verified offline, from the report in the package store.
+     */
+    report_key: ReportKeyEnum;
+    readonly created: string;
+    readonly modified: string;
+};
+
+export type DrPolicyRequest = {
+    store?: string | null;
+    profiles?: Array<string>;
+    schedule?: string;
+    retention?: {
+        [key: string]: unknown;
+    };
+    /**
+     * How often the newest package is validated: "1d", "7d" or seconds; never when empty.
+     */
+    validate_every?: string | null;
+    /**
+     * Recovery point objective: "30m", "4h", "2d" or seconds.
+     */
+    rpo?: string | null;
+    /**
+     * Recovery time objective: "30m", "4h", "2d" or seconds.
+     */
+    rto?: string | null;
+    consistency?: ConsistencyEnum;
+    address_mode?: AddressModeEnum;
+    /**
+     * Names of the secrets an operator supplies on restore; never values.
+     */
+    secrets_required?: {
+        [key: string]: unknown;
+    };
+    /**
+     * Application-level checks (level 3), in the manifest's form.
+     */
+    application_checks?: {
+        [key: string]: unknown;
+    };
+    /**
+     * Fingerprint of the key validation reports must be signed with; any key when empty.
+     */
+    report_key_fingerprint?: string;
+};
+
+export type DrPreflight = {
+    target: string;
+    rows: Array<DrPreflightRow>;
+    blocking: number;
+    degraded: number;
+    dropped: number;
+    unknown: number;
+    unverified: number;
+};
+
+export type DrPreflightRow = {
+    area: string;
+    item: string;
+    support: SupportEnum;
+    why: string;
+    status: string;
+    evidence: string;
+};
+
+export type DrProfile = {
+    readonly url: string;
+    readonly uuid: string;
+    name: string;
+    customer: string;
+    target_offering?: string | null;
+    target_project?: string | null;
+    /**
+     * Landing zones by name, as in the manifest's profiles.
+     */
+    platform?: {
+        [key: string]: unknown;
+    };
+    networks?: {
+        [key: string]: unknown;
+    };
+    externals?: {
+        [key: string]: unknown;
+    };
+    /**
+     * The target's capability descriptor (drim.capability/v1).
+     */
+    capability?: {
+        [key: string]: unknown;
+    };
+    readonly target_name: string;
+    readonly created: string;
+    readonly modified: string;
+};
+
+export type DrProfileRequest = {
+    name: string;
+    customer: string;
+    target_offering?: string | null;
+    target_project?: string | null;
+    /**
+     * Landing zones by name, as in the manifest's profiles.
+     */
+    platform?: {
+        [key: string]: unknown;
+    };
+    networks?: {
+        [key: string]: unknown;
+    };
+    externals?: {
+        [key: string]: unknown;
+    };
+    /**
+     * The target's capability descriptor (drim.capability/v1).
+     */
+    capability?: {
+        [key: string]: unknown;
+    };
+    /**
+     * Use a capability descriptor shipped with the portal.
+     */
+    capability_name?: CapabilityNameEnum;
+};
+
+export type DrProgressDetail = {
+    component?: string;
+    artifact?: string;
+    step?: StepEnum;
+    bytesDone?: number;
+    bytesTotal?: number;
+    itemsDone?: number;
+    itemsTotal?: number;
+    cause?: DrFailureCauseEnum;
+    gate?: string;
+    profile?: string;
+    resource?: DrFailureResourceEnum;
+    limit?: DrFailureLimitEnum;
+    incident?: string;
+};
+
+export type DrProtectionStatus = {
+    /**
+     * ok: the newest package is younger than the RPO; stale: it is older, or there is none; none: no RPO is declared.
+     */
+    status: DrProtectionStatusEnum;
+    last_backup_at: string | null;
+    rpo_breached_since: string | null;
+};
+
+export type DrProtectionStatusEnum = 'ok' | 'stale' | 'none';
+
+export type DrPublicStatus = {
+    environment_name: string;
+    organization_name: string;
+    rpo: string | null;
+    rto: string | null;
+    protection_status: DrProtectionStatusEnum;
+    last_backup_at: string | null;
+    last_validation: DrPublicValidation | null;
+    validations: Array<DrPublicValidation>;
+    generated_at: string;
+};
+
+export type DrPublicValidation = {
+    verdict: DrValidationVerdictEnum;
+    finished_at: string | null;
+};
+
+export type DrRecoveryGap = {
+    kind: DrRecoveryGapKindEnum;
+    subject: string;
+    detail: string;
+};
+
+export type DrRecoveryGapKindEnum = 'secret-without-source' | 'component-without-checks' | 'single-point-of-failure' | 'no-target-profile' | 'no-package';
+
+export type DrRecoveryPhaseEnum = 'infrastructure' | 'applications';
+
+export type DrRecoveryPlan = {
+    /**
+     * package: the newest complete package's manifest; manifest: the infosystem as it is now, while there is no package.
+     */
+    source: DrRecoveryPlanSourceEnum;
+    revision: string | null;
+    target: string;
+    stages: Array<DrRecoveryStage>;
+    estimate_seconds: number;
+    rto_seconds: number | null;
+    /**
+     * Null when no RTO is declared.
+     */
+    within_rto: boolean | null;
+    gaps: Array<DrRecoveryGap>;
+    errors: Array<string>;
+    /**
+     * How the plan was derived, where it departs from the usual.
+     */
+    notes: Array<string>;
+};
+
+export type DrRecoveryPlanSourceEnum = 'package' | 'manifest';
+
+export type DrRecoveryStage = {
+    /**
+     * transfer, restore, boot-<n>, checks, handover, or gate-<id>.
+     */
+    key: string;
+    kind: DrPlanRowTypeEnum;
+    title: string;
+    components: Array<string>;
+    estimate_seconds: number;
+    basis: BasisEnum;
+    notes: Array<string>;
+    /**
+     * A gate stage's gate id.
+     */
+    gate: string | null;
+    /**
+     * A boot stage's phase: infrastructure boots before the before-applications gates, applications after them. Null for other stages, and for every stage of a manifest whose components have no roles.
+     */
+    phase: DrRecoveryPhaseEnum | NullEnum | null;
+};
+
+export type DrRequestRequest = {
+    operation: OperationEnum;
+    /**
+     * validate and recover: the package revision; the newest complete one by default.
+     */
+    revision?: string;
+    /**
+     * recover: the target profile, one of the DR policy's; its first by default.
+     */
+    profile?: string;
+};
+
+export type DrService = {
+    /**
+     * The user's uuid.
+     */
+    uuid: string;
+    name: string;
+    /**
+     * The role it holds on the infosystem.
+     */
+    role: string;
+    /**
+     * When it last claimed or reported on one of the infosystem's DR operations.
+     */
+    last_seen: string | null;
+};
+
+export type DrStageTiming = {
+    stage: string;
+    started_at: string;
+    finished_at: string | null;
+    seconds: number;
+};
+
+export type DrStatusLink = {
+    readonly url: string;
+    readonly uuid: string;
+    environment: string;
+    readonly environment_name: string;
+    /**
+     * Who the link was given to, for the people managing it.
+     */
+    note?: string;
+    expires_at: string;
+    readonly revoked_at: string | null;
+    readonly is_active: boolean;
+    readonly created_by_name: string;
+    readonly created: string;
+};
+
+export type DrStatusLinkCreated = {
+    readonly url: string;
+    readonly uuid: string;
+    environment: string;
+    readonly environment_name: string;
+    /**
+     * Who the link was given to, for the people managing it.
+     */
+    note?: string;
+    expires_at: string;
+    readonly revoked_at: string | null;
+    readonly is_active: boolean;
+    readonly created_by_name: string;
+    readonly created: string;
+    /**
+     * Shown this once: only its hash is kept.
+     */
+    readonly token: string;
+    readonly public_url: string;
+};
+
+export type DrStatusLinkRequest = {
+    environment: string;
+    /**
+     * Who the link was given to, for the people managing it.
+     */
+    note?: string;
+    expires_at: string;
+};
+
+export type DrStore = {
+    readonly url: string;
+    readonly uuid: string;
+    name: string;
+    customer: string;
+    endpoint: string;
+    bucket: string;
+    region?: string;
+    /**
+     * Shown only to those who may change the organization's infosystems.
+     */
+    access_key: string;
+    verify_ssl?: boolean;
+    /**
+     * How packages are encrypted at rest; recorded in each package.
+     */
+    encryption?: DrStoreEncryptionEnum;
+    object_lock_days?: number | null;
+    readonly created: string;
+    readonly modified: string;
+};
+
+export type DrStoreEncryptionEnum = 'none' | 'client-side' | 'sse-kms';
+
+export type DrStoreRequest = {
+    name: string;
+    customer: string;
+    endpoint: string;
+    bucket: string;
+    region?: string;
+    /**
+     * Shown only to those who may change the organization's infosystems.
+     */
+    access_key: string;
+    secret_key: string;
+    verify_ssl?: boolean;
+    /**
+     * How packages are encrypted at rest; recorded in each package.
+     */
+    encryption?: DrStoreEncryptionEnum;
+    object_lock_days?: number | null;
+};
+
+export type DrTiming = {
+    started_at: string | null;
+    elapsed_seconds: number | null;
+    stages: Array<DrStageTiming>;
+    artifacts: Array<DrArtifactTiming>;
+    eta_seconds: number | null;
+    estimated_end: string | null;
+};
+
+export type DrValidationCheck = {
+    name: string;
+    verdict: DrCheckVerdictEnum;
+    modeAchieved?: string;
+};
+
+export type DrValidationLevel = {
+    level: DrValidationLevelEnum;
+    verdict: DrCheckVerdictEnum;
+    readonly seconds: number | null;
+    readonly checks: Array<DrValidationCheck>;
+};
+
+export type DrValidationLevelEnum = 'package' | 'infrastructure' | 'connectivity' | 'application';
+
+export type DrValidationRun = {
+    readonly url: string;
+    readonly uuid: string;
+    readonly environment: string;
+    readonly environment_name: string;
+    readonly customer_uuid: string;
+    readonly customer_name: string;
+    readonly operation: string;
+    readonly package: string | null;
+    readonly revision: string;
+    readonly number: number;
+    verdict: DrValidationVerdictEnum;
+    readonly started_at: string | null;
+    readonly finished_at: string | null;
+    /**
+     * How many checks ran.
+     */
+    readonly executed: number | null;
+    /**
+     * How long the restored copy existed, teardown included.
+     */
+    readonly clone_seconds: number | null;
+    /**
+     * Whether the restored copy was removed.
+     */
+    readonly torn_down: boolean | null;
+    /**
+     * The signed report's path in the package store.
+     */
+    readonly report_path: string;
+    readonly report_sha256: string;
+    readonly signature_algorithm: string;
+    readonly public_key_fingerprint: string;
+    /**
+     * Why the operation ended without a summary, when it did: its reason code.
+     */
+    readonly reason_code: string;
+    readonly levels: Array<DrValidationLevel>;
+    readonly created: string;
+};
+
+export type DrValidationVerdictEnum = 'passed' | 'failed' | 'inconclusive';
+
 export type DailyMaintenanceStats = {
     /**
      * Date
@@ -11185,7 +12741,69 @@ export type DemoPresetUser = {
     is_support?: boolean;
 };
 
+export type Dependency = {
+    readonly url: string;
+    readonly uuid: string;
+    readonly environment: string;
+    from_component: string;
+    readonly from_component_name: string;
+    to_component: string;
+    readonly to_component_name: string;
+    /**
+     * depends_on: the component does not start or work without the other one; these give a start order and may not form a cycle. connects_to: traffic only, for information.
+     */
+    type?: string;
+    /**
+     * hard: the component fails when the other one fails. soft: it degrades but keeps working.
+     */
+    criticality?: string;
+    port?: number | null;
+    protocol?: string | null;
+    /**
+     * detected (from security-group rules) or user.
+     */
+    readonly origin: string;
+    /**
+     * A detected dependency is a suggestion until confirmed. One a user adds is confirmed unless they say otherwise.
+     */
+    confirmed?: boolean;
+    /**
+     * A detected dependency the user rejected. Kept so that detecting again does not suggest it again.
+     */
+    dismissed?: boolean;
+    readonly detail: unknown;
+    /**
+     * When the security-group rules stopped admitting this dependency, though they once did; null while they admit it, or for one no rule ever backed.
+     */
+    readonly unbacked_since: string | null;
+    readonly created: string;
+    readonly modified: string;
+};
+
 export type DependencyLogicOperatorEnum = 'and' | 'or';
+
+export type DependencyRequest = {
+    from_component: string;
+    to_component: string;
+    /**
+     * depends_on: the component does not start or work without the other one; these give a start order and may not form a cycle. connects_to: traffic only, for information.
+     */
+    type?: string;
+    /**
+     * hard: the component fails when the other one fails. soft: it degrades but keeps working.
+     */
+    criticality?: string;
+    port?: number | null;
+    protocol?: string | null;
+    /**
+     * A detected dependency is a suggestion until confirmed. One a user adds is confirmed unless they say otherwise.
+     */
+    confirmed?: boolean;
+    /**
+     * A detected dependency the user rejected. Kept so that detecting again does not suggest it again.
+     */
+    dismissed?: boolean;
+};
 
 export type DeploymentModeEnum = 'self_managed' | 'managed';
 
@@ -11229,6 +12847,114 @@ export type DetailResponse = {
 export type DetailState = {
     readonly detail: string;
     readonly state: string;
+};
+
+export type DetectProposedResult = {
+    /**
+     * Possible dependencies that are not suggested, with the reason; low confidence.
+     */
+    hints: Array<DetectionHint>;
+    /**
+     * Rules admitting a whole subnet or range, which do not tell which source calls the component.
+     */
+    broad_rules: Array<BroadRule>;
+    /**
+     * Ports with port security disabled: no security group filters their traffic, so no rule says anything about them.
+     */
+    unfiltered_ports: Array<UnfilteredPort>;
+    /**
+     * High-confidence edges first.
+     */
+    dependencies: Array<DetectedDependency>;
+};
+
+export type DetectRequestRequest = {
+    customer: string;
+    project?: string | null;
+    components: Array<ProposedComponentRequest>;
+};
+
+export type DetectResult = {
+    /**
+     * Possible dependencies that are not suggested, with the reason; low confidence.
+     */
+    hints: Array<DetectionHint>;
+    /**
+     * Rules admitting a whole subnet or range, which do not tell which source calls the component.
+     */
+    broad_rules: Array<BroadRule>;
+    /**
+     * Ports with port security disabled: no security group filters their traffic, so no rule says anything about them.
+     */
+    unfiltered_ports: Array<UnfilteredPort>;
+    /**
+     * The dependencies found now and stored as unconfirmed suggestions. One that is already stored, dismissed ones too, is not repeated.
+     */
+    created: Array<Dependency>;
+};
+
+export type DetectedDependency = {
+    /**
+     * Name of a proposed component.
+     */
+    from_component: string;
+    /**
+     * Name of a proposed component.
+     */
+    to_component: string;
+    /**
+     * depends_on: the component does not start or work without the other one; these give a start order and may not form a cycle. connects_to: traffic only, for information.
+     */
+    type: string;
+    /**
+     * hard: the component fails when the other one fails. soft: it degrades but keeps working.
+     */
+    criticality: string;
+    port: number;
+    protocol: string;
+    /**
+     * high: a rule names this source (a remote group, or a range holding its address alone). low: the rule admits a whole subnet or range, or the hint is a guess; check before relying on it.
+     */
+    confidence: string;
+    detail: {
+        [key: string]: unknown;
+    };
+};
+
+export type DetectionHint = {
+    /**
+     * Name of the component.
+     */
+    from_component: string;
+    /**
+     * Name of the component.
+     */
+    to_component: string;
+    /**
+     * Null when the rule admits any port.
+     */
+    port: number | null;
+    protocol: string | null;
+    /**
+     * high: a rule names this source (a remote group, or a range holding its address alone). low: the rule admits a whole subnet or range, or the hint is a guess; check before relying on it.
+     */
+    confidence: string;
+    /**
+     * Why this is not a suggestion: the rule admits any port from the group, there is no shared network or router, or the egress rules of the source do not admit the traffic.
+     */
+    reason: string;
+    /**
+     * The ingress rule.
+     */
+    rule: {
+        [key: string]: unknown;
+    };
+    /**
+     * The network, subnet or router of the path, when there is one.
+     */
+    via: {
+        [key: string]: unknown;
+    } | null;
 };
 
 export type DetectionMethodEnum = 'automated' | 'self_disclosed' | 'reported' | 'manager_identified';
@@ -11733,6 +13459,32 @@ export type DiscoverVolumeTypesRequestRequest = {
     certificate?: string;
 };
 
+export type DiscoveredResource = {
+    uuid: string;
+    name: string;
+    state: string;
+    project_name: string;
+    plan_name: string;
+};
+
+export type Discovery = {
+    suggestions: Array<ComponentSuggestion>;
+    held: Array<HeldResource>;
+    /**
+     * Resources that hold components rather than being one, such as OpenStack tenants and Rancher clusters, which no infosystem holds. They are not suggested; one can still be bound by hand.
+     */
+    containers: Array<ContainerResource>;
+};
+
+export type DiscoveryRequestRequest = {
+    customer: string;
+    project?: string | null;
+    /**
+     * Limit the suggestions, and the held resources listed, to these resources. A suggested name pattern still takes none of the organization's other resources.
+     */
+    resources?: Array<string> | null;
+};
+
 export type DiskFormatEnum = 'qcow2' | 'raw' | 'vhd' | 'vmdk' | 'vdi' | 'iso' | 'aki' | 'ami' | 'ari';
 
 export type DisplayLimitConfig = {
@@ -11786,6 +13538,131 @@ export type DocsSearchSwitchedOff = {
 
 export type DocsSearchUnavailable = {
     detail: string;
+};
+
+export type DraftApplyRequestRequest = {
+    components: Array<DraftComponentRequest>;
+    customer?: string;
+    /**
+     * Where the resources would be ordered; the first project of the organization if empty.
+     */
+    project?: string | null;
+    tier?: TierEnum;
+    kind?: EnvironmentKindEnum;
+    /**
+     * The offering uuid to use, by template component uuid.
+     */
+    choices?: {
+        [key: string]: string;
+    };
+    /**
+     * The environment's sizing as a share of production's, 1 being the same; the environment kind's own if empty.
+     */
+    scale?: string | null;
+    /**
+     * Whether the environment runs one of each function instead of as many as production; the environment kind's own if empty.
+     */
+    one_of_each?: boolean | null;
+    /**
+     * The category of the runtime platform the compute functions run on, one of the platforms listed; as the template names if empty.
+     */
+    platform?: string | null;
+    /**
+     * Adds the environment to this infosystem; a new one is created otherwise.
+     */
+    infosystem?: string | null;
+    /**
+     * The name of the new infosystem.
+     */
+    name?: string;
+    environment_name?: string;
+};
+
+export type DraftComponentRequest = {
+    /**
+     * The caller's id for the function, 32 hex digits: choices and exclusions name it.
+     */
+    uuid: string;
+    name: string;
+    role?: ComponentRoleEnum;
+    category: string;
+    offering_type?: string;
+    /**
+     * Amounts by category component type, such as vcpu, ram, storage.
+     */
+    sizing: {
+        [key: string]: number;
+    };
+    count?: number;
+};
+
+export type DraftCostPlanRequestRequest = {
+    components: Array<DraftComponentRequest>;
+    /**
+     * Price for this organization: only the plans it may order, at their own prices, before its discounts and credit. Without it, the list prices of the offerings every organization may order.
+     */
+    customer?: string | null;
+    /**
+     * Where the resources would be ordered; the first project of the organization if empty.
+     */
+    project?: string | null;
+    tier?: TierEnum;
+    /**
+     * The offering uuid to use, by template component uuid.
+     */
+    choices?: {
+        [key: string]: string;
+    };
+    /**
+     * The category of the runtime platform the compute functions run on, one of the platforms listed; as the template names if empty.
+     */
+    platform?: string | null;
+    /**
+     * Services ordered with the infosystem, priced beside it.
+     */
+    services?: Array<ServiceItemRequest>;
+    /**
+     * The environments to price, in order; at least one of kind production, whose offerings the others use.
+     */
+    environments?: Array<CostPlanEnvironmentRequest>;
+    /**
+     * Template component uuids left out of a phase, by environment kind (test, staging, production).
+     */
+    excluded?: {
+        [key: string]: Array<string>;
+    };
+};
+
+export type DraftQuoteRequestRequest = {
+    components: Array<DraftComponentRequest>;
+    /**
+     * Price for this organization: only the plans it may order, at their own prices, before its discounts and credit. Without it, the list prices of the offerings every organization may order.
+     */
+    customer?: string | null;
+    /**
+     * Where the resources would be ordered; the first project of the organization if empty.
+     */
+    project?: string | null;
+    tier?: TierEnum;
+    kind?: EnvironmentKindEnum;
+    /**
+     * The offering uuid to use, by template component uuid.
+     */
+    choices?: {
+        [key: string]: string;
+    };
+    /**
+     * The environment's sizing as a share of production's, 1 being the same; the environment kind's own if empty.
+     */
+    scale?: string | null;
+    /**
+     * Whether the environment runs one of each function instead of as many as production; the environment kind's own if empty.
+     */
+    one_of_each?: boolean | null;
+    /**
+     * The category of the runtime platform the compute functions run on, one of the platforms listed; as the template names if empty.
+     */
+    platform?: string | null;
 };
 
 export type DryRun = {
@@ -12428,11 +14305,262 @@ export type EndpointUuidRequest = {
 
 export type EntityTypeEnum = 'company' | 'startup' | 'nonprofit' | 'government' | 'other';
 
+export type EnvironmentCapacity = {
+    uuid: string;
+    name: string;
+    kind: string;
+    /**
+     * The limits of the live resources bound to the environment's components in the category, summed by category component type.
+     */
+    amounts: {
+        [key: string]: number;
+    };
+    /**
+     * How many resources the amounts are summed from.
+     */
+    resources_count: number;
+};
+
+export type EnvironmentKindEnum = 'production' | 'staging' | 'test' | 'development';
+
 export type EscalateIssueRequest = {
     /**
      * Reason for escalation.
      */
     reason: string;
+};
+
+export type Estimate = {
+    year: number;
+    month: number;
+    /**
+     * Recurring cost of the whole organization in the month. Null for a user who holds no role in the organization itself, only in some of its projects: the totals cover the whole organization.
+     */
+    monthly: EstimateTotal | null;
+    /**
+     * Recurring cost of the whole organization over a year. Null for a user who holds no role in the organization itself, only in some of its projects: the totals cover the whole organization.
+     */
+    yearly: EstimateTotal | null;
+    /**
+     * The sum of one_off_lines.
+     */
+    one_off: string;
+    /**
+     * The current monthly cost of the infosystem's bound resources. Null for a user who holds no role in the organization itself while some of those resources are in projects they have no role in.
+     */
+    environment_current_monthly: string | null;
+    /**
+     * Recurring monthly cost of the infosystem's bound resources and of the resources the changes add, before and after. Null as environment_current_monthly is.
+     */
+    environment_monthly: EstimateTotal | null;
+    /**
+     * The same resources' recurring cost over a year, scaled as yearly is. Null as environment_current_monthly is.
+     */
+    environment_yearly: EstimateTotal | null;
+    /**
+     * How the changes move the monthly cost of the organization's other resources, through volume discounts they share. Null for a user who holds no role in the organization itself, only in some of its projects: the totals cover the whole organization.
+     */
+    other_resources_monthly_difference: string | null;
+    /**
+     * One entry per resource bound to the infosystem and per resource the changes add. For a user who holds no role in the organization itself, only the resources of their projects, and none of components whose connections are hidden from them.
+     */
+    resources: Array<EstimateResource>;
+    /**
+     * Recurring cost per resource and component, before and after. For a user who holds no role in the organization itself, only the resources of their projects.
+     */
+    lines: Array<EstimateLine>;
+    one_off_lines: Array<EstimateOneOffLine>;
+    not_estimated: Array<EstimateNotEstimated>;
+    /**
+     * The infosystem's references, which cost nothing here: the referenced component is priced in the infosystem that owns it.
+     */
+    included: Array<EstimateIncluded>;
+    /**
+     * The infosystem's components that other infosystems refer to. Their cost is counted here only.
+     */
+    shared: Array<EstimateShared>;
+};
+
+export type EstimateChangeActionEnum = 'resize' | 'switch' | 'add' | 'remove';
+
+export type EstimateChangeRequest = {
+    action: EstimateChangeActionEnum;
+    resource?: string | null;
+    plan?: string | null;
+    component?: string | null;
+    project?: string | null;
+    limits?: {
+        [key: string]: number;
+    };
+    name?: string;
+};
+
+export type EstimateComponentRef = {
+    uuid: string;
+    name: string;
+};
+
+export type EstimateIncluded = {
+    component_uuid: string;
+    component_name: string;
+    /**
+     * Null, as are the other owner fields, when the reference is broken or the caller may not see the owner's infosystem.
+     */
+    owner_component_uuid: string | null;
+    owner_component_name: string | null;
+    owner_environment_uuid: string | null;
+    owner_environment_name: string | null;
+    /**
+     * The referenced component was deleted.
+     */
+    broken: boolean;
+};
+
+export type EstimateLine = {
+    resource_uuid: string;
+    resource_name: string;
+    component_type: string;
+    billing_type: string;
+    unit: string;
+    is_discount: boolean;
+    current: string;
+    changed: string;
+    difference: string;
+};
+
+export type EstimateNotEstimated = {
+    resource_uuid: string;
+    resource_name: string;
+    component_type: string;
+    unit_price: string;
+    reason: string;
+};
+
+export type EstimateOneOffLine = {
+    resource_name: string;
+    component_type: string;
+    billing_type: string;
+    price: string;
+};
+
+export type EstimateRequestRequest = {
+    changes: Array<EstimateChangeRequest>;
+    /**
+     * First day of the reference month, not before the current one; defaults to next month.
+     */
+    month?: string | null;
+};
+
+export type EstimateResource = {
+    /**
+     * Null for a resource the changes add.
+     */
+    uuid: string | null;
+    /**
+     * For an added resource, the position of its change.
+     */
+    change_index: number | null;
+    name: string;
+    project_uuid: string | null;
+    project_name: string;
+    /**
+     * The first of the components the resource is bound to.
+     */
+    component_uuid: string | null;
+    component_name: string;
+    /**
+     * Every component of the infosystem the resource is bound to, or the planned component an addition comes from.
+     */
+    components: Array<EstimateComponentRef>;
+    offering_uuid: string | null;
+    offering_name: string;
+    offering_type: string;
+    plan_uuid: string | null;
+    plan_name: string;
+    plan_unit: string;
+    changed_plan_uuid: string | null;
+    changed_plan_name: string;
+    changed_plan_unit: string;
+    limits: {
+        [key: string]: number;
+    };
+    changed_limits: {
+        [key: string]: number;
+    };
+    /**
+     * Recurring monthly cost now.
+     */
+    current: string;
+    /**
+     * Recurring monthly cost after the changes.
+     */
+    changed: string;
+    difference: string;
+    /**
+     * One of unchanged, resized, switched, removed, added.
+     */
+    status: string;
+    /**
+     * The plan has no priced recurring component: the resource costs nothing a month as far as the plan says.
+     */
+    unpriced: boolean;
+    /**
+     * Priced usage-based components, which are not estimated.
+     */
+    usage_components: Array<EstimateUsageComponent>;
+    /**
+     * Per component of the plan: unit price and monthly cost.
+     */
+    prices: Array<EstimateResourcePrice>;
+};
+
+export type EstimateResourcePrice = {
+    type: string;
+    name: string;
+    measured_unit: string;
+    /**
+     * fixed, usage, limit, one, few, or blank for a cost the plan no longer lists.
+     */
+    billing_type: string;
+    /**
+     * Price per measured unit and plan unit, on the plan the resource is on after the changes.
+     */
+    unit_price: string;
+    /**
+     * Monthly cost of this component now.
+     */
+    current: string;
+    /**
+     * Monthly cost after the changes.
+     */
+    changed: string;
+    difference: string;
+};
+
+export type EstimateShared = {
+    component_uuid: string;
+    component_name: string;
+    /**
+     * How many other infosystems refer to the component.
+     */
+    used_by_count: number;
+    /**
+     * Those of them the caller may see.
+     */
+    used_by: Array<InfosystemEnvironmentRef>;
+};
+
+export type EstimateTotal = {
+    current: string;
+    changed: string;
+    difference: string;
+};
+
+export type EstimateUsageComponent = {
+    type: string;
+    name: string;
+    measured_unit: string;
+    unit_price: string;
 };
 
 export type EthertypeEnum = 'IPv4' | 'IPv6';
@@ -12598,6 +14726,8 @@ export type EventCount = {
     count: number;
 };
 
+export type EventEnum = 'accepted' | 'started' | 'state-changed' | 'progress' | 'package-stored' | 'validation-summary' | 'completed' | 'failed' | 'aborted';
+
 export type EventGroupsEnum = 'access_subnets' | 'admin' | 'auth' | 'call' | 'chat' | 'credits' | 'customers' | 'invoices' | 'mcp' | 'offering_accounting' | 'onboarding' | 'openstack_floating_ip' | 'openstack_network' | 'openstack_port' | 'openstack_rbac' | 'openstack_resources' | 'openstack_router' | 'openstack_security_group' | 'openstack_subnet' | 'permissions' | 'policies' | 'projects' | 'proposal' | 'providers' | 'resources' | 'review' | 'ssh' | 'support' | 'users' | 'terms_of_service';
 
 export type EventMetadataResponse = {
@@ -12605,7 +14735,7 @@ export type EventMetadataResponse = {
      * Map of event group keys to lists of event type enums from EventType
      */
     event_groups: {
-        [key: string]: Array<'access_subnet_creation_succeeded' | 'access_subnet_deletion_succeeded' | 'access_subnet_update_succeeded' | 'offering_access_subnet_creation_succeeded' | 'offering_access_subnet_deletion_succeeded' | 'offering_access_subnet_update_succeeded' | 'allowed_offerings_have_been_updated' | 'admin_object_created' | 'admin_object_deleted' | 'admin_object_updated' | 'attachment_created' | 'attachment_deleted' | 'attachment_updated' | 'auth_logged_in_with_saml2' | 'auth_logged_in_with_username' | 'auth_logged_in_with_oauth' | 'auth_logged_in_with_valimo' | 'auth_logged_in_to_admin_site' | 'auth_logged_out' | 'auth_logged_out_with_saml2' | 'auth_login_failed_with_username' | 'auth_login_failed_with_oauth' | 'auth_login_failed_with_saml2' | 'auth_login_failed_with_valimo' | 'auth_login_failed_to_admin_site' | 'block_creation_of_new_resources' | 'block_modification_of_existing_resources' | 'call_document_added' | 'call_document_removed' | 'create_of_affiliate_by_staff' | 'create_of_credit_by_staff' | 'create_of_project_credit_by_staff' | 'credit_reclassified_as_paid' | 'credit_topped_up' | 'custom_notification' | 'customer_creation_succeeded' | 'customer_deletion_succeeded' | 'customer_update_succeeded' | 'customer_permission_review_created' | 'customer_permission_review_closed' | 'droplet_resize_scheduled' | 'droplet_resize_succeeded' | 'freeipa_profile_created' | 'freeipa_profile_deleted' | 'freeipa_profile_disabled' | 'freeipa_profile_enabled' | 'granted_credit_expired' | 'invoice_canceled' | 'invoice_created' | 'invoice_item_created' | 'invoice_item_deleted' | 'invoice_item_updated' | 'invoice_paid' | 'issue_creation_succeeded' | 'issue_deletion_succeeded' | 'issue_update_succeeded' | 'marketplace_offering_component_created' | 'marketplace_offering_component_deleted' | 'marketplace_offering_component_updated' | 'marketplace_offering_created' | 'marketplace_offering_deleted' | 'marketplace_offering_merge_created' | 'marketplace_offering_merge_executed' | 'marketplace_offering_merge_failed' | 'marketplace_offering_merge_undone' | 'marketplace_offering_merge_verification_failed' | 'marketplace_offering_updated' | 'marketplace_offering_options_updated' | 'marketplace_offering_resource_options_updated' | 'marketplace_offering_user_created' | 'marketplace_offering_user_creation_failed' | 'marketplace_offering_user_updated' | 'marketplace_offering_user_deleted' | 'marketplace_offering_user_initial_password_set' | 'marketplace_offering_user_initial_password_revealed' | 'marketplace_offering_user_initial_password_cleared' | 'marketplace_offering_user_restriction_updated' | 'marketplace_provider_project_group_gid_updated' | 'marketplace_order_approved' | 'marketplace_order_completed' | 'marketplace_order_created' | 'marketplace_order_failed' | 'marketplace_order_rejected' | 'marketplace_order_terminated' | 'marketplace_order_unlinked' | 'marketplace_plan_archived' | 'marketplace_plan_component_current_price_updated' | 'marketplace_plan_component_future_price_updated' | 'marketplace_plan_component_quota_updated' | 'marketplace_plan_created' | 'marketplace_plan_updated' | 'marketplace_plan_deleted' | 'marketplace_resource_create_canceled' | 'marketplace_resource_create_failed' | 'marketplace_resource_create_requested' | 'marketplace_resource_create_succeeded' | 'marketplace_resource_downscaled' | 'marketplace_resource_erred_on_backend' | 'marketplace_resource_paused' | 'marketplace_resource_grace_period_started' | 'marketplace_resource_grace_period_ended' | 'marketplace_resource_grace_period_cancelled' | 'marketplace_resource_terminate_canceled' | 'marketplace_resource_terminate_failed' | 'marketplace_resource_terminate_requested' | 'marketplace_resource_terminate_succeeded' | 'marketplace_resource_unlinked' | 'marketplace_resource_update_canceled' | 'marketplace_resource_update_end_date_succeeded' | 'marketplace_resource_api_key_requested' | 'marketplace_resource_api_key_rotated' | 'marketplace_resource_api_key_paused' | 'marketplace_resource_api_key_resumed' | 'marketplace_resource_api_key_updated' | 'marketplace_resource_api_key_deleted' | 'marketplace_resource_api_key_failed' | 'marketplace_resource_api_key_revealed' | 'marketplace_resource_option_secret_set' | 'marketplace_resource_option_secret_revealed' | 'marketplace_resource_s3_object_downloaded' | 'marketplace_resource_s3_storage_changed' | 'marketplace_resource_update_failed' | 'marketplace_resource_update_limits_failed' | 'marketplace_resource_update_limits_succeeded' | 'marketplace_resource_spending_limits_updated' | 'marketplace_resource_plan_switched' | 'marketplace_resource_project_created' | 'marketplace_resource_project_recovered' | 'marketplace_resource_project_removed' | 'marketplace_resource_update_requested' | 'marketplace_resource_update_succeeded' | 'marketplace_resource_limit_change_request_created' | 'marketplace_resource_limit_change_request_approved' | 'marketplace_resource_limit_change_request_rejected' | 'marketplace_resource_end_date_change_request_created' | 'marketplace_resource_end_date_change_request_approved' | 'marketplace_resource_end_date_change_request_rejected' | 'marketplace_resource_end_date_change_request_canceled' | 'maintenance_announcement_cancelled' | 'maintenance_announcement_completed' | 'maintenance_announcement_created' | 'maintenance_announcement_deleted' | 'maintenance_announcement_scheduled' | 'maintenance_announcement_started' | 'maintenance_announcement_unscheduled' | 'maintenance_announcement_updated' | 'notify_external_user' | 'notify_organization_owners' | 'notify_project_team' | 'openstack_floating_ip_attached' | 'openstack_floating_ip_connected' | 'openstack_floating_ip_description_updated' | 'openstack_floating_ip_detached' | 'openstack_floating_ip_disconnected' | 'openstack_instance_security_groups_changed' | 'openstack_network_cleaned' | 'openstack_network_created' | 'openstack_network_deleted' | 'openstack_network_imported' | 'openstack_network_pulled' | 'openstack_network_updated' | 'openstack_load_balancer_created' | 'openstack_load_balancer_updated' | 'openstack_load_balancer_deleted' | 'openstack_load_balancer_security_groups_changed' | 'openstack_listener_created' | 'openstack_listener_updated' | 'openstack_listener_deleted' | 'openstack_pool_created' | 'openstack_pool_updated' | 'openstack_pool_deleted' | 'openstack_pool_member_created' | 'openstack_pool_member_updated' | 'openstack_pool_member_deleted' | 'openstack_port_cleaned' | 'openstack_port_created' | 'openstack_port_deleted' | 'openstack_port_imported' | 'openstack_port_pulled' | 'openstack_port_updated' | 'openstack_port_security_enabled' | 'openstack_port_security_disabled' | 'openstack_port_allowed_address_pairs_changed' | 'openstack_port_security_groups_changed' | 'openstack_rbac_policy_created' | 'openstack_rbac_policy_deleted' | 'openstack_router_interface_added' | 'openstack_router_interface_removed' | 'openstack_router_updated' | 'openstack_subnet_host_routes_changed' | 'openstack_security_group_cleaned' | 'openstack_security_group_created' | 'openstack_security_group_deleted' | 'openstack_security_group_imported' | 'openstack_security_group_pulled' | 'openstack_security_group_rule_cleaned' | 'openstack_security_group_rule_created' | 'openstack_security_group_rule_deleted' | 'openstack_security_group_rule_imported' | 'openstack_security_group_rule_updated' | 'openstack_security_group_rules_changed' | 'openstack_security_group_updated' | 'openstack_security_group_added_remotely' | 'openstack_security_group_removed_remotely' | 'openstack_security_group_added_locally' | 'openstack_security_group_removed_locally' | 'openstack_server_group_cleaned' | 'openstack_server_group_created' | 'openstack_server_group_deleted' | 'openstack_server_group_imported' | 'openstack_server_group_pulled' | 'openstack_subnet_cleaned' | 'openstack_subnet_created' | 'openstack_subnet_deleted' | 'openstack_subnet_imported' | 'openstack_subnet_pulled' | 'openstack_subnet_updated' | 'openstack_tenant_federated_role_granted' | 'openstack_tenant_federated_role_revoked' | 'openstack_tenant_quota_limit_updated' | 'payment_added' | 'payment_created' | 'payment_removed' | 'policy_created' | 'policy_deleted' | 'policy_notification' | 'policy_updated' | 'project_creation_succeeded' | 'project_deletion_succeeded' | 'project_deletion_triggered' | 'project_update_request_approved' | 'project_update_request_created' | 'project_update_request_rejected' | 'project_end_date_change_request_approved' | 'project_end_date_change_request_created' | 'project_end_date_change_request_rejected' | 'project_update_succeeded' | 'project_permission_review_created' | 'project_permission_review_closed' | 'proposal_applicant_responded' | 'proposal_award_changed' | 'proposal_edited_for_applicant' | 'proposal_automatic_decision_deferred' | 'proposal_budget_overridden' | 'proposal_canceled' | 'proposal_change_request_closed' | 'proposal_changes_requested' | 'proposal_changes_submitted' | 'proposal_contribution_reopened' | 'proposal_contribution_submitted' | 'proposal_document_added' | 'proposal_created' | 'proposal_draft_carried_over' | 'proposal_document_removed' | 'proposal_decision_held' | 'proposal_decision_published' | 'proposal_decision_reopened' | 'proposal_evaluator_assigned' | 'proposal_evaluator_revoked' | 'proposal_panel_changed' | 'proposal_rejected_at_round_completion' | 'proposal_report_released' | 'proposal_run_closed' | 'proposal_run_opened' | 'proposal_step_completed' | 'proposal_step_skipped' | 'proposal_step_started' | 'proposal_step_withdrawn' | 'proposal_steps_decided_in_bulk' | 'proposal_submitted' | 'proposal_workflow_advanced' | 'proposal_workflow_notification_sent' | 'proposal_notification_sent' | 'proposal_reviewers_notified' | 'round_closed' | 'round_decision_started' | 'round_evaluation_started' | 'round_results_adopted' | 'round_report_reopened' | 'round_report_submitted' | 'round_results_published' | 'round_step_opened' | 'round_allocated_in_submission_order' | 'round_undecided_proposals_rejected' | 'query_executed' | 'increase_of_customer_credit_due_to_affiliate_fee' | 'reduction_of_customer_credit' | 'reduction_of_customer_credit_due_to_minimal_consumption' | 'reduction_of_customer_expected_consumption' | 'reduction_of_project_credit' | 'reduction_of_project_credit_due_to_minimal_consumption' | 'reduction_of_project_expected_consumption' | 'request_downscaling' | 'request_pausing' | 'request_slurm_resource_downscaling' | 'request_slurm_resource_pausing' | 'reset_downscaling' | 'reset_member_restriction' | 'reset_pausing' | 'resource_assign_floating_ip_failed' | 'resource_assign_floating_ip_scheduled' | 'resource_assign_floating_ip_succeeded' | 'resource_attach_failed' | 'resource_attach_scheduled' | 'resource_attach_succeeded' | 'resource_backup_creation_failed' | 'resource_backup_creation_scheduled' | 'resource_backup_creation_succeeded' | 'resource_backup_deletion_failed' | 'resource_backup_deletion_scheduled' | 'resource_backup_deletion_succeeded' | 'resource_backup_restoration_failed' | 'resource_backup_restoration_scheduled' | 'resource_backup_restoration_succeeded' | 'resource_change_flavor_failed' | 'resource_change_flavor_scheduled' | 'resource_change_flavor_succeeded' | 'resource_creation_failed' | 'resource_creation_scheduled' | 'resource_creation_succeeded' | 'resource_deletion_failed' | 'resource_deletion_scheduled' | 'resource_deletion_succeeded' | 'resource_detach_failed' | 'resource_detach_scheduled' | 'resource_detach_succeeded' | 'resource_extend_failed' | 'resource_extend_scheduled' | 'resource_extend_succeeded' | 'resource_extend_volume_failed' | 'resource_extend_volume_scheduled' | 'resource_extend_volume_succeeded' | 'resource_hard_reboot_failed' | 'resource_hard_reboot_scheduled' | 'resource_hard_reboot_succeeded' | 'resource_import_succeeded' | 'resource_pull_failed' | 'resource_pull_scheduled' | 'resource_pull_succeeded' | 'resource_rescue_failed' | 'resource_rescue_scheduled' | 'resource_rescue_succeeded' | 'resource_restart_failed' | 'resource_restart_scheduled' | 'resource_restart_succeeded' | 'resource_retype_failed' | 'resource_retype_scheduled' | 'resource_retype_succeeded' | 'resource_robot_account_created' | 'resource_robot_account_deleted' | 'resource_robot_account_state_changed' | 'resource_robot_account_updated' | 'resource_start_failed' | 'resource_start_scheduled' | 'resource_start_succeeded' | 'resource_stop_failed' | 'resource_stop_scheduled' | 'resource_stop_succeeded' | 'resource_unassign_floating_ip_failed' | 'resource_unassign_floating_ip_scheduled' | 'resource_unassign_floating_ip_succeeded' | 'resource_unrescue_failed' | 'resource_unrescue_scheduled' | 'resource_unrescue_succeeded' | 'resource_update_allowed_address_pairs_failed' | 'resource_update_allowed_address_pairs_scheduled' | 'resource_update_allowed_address_pairs_succeeded' | 'resource_update_floating_ips_failed' | 'resource_update_floating_ips_scheduled' | 'resource_update_floating_ips_succeeded' | 'resource_update_metadata_failed' | 'resource_update_metadata_scheduled' | 'resource_update_metadata_succeeded' | 'resource_update_ports_failed' | 'resource_update_ports_scheduled' | 'resource_update_ports_succeeded' | 'resource_update_security_groups_failed' | 'resource_update_security_groups_scheduled' | 'resource_update_security_groups_succeeded' | 'resource_update_succeeded' | 'restrict_members' | 'review_accepted' | 'review_assigned' | 'review_canceled' | 'review_declined' | 'review_rejected' | 'review_submitted' | 'reviewer_workload_limit_overridden' | 'reviewer_invitation_force_accepted' | 'review_assignment_force_unblocked' | 'review_assignments_closed_on_leaving_pool' | 'reviewer_standing_changed' | 'reviewer_publication_requested' | 'reviewer_publication_approved' | 'reviewer_publication_rejected' | 'role_cloned' | 'role_concealed' | 'role_definition_created' | 'role_definition_deleted' | 'role_definition_updated' | 'role_disabled' | 'role_enabled' | 'role_granted' | 'role_revealed' | 'role_revoked' | 'role_updated' | 'roll_back_customer_credit' | 'roll_back_project_credit' | 'service_account_created' | 'service_account_deleted' | 'service_account_updated' | 'set_to_zero_overdue_credit' | 'slurm_policy_evaluation' | 'ssh_key_creation_succeeded' | 'ssh_key_deletion_succeeded' | 'terminate_resources' | 'token_created' | 'token_lifetime_updated' | 'token_viewed' | 'update_of_affiliate_by_staff' | 'update_of_credit_by_staff' | 'update_of_project_credit_by_staff' | 'automatic_credit_adjustment' | 'user_activated' | 'user_blocked' | 'user_creation_succeeded' | 'user_data_accessed' | 'user_deactivated' | 'user_deactivated_no_roles' | 'user_deletion_succeeded' | 'user_details_update_succeeded' | 'user_has_been_created_by_staff' | 'user_password_updated' | 'user_password_updated_by_staff' | 'user_password_removed_by_staff' | 'matrix_password_generated' | 'matrix_recovery_key_escrowed' | 'matrix_recovery_key_viewed' | 'matrix_encryption_reset_started' | 'user_update_succeeded' | 'user_group_invitation_updated' | 'user_invitation_created' | 'user_invitation_resent' | 'user_invitation_approved' | 'user_invitation_rejected' | 'user_invitation_canceled' | 'user_invitation_accepted' | 'user_invitation_updated' | 'user_invitation_deleted' | 'terms_of_service_consent_granted' | 'terms_of_service_consent_revoked' | 'terms_of_service_replaced' | 'user_terms_of_service_accepted' | 'chat_session_accessed' | 'chat_thread_accessed' | 'chat_injection_detected' | 'chat_pii_detected' | 'chat_feedback_submitted' | 'chat_user_footprint_viewed' | 'chat_access_explained' | 'mcp_tool_called' | 'feedback_survey_answered' | 'feedback_report_created' | 'feedback_report_deleted' | 'onboarding_verification_deleted' | 'onboarding_verification_deleted_by_task' | 'pat_created' | 'feature_rule_created' | 'feature_rule_updated' | 'feature_rule_deleted' | 'micro_app_setting_updated' | 'pat_revoked' | 'pat_rotated' | 'pat_expired' | 'pat_used_from_new_ip' | 'pat_access_denied_from_ip' | 'pat_network_acl_updated' | 'pat_bindings_updated' | 'dedicated_user_created' | 'service_account_signed_in' | 'pat_authentication_rejected' | 'oauth_consent_granted' | 'oauth_consent_denied' | 'oauth_connected_app_revoked' | 'oidc_token_revoked' | 'oidc_token_refresh_failed' | 'passkey_registered' | 'passkey_renamed' | 'passkey_revoked' | 'passkey_revoked_by_staff' | 'passkey_authentication_succeeded' | 'passkey_authentication_failed' | 'reauthentication_granted' | 'reauthentication_failed' | 'reauthentication_refused' | 'reauthentication_grant_used' | 'reauthentication_waived' | 'event_consumer_registered_with_broad_credential' | 'event_consumer_webhook_updated' | 'event_consumer_resync_requested'>;
+        [key: string]: Array<'access_subnet_creation_succeeded' | 'access_subnet_deletion_succeeded' | 'access_subnet_update_succeeded' | 'offering_access_subnet_creation_succeeded' | 'offering_access_subnet_deletion_succeeded' | 'offering_access_subnet_update_succeeded' | 'allowed_offerings_have_been_updated' | 'admin_object_created' | 'admin_object_deleted' | 'admin_object_updated' | 'attachment_created' | 'attachment_deleted' | 'attachment_updated' | 'auth_logged_in_with_saml2' | 'auth_logged_in_with_username' | 'auth_logged_in_with_oauth' | 'auth_logged_in_with_valimo' | 'auth_logged_in_to_admin_site' | 'auth_logged_out' | 'auth_logged_out_with_saml2' | 'auth_login_failed_with_username' | 'auth_login_failed_with_oauth' | 'auth_login_failed_with_saml2' | 'auth_login_failed_with_valimo' | 'auth_login_failed_to_admin_site' | 'block_creation_of_new_resources' | 'block_modification_of_existing_resources' | 'call_document_added' | 'call_document_removed' | 'create_of_affiliate_by_staff' | 'create_of_credit_by_staff' | 'create_of_project_credit_by_staff' | 'credit_reclassified_as_paid' | 'credit_topped_up' | 'custom_notification' | 'customer_creation_succeeded' | 'customer_deletion_succeeded' | 'customer_update_succeeded' | 'customer_permission_review_created' | 'customer_permission_review_closed' | 'droplet_resize_scheduled' | 'droplet_resize_succeeded' | 'freeipa_profile_created' | 'freeipa_profile_deleted' | 'freeipa_profile_disabled' | 'freeipa_profile_enabled' | 'granted_credit_expired' | 'invoice_canceled' | 'invoice_created' | 'invoice_item_created' | 'invoice_item_deleted' | 'invoice_item_updated' | 'invoice_paid' | 'issue_creation_succeeded' | 'issue_deletion_succeeded' | 'issue_update_succeeded' | 'marketplace_offering_component_created' | 'marketplace_offering_component_deleted' | 'marketplace_offering_component_updated' | 'marketplace_offering_created' | 'marketplace_offering_deleted' | 'marketplace_offering_merge_created' | 'marketplace_offering_merge_executed' | 'marketplace_offering_merge_failed' | 'marketplace_offering_merge_undone' | 'marketplace_offering_merge_verification_failed' | 'marketplace_offering_updated' | 'marketplace_offering_options_updated' | 'marketplace_offering_resource_options_updated' | 'marketplace_offering_user_created' | 'marketplace_offering_user_creation_failed' | 'marketplace_offering_user_updated' | 'marketplace_offering_user_deleted' | 'marketplace_offering_user_initial_password_set' | 'marketplace_offering_user_initial_password_revealed' | 'marketplace_offering_user_initial_password_cleared' | 'marketplace_offering_user_restriction_updated' | 'marketplace_provider_project_group_gid_updated' | 'marketplace_order_approved' | 'marketplace_order_completed' | 'marketplace_order_created' | 'marketplace_order_failed' | 'marketplace_order_rejected' | 'marketplace_order_terminated' | 'marketplace_order_unlinked' | 'marketplace_plan_archived' | 'marketplace_plan_component_current_price_updated' | 'marketplace_plan_component_future_price_updated' | 'marketplace_plan_component_quota_updated' | 'marketplace_plan_created' | 'marketplace_plan_updated' | 'marketplace_plan_deleted' | 'marketplace_resource_create_canceled' | 'marketplace_resource_create_failed' | 'marketplace_resource_create_requested' | 'marketplace_resource_create_succeeded' | 'marketplace_resource_downscaled' | 'marketplace_resource_erred_on_backend' | 'marketplace_resource_paused' | 'marketplace_resource_grace_period_started' | 'marketplace_resource_grace_period_ended' | 'marketplace_resource_grace_period_cancelled' | 'marketplace_resource_terminate_canceled' | 'marketplace_resource_terminate_failed' | 'marketplace_resource_terminate_requested' | 'marketplace_resource_terminate_succeeded' | 'marketplace_resource_unlinked' | 'marketplace_resource_update_canceled' | 'marketplace_resource_update_end_date_succeeded' | 'marketplace_resource_api_key_requested' | 'marketplace_resource_api_key_rotated' | 'marketplace_resource_api_key_paused' | 'marketplace_resource_api_key_resumed' | 'marketplace_resource_api_key_updated' | 'marketplace_resource_api_key_deleted' | 'marketplace_resource_api_key_failed' | 'marketplace_resource_api_key_revealed' | 'marketplace_resource_option_secret_set' | 'marketplace_resource_option_secret_revealed' | 'marketplace_resource_s3_object_downloaded' | 'marketplace_resource_s3_storage_changed' | 'marketplace_resource_update_failed' | 'marketplace_resource_update_limits_failed' | 'marketplace_resource_update_limits_succeeded' | 'marketplace_resource_spending_limits_updated' | 'marketplace_resource_plan_switched' | 'marketplace_resource_project_created' | 'marketplace_resource_project_recovered' | 'marketplace_resource_project_removed' | 'marketplace_resource_update_requested' | 'marketplace_resource_update_succeeded' | 'marketplace_resource_limit_change_request_created' | 'marketplace_resource_limit_change_request_approved' | 'marketplace_resource_limit_change_request_rejected' | 'marketplace_resource_end_date_change_request_created' | 'marketplace_resource_end_date_change_request_approved' | 'marketplace_resource_end_date_change_request_rejected' | 'marketplace_resource_end_date_change_request_canceled' | 'maintenance_announcement_cancelled' | 'maintenance_announcement_completed' | 'maintenance_announcement_created' | 'maintenance_announcement_deleted' | 'maintenance_announcement_scheduled' | 'maintenance_announcement_started' | 'maintenance_announcement_unscheduled' | 'maintenance_announcement_updated' | 'notify_external_user' | 'notify_organization_owners' | 'notify_project_team' | 'openstack_floating_ip_attached' | 'openstack_floating_ip_connected' | 'openstack_floating_ip_description_updated' | 'openstack_floating_ip_detached' | 'openstack_floating_ip_disconnected' | 'openstack_instance_security_groups_changed' | 'openstack_network_cleaned' | 'openstack_network_created' | 'openstack_network_deleted' | 'openstack_network_imported' | 'openstack_network_pulled' | 'openstack_network_updated' | 'openstack_load_balancer_created' | 'openstack_load_balancer_updated' | 'openstack_load_balancer_deleted' | 'openstack_load_balancer_security_groups_changed' | 'openstack_listener_created' | 'openstack_listener_updated' | 'openstack_listener_deleted' | 'openstack_pool_created' | 'openstack_pool_updated' | 'openstack_pool_deleted' | 'openstack_pool_member_created' | 'openstack_pool_member_updated' | 'openstack_pool_member_deleted' | 'openstack_port_cleaned' | 'openstack_port_created' | 'openstack_port_deleted' | 'openstack_port_imported' | 'openstack_port_pulled' | 'openstack_port_updated' | 'openstack_port_security_enabled' | 'openstack_port_security_disabled' | 'openstack_port_allowed_address_pairs_changed' | 'openstack_port_security_groups_changed' | 'openstack_rbac_policy_created' | 'openstack_rbac_policy_deleted' | 'openstack_router_interface_added' | 'openstack_router_interface_removed' | 'openstack_router_updated' | 'openstack_subnet_host_routes_changed' | 'openstack_security_group_cleaned' | 'openstack_security_group_created' | 'openstack_security_group_deleted' | 'openstack_security_group_imported' | 'openstack_security_group_pulled' | 'openstack_security_group_rule_cleaned' | 'openstack_security_group_rule_created' | 'openstack_security_group_rule_deleted' | 'openstack_security_group_rule_imported' | 'openstack_security_group_rule_updated' | 'openstack_security_group_rules_changed' | 'openstack_security_group_updated' | 'openstack_security_group_added_remotely' | 'openstack_security_group_removed_remotely' | 'openstack_security_group_added_locally' | 'openstack_security_group_removed_locally' | 'openstack_server_group_cleaned' | 'openstack_server_group_created' | 'openstack_server_group_deleted' | 'openstack_server_group_imported' | 'openstack_server_group_pulled' | 'openstack_subnet_cleaned' | 'openstack_subnet_created' | 'openstack_subnet_deleted' | 'openstack_subnet_imported' | 'openstack_subnet_pulled' | 'openstack_subnet_updated' | 'openstack_tenant_federated_role_granted' | 'openstack_tenant_federated_role_revoked' | 'openstack_tenant_quota_limit_updated' | 'payment_added' | 'payment_created' | 'payment_removed' | 'policy_created' | 'policy_deleted' | 'policy_notification' | 'policy_updated' | 'project_creation_succeeded' | 'project_deletion_succeeded' | 'project_deletion_triggered' | 'project_update_request_approved' | 'project_update_request_created' | 'project_update_request_rejected' | 'project_end_date_change_request_approved' | 'project_end_date_change_request_created' | 'project_end_date_change_request_rejected' | 'project_update_succeeded' | 'project_permission_review_created' | 'project_permission_review_closed' | 'proposal_applicant_responded' | 'proposal_award_changed' | 'proposal_edited_for_applicant' | 'proposal_automatic_decision_deferred' | 'proposal_budget_overridden' | 'proposal_canceled' | 'proposal_change_request_closed' | 'proposal_changes_requested' | 'proposal_changes_submitted' | 'proposal_contribution_reopened' | 'proposal_contribution_submitted' | 'proposal_document_added' | 'proposal_created' | 'proposal_draft_carried_over' | 'proposal_document_removed' | 'proposal_decision_held' | 'proposal_decision_published' | 'proposal_decision_reopened' | 'proposal_evaluator_assigned' | 'proposal_evaluator_revoked' | 'proposal_panel_changed' | 'proposal_rejected_at_round_completion' | 'proposal_report_released' | 'proposal_run_closed' | 'proposal_run_opened' | 'proposal_step_completed' | 'proposal_step_skipped' | 'proposal_step_started' | 'proposal_step_withdrawn' | 'proposal_steps_decided_in_bulk' | 'proposal_submitted' | 'proposal_workflow_advanced' | 'proposal_workflow_notification_sent' | 'proposal_notification_sent' | 'proposal_reviewers_notified' | 'round_closed' | 'round_decision_started' | 'round_evaluation_started' | 'round_results_adopted' | 'round_report_reopened' | 'round_report_submitted' | 'round_results_published' | 'round_step_opened' | 'round_allocated_in_submission_order' | 'round_undecided_proposals_rejected' | 'query_executed' | 'increase_of_customer_credit_due_to_affiliate_fee' | 'reduction_of_customer_credit' | 'reduction_of_customer_credit_due_to_minimal_consumption' | 'reduction_of_customer_expected_consumption' | 'reduction_of_project_credit' | 'reduction_of_project_credit_due_to_minimal_consumption' | 'reduction_of_project_expected_consumption' | 'request_downscaling' | 'request_pausing' | 'request_slurm_resource_downscaling' | 'request_slurm_resource_pausing' | 'reset_downscaling' | 'reset_member_restriction' | 'reset_pausing' | 'resource_assign_floating_ip_failed' | 'resource_assign_floating_ip_scheduled' | 'resource_assign_floating_ip_succeeded' | 'resource_attach_failed' | 'resource_attach_scheduled' | 'resource_attach_succeeded' | 'resource_backup_creation_failed' | 'resource_backup_creation_scheduled' | 'resource_backup_creation_succeeded' | 'resource_backup_deletion_failed' | 'resource_backup_deletion_scheduled' | 'resource_backup_deletion_succeeded' | 'resource_backup_restoration_failed' | 'resource_backup_restoration_scheduled' | 'resource_backup_restoration_succeeded' | 'resource_change_flavor_failed' | 'resource_change_flavor_scheduled' | 'resource_change_flavor_succeeded' | 'resource_creation_failed' | 'resource_creation_scheduled' | 'resource_creation_succeeded' | 'resource_deletion_failed' | 'resource_deletion_scheduled' | 'resource_deletion_succeeded' | 'resource_detach_failed' | 'resource_detach_scheduled' | 'resource_detach_succeeded' | 'resource_extend_failed' | 'resource_extend_scheduled' | 'resource_extend_succeeded' | 'resource_extend_volume_failed' | 'resource_extend_volume_scheduled' | 'resource_extend_volume_succeeded' | 'resource_hard_reboot_failed' | 'resource_hard_reboot_scheduled' | 'resource_hard_reboot_succeeded' | 'resource_import_succeeded' | 'resource_pull_failed' | 'resource_pull_scheduled' | 'resource_pull_succeeded' | 'resource_rescue_failed' | 'resource_rescue_scheduled' | 'resource_rescue_succeeded' | 'resource_restart_failed' | 'resource_restart_scheduled' | 'resource_restart_succeeded' | 'resource_retype_failed' | 'resource_retype_scheduled' | 'resource_retype_succeeded' | 'resource_robot_account_created' | 'resource_robot_account_deleted' | 'resource_robot_account_state_changed' | 'resource_robot_account_updated' | 'resource_start_failed' | 'resource_start_scheduled' | 'resource_start_succeeded' | 'resource_stop_failed' | 'resource_stop_scheduled' | 'resource_stop_succeeded' | 'resource_unassign_floating_ip_failed' | 'resource_unassign_floating_ip_scheduled' | 'resource_unassign_floating_ip_succeeded' | 'resource_unrescue_failed' | 'resource_unrescue_scheduled' | 'resource_unrescue_succeeded' | 'resource_update_allowed_address_pairs_failed' | 'resource_update_allowed_address_pairs_scheduled' | 'resource_update_allowed_address_pairs_succeeded' | 'resource_update_floating_ips_failed' | 'resource_update_floating_ips_scheduled' | 'resource_update_floating_ips_succeeded' | 'resource_update_metadata_failed' | 'resource_update_metadata_scheduled' | 'resource_update_metadata_succeeded' | 'resource_update_ports_failed' | 'resource_update_ports_scheduled' | 'resource_update_ports_succeeded' | 'resource_update_security_groups_failed' | 'resource_update_security_groups_scheduled' | 'resource_update_security_groups_succeeded' | 'resource_update_succeeded' | 'restrict_members' | 'review_accepted' | 'review_assigned' | 'review_canceled' | 'review_declined' | 'review_rejected' | 'review_submitted' | 'reviewer_workload_limit_overridden' | 'reviewer_invitation_force_accepted' | 'review_assignment_force_unblocked' | 'review_assignments_closed_on_leaving_pool' | 'reviewer_standing_changed' | 'reviewer_publication_requested' | 'reviewer_publication_approved' | 'reviewer_publication_rejected' | 'role_cloned' | 'role_concealed' | 'role_definition_created' | 'role_definition_deleted' | 'role_definition_updated' | 'role_disabled' | 'role_enabled' | 'role_granted' | 'role_revealed' | 'role_revoked' | 'role_updated' | 'roll_back_customer_credit' | 'roll_back_project_credit' | 'service_account_created' | 'service_account_deleted' | 'service_account_updated' | 'set_to_zero_overdue_credit' | 'slurm_policy_evaluation' | 'ssh_key_creation_succeeded' | 'ssh_key_deletion_succeeded' | 'terminate_resources' | 'token_created' | 'token_lifetime_updated' | 'token_viewed' | 'update_of_affiliate_by_staff' | 'update_of_credit_by_staff' | 'update_of_project_credit_by_staff' | 'automatic_credit_adjustment' | 'user_activated' | 'user_blocked' | 'user_creation_succeeded' | 'user_data_accessed' | 'user_deactivated' | 'user_deactivated_no_roles' | 'user_deletion_succeeded' | 'user_details_update_succeeded' | 'user_has_been_created_by_staff' | 'user_password_updated' | 'user_password_updated_by_staff' | 'user_password_removed_by_staff' | 'matrix_password_generated' | 'matrix_recovery_key_escrowed' | 'matrix_recovery_key_viewed' | 'matrix_encryption_reset_started' | 'user_update_succeeded' | 'user_group_invitation_updated' | 'user_invitation_created' | 'user_invitation_resent' | 'user_invitation_approved' | 'user_invitation_rejected' | 'user_invitation_canceled' | 'user_invitation_accepted' | 'user_invitation_updated' | 'user_invitation_deleted' | 'terms_of_service_consent_granted' | 'terms_of_service_consent_revoked' | 'terms_of_service_replaced' | 'user_terms_of_service_accepted' | 'chat_session_accessed' | 'chat_thread_accessed' | 'chat_injection_detected' | 'chat_pii_detected' | 'chat_feedback_submitted' | 'chat_user_footprint_viewed' | 'chat_access_explained' | 'mcp_tool_called' | 'feedback_survey_answered' | 'feedback_report_created' | 'feedback_report_deleted' | 'onboarding_verification_deleted' | 'onboarding_verification_deleted_by_task' | 'pat_created' | 'feature_rule_created' | 'feature_rule_updated' | 'feature_rule_deleted' | 'micro_app_setting_updated' | 'pat_revoked' | 'pat_rotated' | 'pat_expired' | 'pat_used_from_new_ip' | 'pat_access_denied_from_ip' | 'pat_network_acl_updated' | 'pat_bindings_updated' | 'dedicated_user_created' | 'service_account_signed_in' | 'pat_authentication_rejected' | 'oauth_consent_granted' | 'oauth_consent_denied' | 'oauth_connected_app_revoked' | 'oidc_token_revoked' | 'oidc_token_refresh_failed' | 'passkey_registered' | 'passkey_renamed' | 'passkey_revoked' | 'passkey_revoked_by_staff' | 'passkey_authentication_succeeded' | 'passkey_authentication_failed' | 'reauthentication_granted' | 'reauthentication_failed' | 'reauthentication_refused' | 'reauthentication_grant_used' | 'reauthentication_waived' | 'dr_operation_timed_out' | 'event_consumer_registered_with_broad_credential' | 'event_consumer_webhook_updated' | 'event_consumer_resync_requested' | 'dr_rpo_breached' | 'dr_rpo_restored' | 'dr_validation_completed' | 'dr_validation_failed' | 'dr_gate_waiting' | 'dr_gate_cleared' | 'dr_gate_timed_out' | 'infosystem_created' | 'infosystem_updated' | 'infosystem_deleted' | 'infosystem_component_created' | 'infosystem_component_updated' | 'infosystem_component_deleted' | 'infosystem_resource_bound' | 'infosystem_resource_unbound' | 'infosystem_dependency_created' | 'infosystem_dependency_detected' | 'infosystem_dependency_confirmed' | 'infosystem_dependency_dismissed' | 'infosystem_dependency_updated' | 'infosystem_dependency_deleted' | 'infosystem_dependency_unbacked' | 'infosystem_dependency_backed' | 'infosystem_offering_promise_updated' | 'dr_policy_updated' | 'dr_store_created' | 'dr_store_updated' | 'dr_store_deleted' | 'dr_profile_created' | 'dr_profile_updated' | 'dr_profile_deleted' | 'dr_gate_created' | 'dr_gate_updated' | 'dr_gate_deleted' | 'dr_operation_requested' | 'dr_operation_claimed' | 'dr_operation_completed' | 'dr_operation_failed' | 'dr_operation_abort_requested' | 'dr_operation_aborted' | 'dr_status_link_created' | 'dr_status_link_revoked'>;
     };
 };
 
@@ -12724,7 +14854,7 @@ export type EventSubscriptionRequest = {
     observable_objects?: Array<EventSubscriptionObservableObjectRequest>;
 };
 
-export type EventTypesEnum = 'access_subnet_creation_succeeded' | 'access_subnet_deletion_succeeded' | 'access_subnet_update_succeeded' | 'offering_access_subnet_creation_succeeded' | 'offering_access_subnet_deletion_succeeded' | 'offering_access_subnet_update_succeeded' | 'allowed_offerings_have_been_updated' | 'admin_object_created' | 'admin_object_deleted' | 'admin_object_updated' | 'attachment_created' | 'attachment_deleted' | 'attachment_updated' | 'auth_logged_in_with_saml2' | 'auth_logged_in_with_username' | 'auth_logged_in_with_oauth' | 'auth_logged_in_with_valimo' | 'auth_logged_in_to_admin_site' | 'auth_logged_out' | 'auth_logged_out_with_saml2' | 'auth_login_failed_with_username' | 'auth_login_failed_with_oauth' | 'auth_login_failed_with_saml2' | 'auth_login_failed_with_valimo' | 'auth_login_failed_to_admin_site' | 'block_creation_of_new_resources' | 'block_modification_of_existing_resources' | 'call_document_added' | 'call_document_removed' | 'create_of_affiliate_by_staff' | 'create_of_credit_by_staff' | 'create_of_project_credit_by_staff' | 'credit_reclassified_as_paid' | 'credit_topped_up' | 'custom_notification' | 'customer_creation_succeeded' | 'customer_deletion_succeeded' | 'customer_update_succeeded' | 'customer_permission_review_created' | 'customer_permission_review_closed' | 'droplet_resize_scheduled' | 'droplet_resize_succeeded' | 'freeipa_profile_created' | 'freeipa_profile_deleted' | 'freeipa_profile_disabled' | 'freeipa_profile_enabled' | 'granted_credit_expired' | 'invoice_canceled' | 'invoice_created' | 'invoice_item_created' | 'invoice_item_deleted' | 'invoice_item_updated' | 'invoice_paid' | 'issue_creation_succeeded' | 'issue_deletion_succeeded' | 'issue_update_succeeded' | 'marketplace_offering_component_created' | 'marketplace_offering_component_deleted' | 'marketplace_offering_component_updated' | 'marketplace_offering_created' | 'marketplace_offering_deleted' | 'marketplace_offering_merge_created' | 'marketplace_offering_merge_executed' | 'marketplace_offering_merge_failed' | 'marketplace_offering_merge_undone' | 'marketplace_offering_merge_verification_failed' | 'marketplace_offering_updated' | 'marketplace_offering_options_updated' | 'marketplace_offering_resource_options_updated' | 'marketplace_offering_user_created' | 'marketplace_offering_user_creation_failed' | 'marketplace_offering_user_updated' | 'marketplace_offering_user_deleted' | 'marketplace_offering_user_initial_password_set' | 'marketplace_offering_user_initial_password_revealed' | 'marketplace_offering_user_initial_password_cleared' | 'marketplace_offering_user_restriction_updated' | 'marketplace_provider_project_group_gid_updated' | 'marketplace_order_approved' | 'marketplace_order_completed' | 'marketplace_order_created' | 'marketplace_order_failed' | 'marketplace_order_rejected' | 'marketplace_order_terminated' | 'marketplace_order_unlinked' | 'marketplace_plan_archived' | 'marketplace_plan_component_current_price_updated' | 'marketplace_plan_component_future_price_updated' | 'marketplace_plan_component_quota_updated' | 'marketplace_plan_created' | 'marketplace_plan_updated' | 'marketplace_plan_deleted' | 'marketplace_resource_create_canceled' | 'marketplace_resource_create_failed' | 'marketplace_resource_create_requested' | 'marketplace_resource_create_succeeded' | 'marketplace_resource_downscaled' | 'marketplace_resource_erred_on_backend' | 'marketplace_resource_paused' | 'marketplace_resource_grace_period_started' | 'marketplace_resource_grace_period_ended' | 'marketplace_resource_grace_period_cancelled' | 'marketplace_resource_terminate_canceled' | 'marketplace_resource_terminate_failed' | 'marketplace_resource_terminate_requested' | 'marketplace_resource_terminate_succeeded' | 'marketplace_resource_unlinked' | 'marketplace_resource_update_canceled' | 'marketplace_resource_update_end_date_succeeded' | 'marketplace_resource_api_key_requested' | 'marketplace_resource_api_key_rotated' | 'marketplace_resource_api_key_paused' | 'marketplace_resource_api_key_resumed' | 'marketplace_resource_api_key_updated' | 'marketplace_resource_api_key_deleted' | 'marketplace_resource_api_key_failed' | 'marketplace_resource_api_key_revealed' | 'marketplace_resource_option_secret_set' | 'marketplace_resource_option_secret_revealed' | 'marketplace_resource_s3_object_downloaded' | 'marketplace_resource_s3_storage_changed' | 'marketplace_resource_update_failed' | 'marketplace_resource_update_limits_failed' | 'marketplace_resource_update_limits_succeeded' | 'marketplace_resource_spending_limits_updated' | 'marketplace_resource_plan_switched' | 'marketplace_resource_project_created' | 'marketplace_resource_project_recovered' | 'marketplace_resource_project_removed' | 'marketplace_resource_update_requested' | 'marketplace_resource_update_succeeded' | 'marketplace_resource_limit_change_request_created' | 'marketplace_resource_limit_change_request_approved' | 'marketplace_resource_limit_change_request_rejected' | 'marketplace_resource_end_date_change_request_created' | 'marketplace_resource_end_date_change_request_approved' | 'marketplace_resource_end_date_change_request_rejected' | 'marketplace_resource_end_date_change_request_canceled' | 'maintenance_announcement_cancelled' | 'maintenance_announcement_completed' | 'maintenance_announcement_created' | 'maintenance_announcement_deleted' | 'maintenance_announcement_scheduled' | 'maintenance_announcement_started' | 'maintenance_announcement_unscheduled' | 'maintenance_announcement_updated' | 'notify_external_user' | 'notify_organization_owners' | 'notify_project_team' | 'openstack_floating_ip_attached' | 'openstack_floating_ip_connected' | 'openstack_floating_ip_description_updated' | 'openstack_floating_ip_detached' | 'openstack_floating_ip_disconnected' | 'openstack_instance_security_groups_changed' | 'openstack_network_cleaned' | 'openstack_network_created' | 'openstack_network_deleted' | 'openstack_network_imported' | 'openstack_network_pulled' | 'openstack_network_updated' | 'openstack_load_balancer_created' | 'openstack_load_balancer_updated' | 'openstack_load_balancer_deleted' | 'openstack_load_balancer_security_groups_changed' | 'openstack_listener_created' | 'openstack_listener_updated' | 'openstack_listener_deleted' | 'openstack_pool_created' | 'openstack_pool_updated' | 'openstack_pool_deleted' | 'openstack_pool_member_created' | 'openstack_pool_member_updated' | 'openstack_pool_member_deleted' | 'openstack_port_cleaned' | 'openstack_port_created' | 'openstack_port_deleted' | 'openstack_port_imported' | 'openstack_port_pulled' | 'openstack_port_updated' | 'openstack_port_security_enabled' | 'openstack_port_security_disabled' | 'openstack_port_allowed_address_pairs_changed' | 'openstack_port_security_groups_changed' | 'openstack_rbac_policy_created' | 'openstack_rbac_policy_deleted' | 'openstack_router_interface_added' | 'openstack_router_interface_removed' | 'openstack_router_updated' | 'openstack_subnet_host_routes_changed' | 'openstack_security_group_cleaned' | 'openstack_security_group_created' | 'openstack_security_group_deleted' | 'openstack_security_group_imported' | 'openstack_security_group_pulled' | 'openstack_security_group_rule_cleaned' | 'openstack_security_group_rule_created' | 'openstack_security_group_rule_deleted' | 'openstack_security_group_rule_imported' | 'openstack_security_group_rule_updated' | 'openstack_security_group_rules_changed' | 'openstack_security_group_updated' | 'openstack_security_group_added_remotely' | 'openstack_security_group_removed_remotely' | 'openstack_security_group_added_locally' | 'openstack_security_group_removed_locally' | 'openstack_server_group_cleaned' | 'openstack_server_group_created' | 'openstack_server_group_deleted' | 'openstack_server_group_imported' | 'openstack_server_group_pulled' | 'openstack_subnet_cleaned' | 'openstack_subnet_created' | 'openstack_subnet_deleted' | 'openstack_subnet_imported' | 'openstack_subnet_pulled' | 'openstack_subnet_updated' | 'openstack_tenant_federated_role_granted' | 'openstack_tenant_federated_role_revoked' | 'openstack_tenant_quota_limit_updated' | 'payment_added' | 'payment_created' | 'payment_removed' | 'policy_created' | 'policy_deleted' | 'policy_notification' | 'policy_updated' | 'project_creation_succeeded' | 'project_deletion_succeeded' | 'project_deletion_triggered' | 'project_update_request_approved' | 'project_update_request_created' | 'project_update_request_rejected' | 'project_end_date_change_request_approved' | 'project_end_date_change_request_created' | 'project_end_date_change_request_rejected' | 'project_update_succeeded' | 'project_permission_review_created' | 'project_permission_review_closed' | 'proposal_applicant_responded' | 'proposal_award_changed' | 'proposal_edited_for_applicant' | 'proposal_automatic_decision_deferred' | 'proposal_budget_overridden' | 'proposal_canceled' | 'proposal_change_request_closed' | 'proposal_changes_requested' | 'proposal_changes_submitted' | 'proposal_contribution_reopened' | 'proposal_contribution_submitted' | 'proposal_document_added' | 'proposal_created' | 'proposal_draft_carried_over' | 'proposal_document_removed' | 'proposal_decision_held' | 'proposal_decision_published' | 'proposal_decision_reopened' | 'proposal_evaluator_assigned' | 'proposal_evaluator_revoked' | 'proposal_panel_changed' | 'proposal_rejected_at_round_completion' | 'proposal_report_released' | 'proposal_run_closed' | 'proposal_run_opened' | 'proposal_step_completed' | 'proposal_step_skipped' | 'proposal_step_started' | 'proposal_step_withdrawn' | 'proposal_steps_decided_in_bulk' | 'proposal_submitted' | 'proposal_workflow_advanced' | 'proposal_workflow_notification_sent' | 'proposal_notification_sent' | 'proposal_reviewers_notified' | 'round_closed' | 'round_decision_started' | 'round_evaluation_started' | 'round_results_adopted' | 'round_report_reopened' | 'round_report_submitted' | 'round_results_published' | 'round_step_opened' | 'round_allocated_in_submission_order' | 'round_undecided_proposals_rejected' | 'query_executed' | 'increase_of_customer_credit_due_to_affiliate_fee' | 'reduction_of_customer_credit' | 'reduction_of_customer_credit_due_to_minimal_consumption' | 'reduction_of_customer_expected_consumption' | 'reduction_of_project_credit' | 'reduction_of_project_credit_due_to_minimal_consumption' | 'reduction_of_project_expected_consumption' | 'request_downscaling' | 'request_pausing' | 'request_slurm_resource_downscaling' | 'request_slurm_resource_pausing' | 'reset_downscaling' | 'reset_member_restriction' | 'reset_pausing' | 'resource_assign_floating_ip_failed' | 'resource_assign_floating_ip_scheduled' | 'resource_assign_floating_ip_succeeded' | 'resource_attach_failed' | 'resource_attach_scheduled' | 'resource_attach_succeeded' | 'resource_backup_creation_failed' | 'resource_backup_creation_scheduled' | 'resource_backup_creation_succeeded' | 'resource_backup_deletion_failed' | 'resource_backup_deletion_scheduled' | 'resource_backup_deletion_succeeded' | 'resource_backup_restoration_failed' | 'resource_backup_restoration_scheduled' | 'resource_backup_restoration_succeeded' | 'resource_change_flavor_failed' | 'resource_change_flavor_scheduled' | 'resource_change_flavor_succeeded' | 'resource_creation_failed' | 'resource_creation_scheduled' | 'resource_creation_succeeded' | 'resource_deletion_failed' | 'resource_deletion_scheduled' | 'resource_deletion_succeeded' | 'resource_detach_failed' | 'resource_detach_scheduled' | 'resource_detach_succeeded' | 'resource_extend_failed' | 'resource_extend_scheduled' | 'resource_extend_succeeded' | 'resource_extend_volume_failed' | 'resource_extend_volume_scheduled' | 'resource_extend_volume_succeeded' | 'resource_hard_reboot_failed' | 'resource_hard_reboot_scheduled' | 'resource_hard_reboot_succeeded' | 'resource_import_succeeded' | 'resource_pull_failed' | 'resource_pull_scheduled' | 'resource_pull_succeeded' | 'resource_rescue_failed' | 'resource_rescue_scheduled' | 'resource_rescue_succeeded' | 'resource_restart_failed' | 'resource_restart_scheduled' | 'resource_restart_succeeded' | 'resource_retype_failed' | 'resource_retype_scheduled' | 'resource_retype_succeeded' | 'resource_robot_account_created' | 'resource_robot_account_deleted' | 'resource_robot_account_state_changed' | 'resource_robot_account_updated' | 'resource_start_failed' | 'resource_start_scheduled' | 'resource_start_succeeded' | 'resource_stop_failed' | 'resource_stop_scheduled' | 'resource_stop_succeeded' | 'resource_unassign_floating_ip_failed' | 'resource_unassign_floating_ip_scheduled' | 'resource_unassign_floating_ip_succeeded' | 'resource_unrescue_failed' | 'resource_unrescue_scheduled' | 'resource_unrescue_succeeded' | 'resource_update_allowed_address_pairs_failed' | 'resource_update_allowed_address_pairs_scheduled' | 'resource_update_allowed_address_pairs_succeeded' | 'resource_update_floating_ips_failed' | 'resource_update_floating_ips_scheduled' | 'resource_update_floating_ips_succeeded' | 'resource_update_metadata_failed' | 'resource_update_metadata_scheduled' | 'resource_update_metadata_succeeded' | 'resource_update_ports_failed' | 'resource_update_ports_scheduled' | 'resource_update_ports_succeeded' | 'resource_update_security_groups_failed' | 'resource_update_security_groups_scheduled' | 'resource_update_security_groups_succeeded' | 'resource_update_succeeded' | 'restrict_members' | 'review_accepted' | 'review_assigned' | 'review_canceled' | 'review_declined' | 'review_rejected' | 'review_submitted' | 'reviewer_workload_limit_overridden' | 'reviewer_invitation_force_accepted' | 'review_assignment_force_unblocked' | 'review_assignments_closed_on_leaving_pool' | 'reviewer_standing_changed' | 'reviewer_publication_requested' | 'reviewer_publication_approved' | 'reviewer_publication_rejected' | 'role_cloned' | 'role_concealed' | 'role_definition_created' | 'role_definition_deleted' | 'role_definition_updated' | 'role_disabled' | 'role_enabled' | 'role_granted' | 'role_revealed' | 'role_revoked' | 'role_updated' | 'roll_back_customer_credit' | 'roll_back_project_credit' | 'service_account_created' | 'service_account_deleted' | 'service_account_updated' | 'set_to_zero_overdue_credit' | 'slurm_policy_evaluation' | 'ssh_key_creation_succeeded' | 'ssh_key_deletion_succeeded' | 'terminate_resources' | 'token_created' | 'token_lifetime_updated' | 'token_viewed' | 'update_of_affiliate_by_staff' | 'update_of_credit_by_staff' | 'update_of_project_credit_by_staff' | 'automatic_credit_adjustment' | 'user_activated' | 'user_blocked' | 'user_creation_succeeded' | 'user_data_accessed' | 'user_deactivated' | 'user_deactivated_no_roles' | 'user_deletion_succeeded' | 'user_details_update_succeeded' | 'user_has_been_created_by_staff' | 'user_password_updated' | 'user_password_updated_by_staff' | 'user_password_removed_by_staff' | 'matrix_password_generated' | 'matrix_recovery_key_escrowed' | 'matrix_recovery_key_viewed' | 'matrix_encryption_reset_started' | 'user_update_succeeded' | 'user_group_invitation_updated' | 'user_invitation_created' | 'user_invitation_resent' | 'user_invitation_approved' | 'user_invitation_rejected' | 'user_invitation_canceled' | 'user_invitation_accepted' | 'user_invitation_updated' | 'user_invitation_deleted' | 'terms_of_service_consent_granted' | 'terms_of_service_consent_revoked' | 'terms_of_service_replaced' | 'user_terms_of_service_accepted' | 'chat_session_accessed' | 'chat_thread_accessed' | 'chat_injection_detected' | 'chat_pii_detected' | 'chat_feedback_submitted' | 'chat_user_footprint_viewed' | 'chat_access_explained' | 'mcp_tool_called' | 'feedback_survey_answered' | 'feedback_report_created' | 'feedback_report_deleted' | 'onboarding_verification_deleted' | 'onboarding_verification_deleted_by_task' | 'pat_created' | 'feature_rule_created' | 'feature_rule_updated' | 'feature_rule_deleted' | 'micro_app_setting_updated' | 'pat_revoked' | 'pat_rotated' | 'pat_expired' | 'pat_used_from_new_ip' | 'pat_access_denied_from_ip' | 'pat_network_acl_updated' | 'pat_bindings_updated' | 'dedicated_user_created' | 'service_account_signed_in' | 'pat_authentication_rejected' | 'oauth_consent_granted' | 'oauth_consent_denied' | 'oauth_connected_app_revoked' | 'oidc_token_revoked' | 'oidc_token_refresh_failed' | 'passkey_registered' | 'passkey_renamed' | 'passkey_revoked' | 'passkey_revoked_by_staff' | 'passkey_authentication_succeeded' | 'passkey_authentication_failed' | 'reauthentication_granted' | 'reauthentication_failed' | 'reauthentication_refused' | 'reauthentication_grant_used' | 'reauthentication_waived' | 'event_consumer_registered_with_broad_credential' | 'event_consumer_webhook_updated' | 'event_consumer_resync_requested';
+export type EventTypesEnum = 'access_subnet_creation_succeeded' | 'access_subnet_deletion_succeeded' | 'access_subnet_update_succeeded' | 'offering_access_subnet_creation_succeeded' | 'offering_access_subnet_deletion_succeeded' | 'offering_access_subnet_update_succeeded' | 'allowed_offerings_have_been_updated' | 'admin_object_created' | 'admin_object_deleted' | 'admin_object_updated' | 'attachment_created' | 'attachment_deleted' | 'attachment_updated' | 'auth_logged_in_with_saml2' | 'auth_logged_in_with_username' | 'auth_logged_in_with_oauth' | 'auth_logged_in_with_valimo' | 'auth_logged_in_to_admin_site' | 'auth_logged_out' | 'auth_logged_out_with_saml2' | 'auth_login_failed_with_username' | 'auth_login_failed_with_oauth' | 'auth_login_failed_with_saml2' | 'auth_login_failed_with_valimo' | 'auth_login_failed_to_admin_site' | 'block_creation_of_new_resources' | 'block_modification_of_existing_resources' | 'call_document_added' | 'call_document_removed' | 'create_of_affiliate_by_staff' | 'create_of_credit_by_staff' | 'create_of_project_credit_by_staff' | 'credit_reclassified_as_paid' | 'credit_topped_up' | 'custom_notification' | 'customer_creation_succeeded' | 'customer_deletion_succeeded' | 'customer_update_succeeded' | 'customer_permission_review_created' | 'customer_permission_review_closed' | 'droplet_resize_scheduled' | 'droplet_resize_succeeded' | 'freeipa_profile_created' | 'freeipa_profile_deleted' | 'freeipa_profile_disabled' | 'freeipa_profile_enabled' | 'granted_credit_expired' | 'invoice_canceled' | 'invoice_created' | 'invoice_item_created' | 'invoice_item_deleted' | 'invoice_item_updated' | 'invoice_paid' | 'issue_creation_succeeded' | 'issue_deletion_succeeded' | 'issue_update_succeeded' | 'marketplace_offering_component_created' | 'marketplace_offering_component_deleted' | 'marketplace_offering_component_updated' | 'marketplace_offering_created' | 'marketplace_offering_deleted' | 'marketplace_offering_merge_created' | 'marketplace_offering_merge_executed' | 'marketplace_offering_merge_failed' | 'marketplace_offering_merge_undone' | 'marketplace_offering_merge_verification_failed' | 'marketplace_offering_updated' | 'marketplace_offering_options_updated' | 'marketplace_offering_resource_options_updated' | 'marketplace_offering_user_created' | 'marketplace_offering_user_creation_failed' | 'marketplace_offering_user_updated' | 'marketplace_offering_user_deleted' | 'marketplace_offering_user_initial_password_set' | 'marketplace_offering_user_initial_password_revealed' | 'marketplace_offering_user_initial_password_cleared' | 'marketplace_offering_user_restriction_updated' | 'marketplace_provider_project_group_gid_updated' | 'marketplace_order_approved' | 'marketplace_order_completed' | 'marketplace_order_created' | 'marketplace_order_failed' | 'marketplace_order_rejected' | 'marketplace_order_terminated' | 'marketplace_order_unlinked' | 'marketplace_plan_archived' | 'marketplace_plan_component_current_price_updated' | 'marketplace_plan_component_future_price_updated' | 'marketplace_plan_component_quota_updated' | 'marketplace_plan_created' | 'marketplace_plan_updated' | 'marketplace_plan_deleted' | 'marketplace_resource_create_canceled' | 'marketplace_resource_create_failed' | 'marketplace_resource_create_requested' | 'marketplace_resource_create_succeeded' | 'marketplace_resource_downscaled' | 'marketplace_resource_erred_on_backend' | 'marketplace_resource_paused' | 'marketplace_resource_grace_period_started' | 'marketplace_resource_grace_period_ended' | 'marketplace_resource_grace_period_cancelled' | 'marketplace_resource_terminate_canceled' | 'marketplace_resource_terminate_failed' | 'marketplace_resource_terminate_requested' | 'marketplace_resource_terminate_succeeded' | 'marketplace_resource_unlinked' | 'marketplace_resource_update_canceled' | 'marketplace_resource_update_end_date_succeeded' | 'marketplace_resource_api_key_requested' | 'marketplace_resource_api_key_rotated' | 'marketplace_resource_api_key_paused' | 'marketplace_resource_api_key_resumed' | 'marketplace_resource_api_key_updated' | 'marketplace_resource_api_key_deleted' | 'marketplace_resource_api_key_failed' | 'marketplace_resource_api_key_revealed' | 'marketplace_resource_option_secret_set' | 'marketplace_resource_option_secret_revealed' | 'marketplace_resource_s3_object_downloaded' | 'marketplace_resource_s3_storage_changed' | 'marketplace_resource_update_failed' | 'marketplace_resource_update_limits_failed' | 'marketplace_resource_update_limits_succeeded' | 'marketplace_resource_spending_limits_updated' | 'marketplace_resource_plan_switched' | 'marketplace_resource_project_created' | 'marketplace_resource_project_recovered' | 'marketplace_resource_project_removed' | 'marketplace_resource_update_requested' | 'marketplace_resource_update_succeeded' | 'marketplace_resource_limit_change_request_created' | 'marketplace_resource_limit_change_request_approved' | 'marketplace_resource_limit_change_request_rejected' | 'marketplace_resource_end_date_change_request_created' | 'marketplace_resource_end_date_change_request_approved' | 'marketplace_resource_end_date_change_request_rejected' | 'marketplace_resource_end_date_change_request_canceled' | 'maintenance_announcement_cancelled' | 'maintenance_announcement_completed' | 'maintenance_announcement_created' | 'maintenance_announcement_deleted' | 'maintenance_announcement_scheduled' | 'maintenance_announcement_started' | 'maintenance_announcement_unscheduled' | 'maintenance_announcement_updated' | 'notify_external_user' | 'notify_organization_owners' | 'notify_project_team' | 'openstack_floating_ip_attached' | 'openstack_floating_ip_connected' | 'openstack_floating_ip_description_updated' | 'openstack_floating_ip_detached' | 'openstack_floating_ip_disconnected' | 'openstack_instance_security_groups_changed' | 'openstack_network_cleaned' | 'openstack_network_created' | 'openstack_network_deleted' | 'openstack_network_imported' | 'openstack_network_pulled' | 'openstack_network_updated' | 'openstack_load_balancer_created' | 'openstack_load_balancer_updated' | 'openstack_load_balancer_deleted' | 'openstack_load_balancer_security_groups_changed' | 'openstack_listener_created' | 'openstack_listener_updated' | 'openstack_listener_deleted' | 'openstack_pool_created' | 'openstack_pool_updated' | 'openstack_pool_deleted' | 'openstack_pool_member_created' | 'openstack_pool_member_updated' | 'openstack_pool_member_deleted' | 'openstack_port_cleaned' | 'openstack_port_created' | 'openstack_port_deleted' | 'openstack_port_imported' | 'openstack_port_pulled' | 'openstack_port_updated' | 'openstack_port_security_enabled' | 'openstack_port_security_disabled' | 'openstack_port_allowed_address_pairs_changed' | 'openstack_port_security_groups_changed' | 'openstack_rbac_policy_created' | 'openstack_rbac_policy_deleted' | 'openstack_router_interface_added' | 'openstack_router_interface_removed' | 'openstack_router_updated' | 'openstack_subnet_host_routes_changed' | 'openstack_security_group_cleaned' | 'openstack_security_group_created' | 'openstack_security_group_deleted' | 'openstack_security_group_imported' | 'openstack_security_group_pulled' | 'openstack_security_group_rule_cleaned' | 'openstack_security_group_rule_created' | 'openstack_security_group_rule_deleted' | 'openstack_security_group_rule_imported' | 'openstack_security_group_rule_updated' | 'openstack_security_group_rules_changed' | 'openstack_security_group_updated' | 'openstack_security_group_added_remotely' | 'openstack_security_group_removed_remotely' | 'openstack_security_group_added_locally' | 'openstack_security_group_removed_locally' | 'openstack_server_group_cleaned' | 'openstack_server_group_created' | 'openstack_server_group_deleted' | 'openstack_server_group_imported' | 'openstack_server_group_pulled' | 'openstack_subnet_cleaned' | 'openstack_subnet_created' | 'openstack_subnet_deleted' | 'openstack_subnet_imported' | 'openstack_subnet_pulled' | 'openstack_subnet_updated' | 'openstack_tenant_federated_role_granted' | 'openstack_tenant_federated_role_revoked' | 'openstack_tenant_quota_limit_updated' | 'payment_added' | 'payment_created' | 'payment_removed' | 'policy_created' | 'policy_deleted' | 'policy_notification' | 'policy_updated' | 'project_creation_succeeded' | 'project_deletion_succeeded' | 'project_deletion_triggered' | 'project_update_request_approved' | 'project_update_request_created' | 'project_update_request_rejected' | 'project_end_date_change_request_approved' | 'project_end_date_change_request_created' | 'project_end_date_change_request_rejected' | 'project_update_succeeded' | 'project_permission_review_created' | 'project_permission_review_closed' | 'proposal_applicant_responded' | 'proposal_award_changed' | 'proposal_edited_for_applicant' | 'proposal_automatic_decision_deferred' | 'proposal_budget_overridden' | 'proposal_canceled' | 'proposal_change_request_closed' | 'proposal_changes_requested' | 'proposal_changes_submitted' | 'proposal_contribution_reopened' | 'proposal_contribution_submitted' | 'proposal_document_added' | 'proposal_created' | 'proposal_draft_carried_over' | 'proposal_document_removed' | 'proposal_decision_held' | 'proposal_decision_published' | 'proposal_decision_reopened' | 'proposal_evaluator_assigned' | 'proposal_evaluator_revoked' | 'proposal_panel_changed' | 'proposal_rejected_at_round_completion' | 'proposal_report_released' | 'proposal_run_closed' | 'proposal_run_opened' | 'proposal_step_completed' | 'proposal_step_skipped' | 'proposal_step_started' | 'proposal_step_withdrawn' | 'proposal_steps_decided_in_bulk' | 'proposal_submitted' | 'proposal_workflow_advanced' | 'proposal_workflow_notification_sent' | 'proposal_notification_sent' | 'proposal_reviewers_notified' | 'round_closed' | 'round_decision_started' | 'round_evaluation_started' | 'round_results_adopted' | 'round_report_reopened' | 'round_report_submitted' | 'round_results_published' | 'round_step_opened' | 'round_allocated_in_submission_order' | 'round_undecided_proposals_rejected' | 'query_executed' | 'increase_of_customer_credit_due_to_affiliate_fee' | 'reduction_of_customer_credit' | 'reduction_of_customer_credit_due_to_minimal_consumption' | 'reduction_of_customer_expected_consumption' | 'reduction_of_project_credit' | 'reduction_of_project_credit_due_to_minimal_consumption' | 'reduction_of_project_expected_consumption' | 'request_downscaling' | 'request_pausing' | 'request_slurm_resource_downscaling' | 'request_slurm_resource_pausing' | 'reset_downscaling' | 'reset_member_restriction' | 'reset_pausing' | 'resource_assign_floating_ip_failed' | 'resource_assign_floating_ip_scheduled' | 'resource_assign_floating_ip_succeeded' | 'resource_attach_failed' | 'resource_attach_scheduled' | 'resource_attach_succeeded' | 'resource_backup_creation_failed' | 'resource_backup_creation_scheduled' | 'resource_backup_creation_succeeded' | 'resource_backup_deletion_failed' | 'resource_backup_deletion_scheduled' | 'resource_backup_deletion_succeeded' | 'resource_backup_restoration_failed' | 'resource_backup_restoration_scheduled' | 'resource_backup_restoration_succeeded' | 'resource_change_flavor_failed' | 'resource_change_flavor_scheduled' | 'resource_change_flavor_succeeded' | 'resource_creation_failed' | 'resource_creation_scheduled' | 'resource_creation_succeeded' | 'resource_deletion_failed' | 'resource_deletion_scheduled' | 'resource_deletion_succeeded' | 'resource_detach_failed' | 'resource_detach_scheduled' | 'resource_detach_succeeded' | 'resource_extend_failed' | 'resource_extend_scheduled' | 'resource_extend_succeeded' | 'resource_extend_volume_failed' | 'resource_extend_volume_scheduled' | 'resource_extend_volume_succeeded' | 'resource_hard_reboot_failed' | 'resource_hard_reboot_scheduled' | 'resource_hard_reboot_succeeded' | 'resource_import_succeeded' | 'resource_pull_failed' | 'resource_pull_scheduled' | 'resource_pull_succeeded' | 'resource_rescue_failed' | 'resource_rescue_scheduled' | 'resource_rescue_succeeded' | 'resource_restart_failed' | 'resource_restart_scheduled' | 'resource_restart_succeeded' | 'resource_retype_failed' | 'resource_retype_scheduled' | 'resource_retype_succeeded' | 'resource_robot_account_created' | 'resource_robot_account_deleted' | 'resource_robot_account_state_changed' | 'resource_robot_account_updated' | 'resource_start_failed' | 'resource_start_scheduled' | 'resource_start_succeeded' | 'resource_stop_failed' | 'resource_stop_scheduled' | 'resource_stop_succeeded' | 'resource_unassign_floating_ip_failed' | 'resource_unassign_floating_ip_scheduled' | 'resource_unassign_floating_ip_succeeded' | 'resource_unrescue_failed' | 'resource_unrescue_scheduled' | 'resource_unrescue_succeeded' | 'resource_update_allowed_address_pairs_failed' | 'resource_update_allowed_address_pairs_scheduled' | 'resource_update_allowed_address_pairs_succeeded' | 'resource_update_floating_ips_failed' | 'resource_update_floating_ips_scheduled' | 'resource_update_floating_ips_succeeded' | 'resource_update_metadata_failed' | 'resource_update_metadata_scheduled' | 'resource_update_metadata_succeeded' | 'resource_update_ports_failed' | 'resource_update_ports_scheduled' | 'resource_update_ports_succeeded' | 'resource_update_security_groups_failed' | 'resource_update_security_groups_scheduled' | 'resource_update_security_groups_succeeded' | 'resource_update_succeeded' | 'restrict_members' | 'review_accepted' | 'review_assigned' | 'review_canceled' | 'review_declined' | 'review_rejected' | 'review_submitted' | 'reviewer_workload_limit_overridden' | 'reviewer_invitation_force_accepted' | 'review_assignment_force_unblocked' | 'review_assignments_closed_on_leaving_pool' | 'reviewer_standing_changed' | 'reviewer_publication_requested' | 'reviewer_publication_approved' | 'reviewer_publication_rejected' | 'role_cloned' | 'role_concealed' | 'role_definition_created' | 'role_definition_deleted' | 'role_definition_updated' | 'role_disabled' | 'role_enabled' | 'role_granted' | 'role_revealed' | 'role_revoked' | 'role_updated' | 'roll_back_customer_credit' | 'roll_back_project_credit' | 'service_account_created' | 'service_account_deleted' | 'service_account_updated' | 'set_to_zero_overdue_credit' | 'slurm_policy_evaluation' | 'ssh_key_creation_succeeded' | 'ssh_key_deletion_succeeded' | 'terminate_resources' | 'token_created' | 'token_lifetime_updated' | 'token_viewed' | 'update_of_affiliate_by_staff' | 'update_of_credit_by_staff' | 'update_of_project_credit_by_staff' | 'automatic_credit_adjustment' | 'user_activated' | 'user_blocked' | 'user_creation_succeeded' | 'user_data_accessed' | 'user_deactivated' | 'user_deactivated_no_roles' | 'user_deletion_succeeded' | 'user_details_update_succeeded' | 'user_has_been_created_by_staff' | 'user_password_updated' | 'user_password_updated_by_staff' | 'user_password_removed_by_staff' | 'matrix_password_generated' | 'matrix_recovery_key_escrowed' | 'matrix_recovery_key_viewed' | 'matrix_encryption_reset_started' | 'user_update_succeeded' | 'user_group_invitation_updated' | 'user_invitation_created' | 'user_invitation_resent' | 'user_invitation_approved' | 'user_invitation_rejected' | 'user_invitation_canceled' | 'user_invitation_accepted' | 'user_invitation_updated' | 'user_invitation_deleted' | 'terms_of_service_consent_granted' | 'terms_of_service_consent_revoked' | 'terms_of_service_replaced' | 'user_terms_of_service_accepted' | 'chat_session_accessed' | 'chat_thread_accessed' | 'chat_injection_detected' | 'chat_pii_detected' | 'chat_feedback_submitted' | 'chat_user_footprint_viewed' | 'chat_access_explained' | 'mcp_tool_called' | 'feedback_survey_answered' | 'feedback_report_created' | 'feedback_report_deleted' | 'onboarding_verification_deleted' | 'onboarding_verification_deleted_by_task' | 'pat_created' | 'feature_rule_created' | 'feature_rule_updated' | 'feature_rule_deleted' | 'micro_app_setting_updated' | 'pat_revoked' | 'pat_rotated' | 'pat_expired' | 'pat_used_from_new_ip' | 'pat_access_denied_from_ip' | 'pat_network_acl_updated' | 'pat_bindings_updated' | 'dedicated_user_created' | 'service_account_signed_in' | 'pat_authentication_rejected' | 'oauth_consent_granted' | 'oauth_consent_denied' | 'oauth_connected_app_revoked' | 'oidc_token_revoked' | 'oidc_token_refresh_failed' | 'passkey_registered' | 'passkey_renamed' | 'passkey_revoked' | 'passkey_revoked_by_staff' | 'passkey_authentication_succeeded' | 'passkey_authentication_failed' | 'reauthentication_granted' | 'reauthentication_failed' | 'reauthentication_refused' | 'reauthentication_grant_used' | 'reauthentication_waived' | 'dr_operation_timed_out' | 'event_consumer_registered_with_broad_credential' | 'event_consumer_webhook_updated' | 'event_consumer_resync_requested' | 'dr_rpo_breached' | 'dr_rpo_restored' | 'dr_validation_completed' | 'dr_validation_failed' | 'dr_gate_waiting' | 'dr_gate_cleared' | 'dr_gate_timed_out' | 'infosystem_created' | 'infosystem_updated' | 'infosystem_deleted' | 'infosystem_component_created' | 'infosystem_component_updated' | 'infosystem_component_deleted' | 'infosystem_resource_bound' | 'infosystem_resource_unbound' | 'infosystem_dependency_created' | 'infosystem_dependency_detected' | 'infosystem_dependency_confirmed' | 'infosystem_dependency_dismissed' | 'infosystem_dependency_updated' | 'infosystem_dependency_deleted' | 'infosystem_dependency_unbacked' | 'infosystem_dependency_backed' | 'infosystem_offering_promise_updated' | 'dr_policy_updated' | 'dr_store_created' | 'dr_store_updated' | 'dr_store_deleted' | 'dr_profile_created' | 'dr_profile_updated' | 'dr_profile_deleted' | 'dr_gate_created' | 'dr_gate_updated' | 'dr_gate_deleted' | 'dr_operation_requested' | 'dr_operation_claimed' | 'dr_operation_completed' | 'dr_operation_failed' | 'dr_operation_abort_requested' | 'dr_operation_aborted' | 'dr_status_link_created' | 'dr_status_link_revoked';
 
 export type ExecuteActionErrorResponse = {
     error: string;
@@ -14310,6 +16440,22 @@ export type GuestOsEnum = 'DOS' | 'WIN_31' | 'WIN_95' | 'WIN_98' | 'WIN_ME' | 'W
 
 export type GuestPowerStateEnum = 'RUNNING' | 'SHUTTING_DOWN' | 'RESETTING' | 'STANDBY' | 'NOT_RUNNING' | 'UNAVAILABLE';
 
+export type HeldResource = {
+    uuid: string;
+    name: string;
+    state: string;
+    project_name: string;
+    plan_name: string;
+    component_name: string | null;
+    environment_name: string | null;
+    environment_uuid: string | null;
+    component_uuid: string | null;
+    /**
+     * The holding component is in another infosystem of the organization that the caller may see and change: a reference to component_uuid can use it here.
+     */
+    can_reference: boolean;
+};
+
 export type HelpdeskHealth = {
     provider_name: string;
     backend_type: string;
@@ -15349,6 +17495,140 @@ export type ImportedPolicy = {
      */
     reason: string | null;
 };
+
+export type Infosystem = {
+    readonly url: string;
+    readonly uuid: string;
+    name: string;
+    description?: string;
+    customer: string;
+    readonly customer_name: string;
+    /**
+     * Identifier in an external register, such as RIHA.
+     */
+    external_ref?: string;
+    readonly template: string | null;
+    readonly template_name: string | null;
+    readonly environments: Array<InfosystemEnvironmentSummary>;
+    readonly created: string;
+    readonly modified: string;
+};
+
+export type InfosystemCapacity = {
+    environments: Array<EnvironmentCapacity>;
+};
+
+export type InfosystemEnvironment = {
+    readonly url: string;
+    readonly uuid: string;
+    name: string;
+    description?: string;
+    /**
+     * The infosystem the environment belongs to. Without it, an infosystem of the environment's name is created in the organization.
+     */
+    infosystem?: string;
+    readonly infosystem_name: string;
+    kind?: EnvironmentKindEnum;
+    /**
+     * The organization; taken from the infosystem when it is named.
+     */
+    customer?: string;
+    readonly customer_name: string;
+    project?: string | null;
+    readonly project_name: string | null;
+    /**
+     * Identifier in an external register, such as RIHA.
+     */
+    readonly external_ref: string;
+    state?: InfosystemStateEnum;
+    /**
+     * The availability the service should reach, in percent. The analysis says whether the calculated one meets it.
+     */
+    availability_target?: string | null;
+    readonly components_count: number;
+    /**
+     * Other infosystems with a reference to any of its components, which deleting it leaves broken. Only those the caller may see are named; referenced_by_hidden_count counts the rest.
+     */
+    readonly referenced_by: Array<InfosystemEnvironmentRef>;
+    readonly referenced_by_hidden_count: number;
+    readonly created: string;
+    readonly modified: string;
+};
+
+export type InfosystemEnvironmentRef = {
+    uuid: string;
+    name: string;
+};
+
+export type InfosystemEnvironmentRequest = {
+    name: string;
+    description?: string;
+    /**
+     * The infosystem the environment belongs to. Without it, an infosystem of the environment's name is created in the organization.
+     */
+    infosystem?: string;
+    kind?: EnvironmentKindEnum;
+    /**
+     * The organization; taken from the infosystem when it is named.
+     */
+    customer?: string;
+    project?: string | null;
+    state?: InfosystemStateEnum;
+    /**
+     * The availability the service should reach, in percent. The analysis says whether the calculated one meets it.
+     */
+    availability_target?: string | null;
+};
+
+export type InfosystemEnvironmentSummary = {
+    readonly uuid: string;
+    name: string;
+    kind?: EnvironmentKindEnum;
+    state?: InfosystemStateEnum;
+    readonly project_name: string | null;
+    readonly components_count: number;
+};
+
+export type InfosystemRequest = {
+    name: string;
+    description?: string;
+    customer: string;
+    /**
+     * Identifier in an external register, such as RIHA.
+     */
+    external_ref?: string;
+};
+
+export type InfosystemStateEnum = 'draft' | 'active' | 'retired';
+
+export type InfosystemTemplate = {
+    readonly url: string;
+    readonly uuid: string;
+    name: string;
+    description?: string;
+    state?: InfosystemTemplateStateEnum;
+    readonly version: number;
+    components?: Array<TemplateComponent>;
+    readonly dependencies: Array<TemplateDependency>;
+    /**
+     * The components each category of the template is sized in.
+     */
+    readonly category_components: {
+        [key: string]: Array<CategoryComponentRef>;
+    };
+    readonly created: string;
+    readonly modified: string;
+};
+
+export type InfosystemTemplateRequest = {
+    name: string;
+    description?: string;
+    state?: InfosystemTemplateStateEnum;
+    components?: Array<TemplateComponentRequest>;
+    dependencies_input?: Array<TemplateDependencyRequest>;
+};
+
+export type InfosystemTemplateStateEnum = 'draft' | 'published';
 
 export type InfrastructureModeEnum = 'customer_choice' | 'provider_fixed' | 'customer_vpc';
 
@@ -22564,11 +24844,13 @@ export type OfferingMergeVerification = {
     /**
      * The latest verified stage; passed follows it.
      */
-    stage: StageEnum;
+    stage: OfferingMergeVerificationStageEnum;
     passed: boolean;
     execute?: OfferingMergeExecuteReport;
     undo?: OfferingMergeUndoReport;
 };
+
+export type OfferingMergeVerificationStageEnum = 'execute' | 'undo';
 
 export type OfferingMetric = {
     readonly uuid: string;
@@ -22906,6 +25188,33 @@ export type OfferingProfileRoleAssignRequest = {
      */
     role: string;
 };
+
+export type OfferingPromise = {
+    readonly url: string;
+    readonly uuid: string;
+    offering: string;
+    readonly offering_name: string;
+    /**
+     * The promised availability, in percent, such as 99.95.
+     */
+    availability: string;
+    source?: OfferingPromiseSourceEnum;
+    note?: string;
+    readonly modified: string;
+    readonly modified_by_name: string | null;
+};
+
+export type OfferingPromiseRequest = {
+    offering: string;
+    /**
+     * The promised availability, in percent, such as 99.95.
+     */
+    availability: string;
+    source?: OfferingPromiseSourceEnum;
+    note?: string;
+};
+
+export type OfferingPromiseSourceEnum = 'contract' | 'target' | 'measured';
 
 export type OfferingQoS = {
     readonly uuid: string;
@@ -26747,6 +29056,8 @@ export type OpenStepDiscussionRequest = {
     panel_uuid?: string | null;
 };
 
+export type OperationEnum = 'backup' | 'validate' | 'recover' | 'abort' | 'prune';
+
 export type OptionDefaultConfigs = {
     default_controller_vcpus?: number;
     default_controller_ram_gb?: number;
@@ -27366,6 +29677,9 @@ export type OrderCreateRequest = {
     limits?: {
         [key: string]: number;
     };
+    /**
+     * Records the orderer's consent to the offering's active Terms of Service. Send true only when the user has seen and accepted them, never as a default of a client or integration: the order does not need it, and the consent decides whether the provider sees the user's account and whether a remote offering pushes them to the remote project.
+     */
     accepting_terms_of_service?: boolean;
     /**
      * Sent by a Waldur that orders from this one through a remote offering: its public order pull endpoint (.../api/remote-waldur-api/pull_order/<its order uuid>). No other URL is accepted. Not stored: order callbacks are off.
@@ -27867,11 +30181,13 @@ export type OrganizationGroup = {
      * Number of customers in this organization group
      */
     readonly customers_count: number;
+    backend_id?: string;
 };
 
 export type OrganizationGroupRequest = {
     name: string;
     parent?: string | null;
+    backend_id?: string;
 };
 
 export type OrganizationGroupsRequest = {
@@ -27891,6 +30207,8 @@ export type OrganizationalUser = {
     full_name: string;
     role: string | null;
 };
+
+export type OriginEnum = 'selector' | 'manual';
 
 export type OutcomeEnum = 'eligible' | 'ineligible' | 'feasible' | 'infeasible' | 'reviewed' | 'approved' | 'declined' | 'accepted' | 'submitted' | 'done' | 'rejected' | 'expired' | 'no_response';
 
@@ -28806,6 +31124,51 @@ export type PatchedCommentRequest = {
     is_public?: boolean;
 };
 
+export type PatchedComponentRequest = {
+    name?: string;
+    description?: string | null;
+    role?: ComponentRoleEnum;
+    kind?: ComponentKindEnum;
+    /**
+     * How resources are found: {"type": "resource", "offering_uuid", "offering_type", "plan_uuid", "project_uuid", "name_glob"} or {"type": "manual"}.
+     */
+    selector?: {
+        [key: string]: unknown;
+    } | null;
+    expected_min?: number | null;
+    expected_max?: number | null;
+    intended_plan?: string | null;
+    category?: string | null;
+    /**
+     * The limits a planned component would be ordered with, by offering component type.
+     */
+    planned_limits?: {
+        [key: string]: unknown;
+    };
+    /**
+     * How many resources a planned component would be ordered.
+     */
+    planned_count?: number;
+    /**
+     * Values stated for an external component, such as availability, RTO, RPO and jurisdiction.
+     */
+    declared?: {
+        [key: string]: unknown;
+    } | null;
+    /**
+     * How many of its resources must be up for it to serve, such as 2 for a database of three nodes with a quorum of two.
+     */
+    required_count?: number;
+    /**
+     * Whether the service fails without it. One that only degrades the service does not count toward its availability.
+     */
+    critical?: boolean;
+    /**
+     * Whether users reach the service through it. Empty to derive it: the web components, or else those nothing depends on.
+     */
+    entry_point?: boolean | null;
+};
+
 export type PatchedComponentUserUsageLimitRequest = {
     component?: string;
     user?: string;
@@ -28996,6 +31359,118 @@ export type PatchedCustomerServiceAccountRequest = {
     email?: string;
     preferred_identifier?: string;
     customer?: string | null;
+};
+
+export type PatchedDrGateRequest = {
+    environment?: string;
+    /**
+     * The operation the gate stops.
+     */
+    operation?: DrGateOperationEnum;
+    position?: DrGatePositionEnum;
+    /**
+     * Before-level: the boot level the gate stops before, from 2.
+     */
+    level?: number | null;
+    is_enabled?: boolean;
+    order?: number;
+    kind?: DrGateKindEnum;
+    title?: string;
+    /**
+     * Shown while the recovery waits; Markdown.
+     */
+    instructions?: string;
+    /**
+     * Approval: how many distinct approvers.
+     */
+    approvals_required?: number;
+    /**
+     * Secret: names from the policy's secrets; never values.
+     */
+    secret_names?: {
+        [key: string]: unknown;
+    };
+    /**
+     * Secret: how many distinct custodians confirm each secret.
+     */
+    confirmations_required?: number;
+    /**
+     * Manual: the role whose holders complete the step; the infosystem's managers when empty.
+     */
+    owner_role?: string;
+    /**
+     * How long a recovery waits at the gate: "30m", "24h", "2d" or seconds; a day by default.
+     */
+    timeout?: string | null;
+};
+
+export type PatchedDrProfileRequest = {
+    name?: string;
+    customer?: string;
+    target_offering?: string | null;
+    target_project?: string | null;
+    /**
+     * Landing zones by name, as in the manifest's profiles.
+     */
+    platform?: {
+        [key: string]: unknown;
+    };
+    networks?: {
+        [key: string]: unknown;
+    };
+    externals?: {
+        [key: string]: unknown;
+    };
+    /**
+     * The target's capability descriptor (drim.capability/v1).
+     */
+    capability?: {
+        [key: string]: unknown;
+    };
+    /**
+     * Use a capability descriptor shipped with the portal.
+     */
+    capability_name?: CapabilityNameEnum;
+};
+
+export type PatchedDrStoreRequest = {
+    name?: string;
+    customer?: string;
+    endpoint?: string;
+    bucket?: string;
+    region?: string;
+    /**
+     * Shown only to those who may change the organization's infosystems.
+     */
+    access_key?: string;
+    secret_key?: string;
+    verify_ssl?: boolean;
+    /**
+     * How packages are encrypted at rest; recorded in each package.
+     */
+    encryption?: DrStoreEncryptionEnum;
+    object_lock_days?: number | null;
+};
+
+export type PatchedDependencyRequest = {
+    /**
+     * depends_on: the component does not start or work without the other one; these give a start order and may not form a cycle. connects_to: traffic only, for information.
+     */
+    type?: string;
+    /**
+     * hard: the component fails when the other one fails. soft: it degrades but keeps working.
+     */
+    criticality?: string;
+    port?: number | null;
+    protocol?: string | null;
+    /**
+     * A detected dependency is a suggestion until confirmed. One a user adds is confirmed unless they say otherwise.
+     */
+    confirmed?: boolean;
+    /**
+     * A detected dependency the user rejected. Kept so that detecting again does not suggest it again.
+     */
+    dismissed?: boolean;
 };
 
 export type PatchedDigitalOceanDropletRequest = {
@@ -29223,6 +31698,35 @@ export type PatchedIdentityProviderRequest = {
      * Space-separated list of extra fields to persist.
      */
     extra_fields?: string | null;
+};
+
+export type PatchedInfosystemEnvironmentRequest = {
+    name?: string;
+    description?: string;
+    kind?: EnvironmentKindEnum;
+    project?: string | null;
+    state?: InfosystemStateEnum;
+    /**
+     * The availability the service should reach, in percent. The analysis says whether the calculated one meets it.
+     */
+    availability_target?: string | null;
+};
+
+export type PatchedInfosystemRequest = {
+    name?: string;
+    description?: string;
+    /**
+     * Identifier in an external register, such as RIHA.
+     */
+    external_ref?: string;
+};
+
+export type PatchedInfosystemTemplateRequest = {
+    name?: string;
+    description?: string;
+    state?: InfosystemTemplateStateEnum;
+    components?: Array<TemplateComponentRequest>;
+    dependencies_input?: Array<TemplateDependencyRequest>;
 };
 
 export type PatchedInvitationUpdateRequest = {
@@ -29641,6 +32145,16 @@ export type PatchedOfferingProfileRequest = {
     description?: string;
 };
 
+export type PatchedOfferingPromiseRequest = {
+    offering?: string;
+    /**
+     * The promised availability, in percent, such as 99.95.
+     */
+    availability?: string;
+    source?: OfferingPromiseSourceEnum;
+    note?: string;
+};
+
 export type PatchedOfferingQoSUpdateRequest = {
     qos_uuid?: string;
     /**
@@ -29993,6 +32507,7 @@ export type PatchedOrderUpdateRequest = {
 export type PatchedOrganizationGroupRequest = {
     name?: string;
     parent?: string | null;
+    backend_id?: string;
 };
 
 export type PatchedPasskeyCredentialUpdateRequest = {
@@ -31710,19 +34225,19 @@ export type PermissionMetadataResponse = {
      * Map of role keys to role enum values from RoleEnum
      */
     roles: {
-        [key: string]: 'CUSTOMER.OWNER' | 'CUSTOMER.SUPPORT' | 'CUSTOMER.MANAGER' | 'CUSTOMER.READER' | 'PROJECT.ADMIN' | 'PROJECT.MANAGER' | 'PROJECT.MEMBER' | 'PROJECT.PRINCIPAL_INVESTIGATOR' | 'PROJECT.CO_INVESTIGATOR' | 'PROJECT.COLLABORATOR' | 'OFFERING.MANAGER' | 'CALL.REVIEWER' | 'CALL.MANAGER' | 'CALL.PANEL_MEMBER' | 'ROUND.REVIEWER' | 'ROUND.PANEL_MEMBER' | 'PROPOSAL.MEMBER' | 'PROPOSAL.MANAGER' | 'PROPOSAL.ADMIN';
+        [key: string]: 'CUSTOMER.OWNER' | 'CUSTOMER.SUPPORT' | 'CUSTOMER.MANAGER' | 'CUSTOMER.READER' | 'PROJECT.ADMIN' | 'PROJECT.MANAGER' | 'PROJECT.MEMBER' | 'PROJECT.PRINCIPAL_INVESTIGATOR' | 'PROJECT.CO_INVESTIGATOR' | 'PROJECT.COLLABORATOR' | 'OFFERING.MANAGER' | 'CALL.REVIEWER' | 'CALL.MANAGER' | 'CALL.PANEL_MEMBER' | 'ROUND.REVIEWER' | 'ROUND.PANEL_MEMBER' | 'PROPOSAL.MEMBER' | 'PROPOSAL.MANAGER' | 'PROPOSAL.ADMIN' | 'INFOSYSTEM.MANAGER' | 'INFOSYSTEM.VIEWER' | 'INFOSYSTEM.DR_SERVICE' | 'INFOSYSTEM.DR_APPROVER';
     };
     /**
      * Map of permission keys to permission enum values from PermissionEnum
      */
     permissions: {
-        [key: string]: 'SERVICE_PROVIDER.REGISTER' | 'OFFERING.LIST' | 'OFFERING.CREATE' | 'OFFERING.DELETE' | 'OFFERING.UPDATE_THUMBNAIL' | 'OFFERING.UPDATE' | 'OFFERING.UPDATE_ATTRIBUTES' | 'OFFERING.UPDATE_LOCATION' | 'OFFERING.UPDATE_DESCRIPTION' | 'OFFERING.UPDATE_OPTIONS' | 'OFFERING.UPDATE_INTEGRATION' | 'OFFERING.UPDATE_AGENT_CONFIGURATION' | 'OFFERING.MANAGE_AGENT' | 'OFFERING.ADD_ENDPOINT' | 'OFFERING.UPDATE_ENDPOINT' | 'OFFERING.DELETE_ENDPOINT' | 'OFFERING.UPDATE_COMPONENTS' | 'OFFERING.PAUSE' | 'OFFERING.UNPAUSE' | 'OFFERING.ARCHIVE' | 'OFFERING.DRY_RUN_SCRIPT' | 'OFFERING.MANAGE_CAMPAIGN' | 'OFFERING.MANAGE_USER_GROUP' | 'OFFERING.CREATE_PLAN' | 'OFFERING.UPDATE_PLAN' | 'OFFERING.ARCHIVE_PLAN' | 'OFFERING.CREATE_SCREENSHOT' | 'OFFERING.UPDATE_SCREENSHOT' | 'OFFERING.DELETE_SCREENSHOT' | 'OFFERING.CREATE_USER' | 'OFFERING.UPDATE_USER' | 'OFFERING.DELETE_USER' | 'OFFERING.MANAGE_USER_ROLE' | 'POSIX_ID_POOL.MANAGE' | 'RESOURCE.CREATE_ROBOT_ACCOUNT' | 'RESOURCE.UPDATE_ROBOT_ACCOUNT' | 'RESOURCE.DELETE_ROBOT_ACCOUNT' | 'ORDER.LIST' | 'ORDER.CREATE' | 'ORDER.APPROVE_PRIVATE' | 'ORDER.APPROVE' | 'ORDER.REJECT' | 'ORDER.DESTROY' | 'ORDER.CANCEL' | 'ORDER.SET_CONSUMER_INFO' | 'RESOURCE.LIST' | 'RESOURCE.UPDATE' | 'RESOURCE.TERMINATE' | 'RESOURCE.LIST_IMPORTABLE' | 'RESOURCE.SET_END_DATE' | 'RESOURCE.REQUEST_END_DATE_CHANGE' | 'RESOURCE.REQUEST_LIMITS_CHANGE' | 'RESOURCE.PULL' | 'RESOURCE.SET_USAGE' | 'RESOURCE.SET_PLAN' | 'RESOURCE.SET_LIMITS' | 'RESOURCE.SET_BACKEND_ID' | 'RESOURCE.SET_SLUG' | 'RESOURCE.SUBMIT_REPORT' | 'RESOURCE.SET_BACKEND_METADATA' | 'RESOURCE.MANAGE_API_KEY' | 'RESOURCE.MANAGE_CONSUMER_API_KEY' | 'RESOURCE.REVEAL_API_KEY' | 'RESOURCE.SET_STATE' | 'RESOURCE.UPDATE_OPTIONS' | 'RESOURCE.ACCEPT_BOOKING_REQUEST' | 'RESOURCE.REJECT_BOOKING_REQUEST' | 'RESOURCE.MANAGE_USERS' | 'RESOURCE.CREATE_PERMISSION' | 'RESOURCE.UPDATE_PERMISSION' | 'RESOURCE.DELETE_PERMISSION' | 'RESOURCE_PROJECT.CREATE_PERMISSION' | 'RESOURCE_PROJECT.UPDATE_PERMISSION' | 'RESOURCE_PROJECT.DELETE_PERMISSION' | 'RESOURCE.CONSUMPTION_LIMITATION' | 'OFFERING.MANAGE_BACKEND_RESOURCES' | 'SERVICE_PROVIDER.GET_API_SECRET_CODE' | 'SERVICE_PROVIDER.GENERATE_API_SECRET_CODE' | 'SERVICE_PROVIDER.LIST_CUSTOMERS' | 'SERVICE_PROVIDER.LIST_CUSTOMER_PROJECTS' | 'SERVICE_PROVIDER.LIST_PROJECTS' | 'SERVICE_PROVIDER.LIST_PROJECT_PERMISSIONS' | 'SERVICE_PROVIDER.LIST_KEYS' | 'SERVICE_PROVIDER.LIST_USERS' | 'SERVICE_PROVIDER.LIST_USER_CUSTOMERS' | 'SERVICE_PROVIDER.LIST_SERVICE_ACCOUNTS' | 'SERVICE_PROVIDER.LIST_COURSE_ACCOUNTS' | 'SERVICE_PROVIDER.SET_OFFERINGS_USERNAME' | 'SERVICE_PROVIDER.GET_STATISTICS' | 'SERVICE_PROVIDER.GET_REVENUE' | 'SERVICE_PROVIDER.GET_ROBOT_ACCOUNT_CUSTOMERS' | 'SERVICE_PROVIDER.GET_ROBOT_ACCOUNT_PROJECTS' | 'SERVICE_PROVIDER.MANAGE_MAINTENANCE_ANNOUNCEMENT' | 'MATRIX_ROOM.CREATE' | 'PROJECT.CREATE_PERMISSION' | 'CUSTOMER.CREATE_PERMISSION' | 'OFFERING.CREATE_PERMISSION' | 'CALL.CREATE_PERMISSION' | 'PROPOSAL.MANAGE' | 'PROPOSAL.UPDATE' | 'PROPOSAL.MANAGE_REVIEW' | 'PROJECT.UPDATE_PERMISSION' | 'CUSTOMER.UPDATE_PERMISSION' | 'OFFERING.UPDATE_PERMISSION' | 'CALL.UPDATE_PERMISSION' | 'PROPOSAL.UPDATE_PERMISSION' | 'PROJECT.DELETE_PERMISSION' | 'CUSTOMER.DELETE_PERMISSION' | 'OFFERING.DELETE_PERMISSION' | 'CALL.DELETE_PERMISSION' | 'PROPOSAL.DELETE_PERMISSION' | 'LEXIS_LINK.CREATE' | 'LEXIS_LINK.DELETE' | 'PROJECT.LIST' | 'PROJECT.CREATE' | 'PROJECT.DELETE' | 'PROJECT.UPDATE' | 'PROJECT.SET_END_DATE' | 'PROJECT.REQUEST_END_DATE_CHANGE' | 'PROJECT.UPDATE_METADATA' | 'PROJECT.SET_SLUG' | 'PROJECT.REVIEW_MEMBERSHIP' | 'CUSTOMER.UPDATE' | 'CUSTOMER.CONTACT_UPDATE' | 'CUSTOMER.LIST_USERS' | 'INVOICE.LIST' | 'CUSTOMER.VIEW_TEAM' | 'PROJECT.VIEW_TEAM' | 'CUSTOMER.VIEW_ACCOUNTING' | 'CUSTOMER.VIEW_REPORTING' | 'OFFERING.ACCEPT_CALL_REQUEST' | 'CALL.APPROVE_AND_REJECT_PROPOSALS' | 'CALL.CLOSE_ROUNDS' | 'ACCESS_SUBNET.CREATE' | 'ACCESS_SUBNET.UPDATE' | 'ACCESS_SUBNET.DELETE' | 'OFFERING_ACCESS_SUBNET.CREATE' | 'OFFERING_ACCESS_SUBNET.UPDATE' | 'OFFERING_ACCESS_SUBNET.DELETE' | 'OFFERINGUSER.UPDATE_RESTRICTION' | 'INVITATION.LIST' | 'CUSTOMER.LIST_PERMISSION_REVIEWS' | 'CALL.LIST' | 'CALL.VIEW_RESULTS' | 'CALL.CREATE' | 'CALL.UPDATE' | 'CALL.VIEW_PEOPLE' | 'ROUND.LIST' | 'PROPOSAL.LIST' | 'PROPOSAL.EVALUATE' | 'PROPOSAL.REVIEW' | 'SERVICE_ACCOUNT.MANAGE' | 'PROJECT.COURSE_ACCOUNT_MANAGE' | 'SERVICE_PROVIDER.OPENSTACK_IMAGE_MANAGEMENT' | 'OPENSTACK_INSTANCE.CONSOLE_ACCESS' | 'OPENSTACK_INSTANCE.MANAGE_POWER' | 'OPENSTACK_INSTANCE.MANAGE' | 'OPENSTACK_ROUTER.MANAGE_GATEWAY' | 'STAFF.ACCESS' | 'SUPPORT.ACCESS';
+        [key: string]: 'SERVICE_PROVIDER.REGISTER' | 'OFFERING.LIST' | 'OFFERING.CREATE' | 'OFFERING.DELETE' | 'OFFERING.UPDATE_THUMBNAIL' | 'OFFERING.UPDATE' | 'OFFERING.UPDATE_ATTRIBUTES' | 'OFFERING.UPDATE_LOCATION' | 'OFFERING.UPDATE_DESCRIPTION' | 'OFFERING.UPDATE_OPTIONS' | 'OFFERING.UPDATE_INTEGRATION' | 'OFFERING.UPDATE_AGENT_CONFIGURATION' | 'OFFERING.MANAGE_AGENT' | 'OFFERING.ADD_ENDPOINT' | 'OFFERING.UPDATE_ENDPOINT' | 'OFFERING.DELETE_ENDPOINT' | 'OFFERING.UPDATE_COMPONENTS' | 'OFFERING.PAUSE' | 'OFFERING.UNPAUSE' | 'OFFERING.ARCHIVE' | 'OFFERING.DRY_RUN_SCRIPT' | 'OFFERING.MANAGE_CAMPAIGN' | 'OFFERING.MANAGE_USER_GROUP' | 'OFFERING.CREATE_PLAN' | 'OFFERING.UPDATE_PLAN' | 'OFFERING.ARCHIVE_PLAN' | 'OFFERING.CREATE_SCREENSHOT' | 'OFFERING.UPDATE_SCREENSHOT' | 'OFFERING.DELETE_SCREENSHOT' | 'OFFERING.CREATE_USER' | 'OFFERING.UPDATE_USER' | 'OFFERING.DELETE_USER' | 'OFFERING.MANAGE_USER_ROLE' | 'POSIX_ID_POOL.MANAGE' | 'INFOSYSTEM.CREATE' | 'INFOSYSTEM.UPDATE' | 'INFOSYSTEM.DELETE' | 'INFOSYSTEM.VIEW' | 'INFOSYSTEM.REQUEST_DR_OPERATION' | 'INFOSYSTEM.EXECUTE_DR_OPERATION' | 'INFOSYSTEM.APPROVE_DR_GATE' | 'RESOURCE.CREATE_ROBOT_ACCOUNT' | 'RESOURCE.UPDATE_ROBOT_ACCOUNT' | 'RESOURCE.DELETE_ROBOT_ACCOUNT' | 'ORDER.LIST' | 'ORDER.CREATE' | 'ORDER.APPROVE_PRIVATE' | 'ORDER.APPROVE' | 'ORDER.REJECT' | 'ORDER.DESTROY' | 'ORDER.CANCEL' | 'ORDER.SET_CONSUMER_INFO' | 'RESOURCE.LIST' | 'RESOURCE.UPDATE' | 'RESOURCE.TERMINATE' | 'RESOURCE.LIST_IMPORTABLE' | 'RESOURCE.SET_END_DATE' | 'RESOURCE.REQUEST_END_DATE_CHANGE' | 'RESOURCE.REQUEST_LIMITS_CHANGE' | 'RESOURCE.PULL' | 'RESOURCE.SET_USAGE' | 'RESOURCE.SET_PLAN' | 'RESOURCE.SET_LIMITS' | 'RESOURCE.SET_BACKEND_ID' | 'RESOURCE.SET_SLUG' | 'RESOURCE.SUBMIT_REPORT' | 'RESOURCE.SET_BACKEND_METADATA' | 'RESOURCE.MANAGE_API_KEY' | 'RESOURCE.MANAGE_CONSUMER_API_KEY' | 'RESOURCE.REVEAL_API_KEY' | 'RESOURCE.SET_STATE' | 'RESOURCE.UPDATE_OPTIONS' | 'RESOURCE.ACCEPT_BOOKING_REQUEST' | 'RESOURCE.REJECT_BOOKING_REQUEST' | 'RESOURCE.MANAGE_USERS' | 'RESOURCE.CREATE_PERMISSION' | 'RESOURCE.UPDATE_PERMISSION' | 'RESOURCE.DELETE_PERMISSION' | 'RESOURCE_PROJECT.CREATE_PERMISSION' | 'RESOURCE_PROJECT.UPDATE_PERMISSION' | 'RESOURCE_PROJECT.DELETE_PERMISSION' | 'RESOURCE.CONSUMPTION_LIMITATION' | 'OFFERING.MANAGE_BACKEND_RESOURCES' | 'SERVICE_PROVIDER.GET_API_SECRET_CODE' | 'SERVICE_PROVIDER.GENERATE_API_SECRET_CODE' | 'SERVICE_PROVIDER.LIST_CUSTOMERS' | 'SERVICE_PROVIDER.LIST_CUSTOMER_PROJECTS' | 'SERVICE_PROVIDER.LIST_PROJECTS' | 'SERVICE_PROVIDER.LIST_PROJECT_PERMISSIONS' | 'SERVICE_PROVIDER.LIST_KEYS' | 'SERVICE_PROVIDER.LIST_USERS' | 'SERVICE_PROVIDER.LIST_USER_CUSTOMERS' | 'SERVICE_PROVIDER.LIST_SERVICE_ACCOUNTS' | 'SERVICE_PROVIDER.LIST_COURSE_ACCOUNTS' | 'SERVICE_PROVIDER.SET_OFFERINGS_USERNAME' | 'SERVICE_PROVIDER.GET_STATISTICS' | 'SERVICE_PROVIDER.GET_REVENUE' | 'SERVICE_PROVIDER.GET_ROBOT_ACCOUNT_CUSTOMERS' | 'SERVICE_PROVIDER.GET_ROBOT_ACCOUNT_PROJECTS' | 'SERVICE_PROVIDER.MANAGE_MAINTENANCE_ANNOUNCEMENT' | 'MATRIX_ROOM.CREATE' | 'PROJECT.CREATE_PERMISSION' | 'CUSTOMER.CREATE_PERMISSION' | 'OFFERING.CREATE_PERMISSION' | 'CALL.CREATE_PERMISSION' | 'INFOSYSTEM.CREATE_PERMISSION' | 'PROPOSAL.MANAGE' | 'PROPOSAL.UPDATE' | 'PROPOSAL.MANAGE_REVIEW' | 'PROJECT.UPDATE_PERMISSION' | 'CUSTOMER.UPDATE_PERMISSION' | 'OFFERING.UPDATE_PERMISSION' | 'CALL.UPDATE_PERMISSION' | 'INFOSYSTEM.UPDATE_PERMISSION' | 'PROPOSAL.UPDATE_PERMISSION' | 'PROJECT.DELETE_PERMISSION' | 'CUSTOMER.DELETE_PERMISSION' | 'OFFERING.DELETE_PERMISSION' | 'CALL.DELETE_PERMISSION' | 'INFOSYSTEM.DELETE_PERMISSION' | 'PROPOSAL.DELETE_PERMISSION' | 'LEXIS_LINK.CREATE' | 'LEXIS_LINK.DELETE' | 'PROJECT.LIST' | 'PROJECT.CREATE' | 'PROJECT.DELETE' | 'PROJECT.UPDATE' | 'PROJECT.SET_END_DATE' | 'PROJECT.REQUEST_END_DATE_CHANGE' | 'PROJECT.UPDATE_METADATA' | 'PROJECT.SET_SLUG' | 'PROJECT.REVIEW_MEMBERSHIP' | 'CUSTOMER.UPDATE' | 'CUSTOMER.CONTACT_UPDATE' | 'CUSTOMER.LIST_USERS' | 'INVOICE.LIST' | 'CUSTOMER.VIEW_TEAM' | 'PROJECT.VIEW_TEAM' | 'CUSTOMER.VIEW_ACCOUNTING' | 'CUSTOMER.VIEW_REPORTING' | 'OFFERING.ACCEPT_CALL_REQUEST' | 'CALL.APPROVE_AND_REJECT_PROPOSALS' | 'CALL.CLOSE_ROUNDS' | 'ACCESS_SUBNET.CREATE' | 'ACCESS_SUBNET.UPDATE' | 'ACCESS_SUBNET.DELETE' | 'OFFERING_ACCESS_SUBNET.CREATE' | 'OFFERING_ACCESS_SUBNET.UPDATE' | 'OFFERING_ACCESS_SUBNET.DELETE' | 'OFFERINGUSER.UPDATE_RESTRICTION' | 'INVITATION.LIST' | 'CUSTOMER.LIST_PERMISSION_REVIEWS' | 'CALL.LIST' | 'CALL.VIEW_RESULTS' | 'CALL.CREATE' | 'CALL.UPDATE' | 'CALL.VIEW_PEOPLE' | 'ROUND.LIST' | 'PROPOSAL.LIST' | 'PROPOSAL.EVALUATE' | 'PROPOSAL.REVIEW' | 'SERVICE_ACCOUNT.MANAGE' | 'PROJECT.COURSE_ACCOUNT_MANAGE' | 'SERVICE_PROVIDER.OPENSTACK_IMAGE_MANAGEMENT' | 'OPENSTACK_INSTANCE.CONSOLE_ACCESS' | 'OPENSTACK_INSTANCE.MANAGE_POWER' | 'OPENSTACK_INSTANCE.MANAGE' | 'OPENSTACK_ROUTER.MANAGE_GATEWAY' | 'STAFF.ACCESS' | 'SUPPORT.ACCESS';
     };
     /**
      * Map of resource types to create permission enums
      */
     permission_map: {
-        [key: string]: 'SERVICE_PROVIDER.REGISTER' | 'OFFERING.LIST' | 'OFFERING.CREATE' | 'OFFERING.DELETE' | 'OFFERING.UPDATE_THUMBNAIL' | 'OFFERING.UPDATE' | 'OFFERING.UPDATE_ATTRIBUTES' | 'OFFERING.UPDATE_LOCATION' | 'OFFERING.UPDATE_DESCRIPTION' | 'OFFERING.UPDATE_OPTIONS' | 'OFFERING.UPDATE_INTEGRATION' | 'OFFERING.UPDATE_AGENT_CONFIGURATION' | 'OFFERING.MANAGE_AGENT' | 'OFFERING.ADD_ENDPOINT' | 'OFFERING.UPDATE_ENDPOINT' | 'OFFERING.DELETE_ENDPOINT' | 'OFFERING.UPDATE_COMPONENTS' | 'OFFERING.PAUSE' | 'OFFERING.UNPAUSE' | 'OFFERING.ARCHIVE' | 'OFFERING.DRY_RUN_SCRIPT' | 'OFFERING.MANAGE_CAMPAIGN' | 'OFFERING.MANAGE_USER_GROUP' | 'OFFERING.CREATE_PLAN' | 'OFFERING.UPDATE_PLAN' | 'OFFERING.ARCHIVE_PLAN' | 'OFFERING.CREATE_SCREENSHOT' | 'OFFERING.UPDATE_SCREENSHOT' | 'OFFERING.DELETE_SCREENSHOT' | 'OFFERING.CREATE_USER' | 'OFFERING.UPDATE_USER' | 'OFFERING.DELETE_USER' | 'OFFERING.MANAGE_USER_ROLE' | 'POSIX_ID_POOL.MANAGE' | 'RESOURCE.CREATE_ROBOT_ACCOUNT' | 'RESOURCE.UPDATE_ROBOT_ACCOUNT' | 'RESOURCE.DELETE_ROBOT_ACCOUNT' | 'ORDER.LIST' | 'ORDER.CREATE' | 'ORDER.APPROVE_PRIVATE' | 'ORDER.APPROVE' | 'ORDER.REJECT' | 'ORDER.DESTROY' | 'ORDER.CANCEL' | 'ORDER.SET_CONSUMER_INFO' | 'RESOURCE.LIST' | 'RESOURCE.UPDATE' | 'RESOURCE.TERMINATE' | 'RESOURCE.LIST_IMPORTABLE' | 'RESOURCE.SET_END_DATE' | 'RESOURCE.REQUEST_END_DATE_CHANGE' | 'RESOURCE.REQUEST_LIMITS_CHANGE' | 'RESOURCE.PULL' | 'RESOURCE.SET_USAGE' | 'RESOURCE.SET_PLAN' | 'RESOURCE.SET_LIMITS' | 'RESOURCE.SET_BACKEND_ID' | 'RESOURCE.SET_SLUG' | 'RESOURCE.SUBMIT_REPORT' | 'RESOURCE.SET_BACKEND_METADATA' | 'RESOURCE.MANAGE_API_KEY' | 'RESOURCE.MANAGE_CONSUMER_API_KEY' | 'RESOURCE.REVEAL_API_KEY' | 'RESOURCE.SET_STATE' | 'RESOURCE.UPDATE_OPTIONS' | 'RESOURCE.ACCEPT_BOOKING_REQUEST' | 'RESOURCE.REJECT_BOOKING_REQUEST' | 'RESOURCE.MANAGE_USERS' | 'RESOURCE.CREATE_PERMISSION' | 'RESOURCE.UPDATE_PERMISSION' | 'RESOURCE.DELETE_PERMISSION' | 'RESOURCE_PROJECT.CREATE_PERMISSION' | 'RESOURCE_PROJECT.UPDATE_PERMISSION' | 'RESOURCE_PROJECT.DELETE_PERMISSION' | 'RESOURCE.CONSUMPTION_LIMITATION' | 'OFFERING.MANAGE_BACKEND_RESOURCES' | 'SERVICE_PROVIDER.GET_API_SECRET_CODE' | 'SERVICE_PROVIDER.GENERATE_API_SECRET_CODE' | 'SERVICE_PROVIDER.LIST_CUSTOMERS' | 'SERVICE_PROVIDER.LIST_CUSTOMER_PROJECTS' | 'SERVICE_PROVIDER.LIST_PROJECTS' | 'SERVICE_PROVIDER.LIST_PROJECT_PERMISSIONS' | 'SERVICE_PROVIDER.LIST_KEYS' | 'SERVICE_PROVIDER.LIST_USERS' | 'SERVICE_PROVIDER.LIST_USER_CUSTOMERS' | 'SERVICE_PROVIDER.LIST_SERVICE_ACCOUNTS' | 'SERVICE_PROVIDER.LIST_COURSE_ACCOUNTS' | 'SERVICE_PROVIDER.SET_OFFERINGS_USERNAME' | 'SERVICE_PROVIDER.GET_STATISTICS' | 'SERVICE_PROVIDER.GET_REVENUE' | 'SERVICE_PROVIDER.GET_ROBOT_ACCOUNT_CUSTOMERS' | 'SERVICE_PROVIDER.GET_ROBOT_ACCOUNT_PROJECTS' | 'SERVICE_PROVIDER.MANAGE_MAINTENANCE_ANNOUNCEMENT' | 'MATRIX_ROOM.CREATE' | 'PROJECT.CREATE_PERMISSION' | 'CUSTOMER.CREATE_PERMISSION' | 'OFFERING.CREATE_PERMISSION' | 'CALL.CREATE_PERMISSION' | 'PROPOSAL.MANAGE' | 'PROPOSAL.UPDATE' | 'PROPOSAL.MANAGE_REVIEW' | 'PROJECT.UPDATE_PERMISSION' | 'CUSTOMER.UPDATE_PERMISSION' | 'OFFERING.UPDATE_PERMISSION' | 'CALL.UPDATE_PERMISSION' | 'PROPOSAL.UPDATE_PERMISSION' | 'PROJECT.DELETE_PERMISSION' | 'CUSTOMER.DELETE_PERMISSION' | 'OFFERING.DELETE_PERMISSION' | 'CALL.DELETE_PERMISSION' | 'PROPOSAL.DELETE_PERMISSION' | 'LEXIS_LINK.CREATE' | 'LEXIS_LINK.DELETE' | 'PROJECT.LIST' | 'PROJECT.CREATE' | 'PROJECT.DELETE' | 'PROJECT.UPDATE' | 'PROJECT.SET_END_DATE' | 'PROJECT.REQUEST_END_DATE_CHANGE' | 'PROJECT.UPDATE_METADATA' | 'PROJECT.SET_SLUG' | 'PROJECT.REVIEW_MEMBERSHIP' | 'CUSTOMER.UPDATE' | 'CUSTOMER.CONTACT_UPDATE' | 'CUSTOMER.LIST_USERS' | 'INVOICE.LIST' | 'CUSTOMER.VIEW_TEAM' | 'PROJECT.VIEW_TEAM' | 'CUSTOMER.VIEW_ACCOUNTING' | 'CUSTOMER.VIEW_REPORTING' | 'OFFERING.ACCEPT_CALL_REQUEST' | 'CALL.APPROVE_AND_REJECT_PROPOSALS' | 'CALL.CLOSE_ROUNDS' | 'ACCESS_SUBNET.CREATE' | 'ACCESS_SUBNET.UPDATE' | 'ACCESS_SUBNET.DELETE' | 'OFFERING_ACCESS_SUBNET.CREATE' | 'OFFERING_ACCESS_SUBNET.UPDATE' | 'OFFERING_ACCESS_SUBNET.DELETE' | 'OFFERINGUSER.UPDATE_RESTRICTION' | 'INVITATION.LIST' | 'CUSTOMER.LIST_PERMISSION_REVIEWS' | 'CALL.LIST' | 'CALL.VIEW_RESULTS' | 'CALL.CREATE' | 'CALL.UPDATE' | 'CALL.VIEW_PEOPLE' | 'ROUND.LIST' | 'PROPOSAL.LIST' | 'PROPOSAL.EVALUATE' | 'PROPOSAL.REVIEW' | 'SERVICE_ACCOUNT.MANAGE' | 'PROJECT.COURSE_ACCOUNT_MANAGE' | 'SERVICE_PROVIDER.OPENSTACK_IMAGE_MANAGEMENT' | 'OPENSTACK_INSTANCE.CONSOLE_ACCESS' | 'OPENSTACK_INSTANCE.MANAGE_POWER' | 'OPENSTACK_INSTANCE.MANAGE' | 'OPENSTACK_ROUTER.MANAGE_GATEWAY' | 'STAFF.ACCESS' | 'SUPPORT.ACCESS';
+        [key: string]: 'SERVICE_PROVIDER.REGISTER' | 'OFFERING.LIST' | 'OFFERING.CREATE' | 'OFFERING.DELETE' | 'OFFERING.UPDATE_THUMBNAIL' | 'OFFERING.UPDATE' | 'OFFERING.UPDATE_ATTRIBUTES' | 'OFFERING.UPDATE_LOCATION' | 'OFFERING.UPDATE_DESCRIPTION' | 'OFFERING.UPDATE_OPTIONS' | 'OFFERING.UPDATE_INTEGRATION' | 'OFFERING.UPDATE_AGENT_CONFIGURATION' | 'OFFERING.MANAGE_AGENT' | 'OFFERING.ADD_ENDPOINT' | 'OFFERING.UPDATE_ENDPOINT' | 'OFFERING.DELETE_ENDPOINT' | 'OFFERING.UPDATE_COMPONENTS' | 'OFFERING.PAUSE' | 'OFFERING.UNPAUSE' | 'OFFERING.ARCHIVE' | 'OFFERING.DRY_RUN_SCRIPT' | 'OFFERING.MANAGE_CAMPAIGN' | 'OFFERING.MANAGE_USER_GROUP' | 'OFFERING.CREATE_PLAN' | 'OFFERING.UPDATE_PLAN' | 'OFFERING.ARCHIVE_PLAN' | 'OFFERING.CREATE_SCREENSHOT' | 'OFFERING.UPDATE_SCREENSHOT' | 'OFFERING.DELETE_SCREENSHOT' | 'OFFERING.CREATE_USER' | 'OFFERING.UPDATE_USER' | 'OFFERING.DELETE_USER' | 'OFFERING.MANAGE_USER_ROLE' | 'POSIX_ID_POOL.MANAGE' | 'INFOSYSTEM.CREATE' | 'INFOSYSTEM.UPDATE' | 'INFOSYSTEM.DELETE' | 'INFOSYSTEM.VIEW' | 'INFOSYSTEM.REQUEST_DR_OPERATION' | 'INFOSYSTEM.EXECUTE_DR_OPERATION' | 'INFOSYSTEM.APPROVE_DR_GATE' | 'RESOURCE.CREATE_ROBOT_ACCOUNT' | 'RESOURCE.UPDATE_ROBOT_ACCOUNT' | 'RESOURCE.DELETE_ROBOT_ACCOUNT' | 'ORDER.LIST' | 'ORDER.CREATE' | 'ORDER.APPROVE_PRIVATE' | 'ORDER.APPROVE' | 'ORDER.REJECT' | 'ORDER.DESTROY' | 'ORDER.CANCEL' | 'ORDER.SET_CONSUMER_INFO' | 'RESOURCE.LIST' | 'RESOURCE.UPDATE' | 'RESOURCE.TERMINATE' | 'RESOURCE.LIST_IMPORTABLE' | 'RESOURCE.SET_END_DATE' | 'RESOURCE.REQUEST_END_DATE_CHANGE' | 'RESOURCE.REQUEST_LIMITS_CHANGE' | 'RESOURCE.PULL' | 'RESOURCE.SET_USAGE' | 'RESOURCE.SET_PLAN' | 'RESOURCE.SET_LIMITS' | 'RESOURCE.SET_BACKEND_ID' | 'RESOURCE.SET_SLUG' | 'RESOURCE.SUBMIT_REPORT' | 'RESOURCE.SET_BACKEND_METADATA' | 'RESOURCE.MANAGE_API_KEY' | 'RESOURCE.MANAGE_CONSUMER_API_KEY' | 'RESOURCE.REVEAL_API_KEY' | 'RESOURCE.SET_STATE' | 'RESOURCE.UPDATE_OPTIONS' | 'RESOURCE.ACCEPT_BOOKING_REQUEST' | 'RESOURCE.REJECT_BOOKING_REQUEST' | 'RESOURCE.MANAGE_USERS' | 'RESOURCE.CREATE_PERMISSION' | 'RESOURCE.UPDATE_PERMISSION' | 'RESOURCE.DELETE_PERMISSION' | 'RESOURCE_PROJECT.CREATE_PERMISSION' | 'RESOURCE_PROJECT.UPDATE_PERMISSION' | 'RESOURCE_PROJECT.DELETE_PERMISSION' | 'RESOURCE.CONSUMPTION_LIMITATION' | 'OFFERING.MANAGE_BACKEND_RESOURCES' | 'SERVICE_PROVIDER.GET_API_SECRET_CODE' | 'SERVICE_PROVIDER.GENERATE_API_SECRET_CODE' | 'SERVICE_PROVIDER.LIST_CUSTOMERS' | 'SERVICE_PROVIDER.LIST_CUSTOMER_PROJECTS' | 'SERVICE_PROVIDER.LIST_PROJECTS' | 'SERVICE_PROVIDER.LIST_PROJECT_PERMISSIONS' | 'SERVICE_PROVIDER.LIST_KEYS' | 'SERVICE_PROVIDER.LIST_USERS' | 'SERVICE_PROVIDER.LIST_USER_CUSTOMERS' | 'SERVICE_PROVIDER.LIST_SERVICE_ACCOUNTS' | 'SERVICE_PROVIDER.LIST_COURSE_ACCOUNTS' | 'SERVICE_PROVIDER.SET_OFFERINGS_USERNAME' | 'SERVICE_PROVIDER.GET_STATISTICS' | 'SERVICE_PROVIDER.GET_REVENUE' | 'SERVICE_PROVIDER.GET_ROBOT_ACCOUNT_CUSTOMERS' | 'SERVICE_PROVIDER.GET_ROBOT_ACCOUNT_PROJECTS' | 'SERVICE_PROVIDER.MANAGE_MAINTENANCE_ANNOUNCEMENT' | 'MATRIX_ROOM.CREATE' | 'PROJECT.CREATE_PERMISSION' | 'CUSTOMER.CREATE_PERMISSION' | 'OFFERING.CREATE_PERMISSION' | 'CALL.CREATE_PERMISSION' | 'INFOSYSTEM.CREATE_PERMISSION' | 'PROPOSAL.MANAGE' | 'PROPOSAL.UPDATE' | 'PROPOSAL.MANAGE_REVIEW' | 'PROJECT.UPDATE_PERMISSION' | 'CUSTOMER.UPDATE_PERMISSION' | 'OFFERING.UPDATE_PERMISSION' | 'CALL.UPDATE_PERMISSION' | 'INFOSYSTEM.UPDATE_PERMISSION' | 'PROPOSAL.UPDATE_PERMISSION' | 'PROJECT.DELETE_PERMISSION' | 'CUSTOMER.DELETE_PERMISSION' | 'OFFERING.DELETE_PERMISSION' | 'CALL.DELETE_PERMISSION' | 'INFOSYSTEM.DELETE_PERMISSION' | 'PROPOSAL.DELETE_PERMISSION' | 'LEXIS_LINK.CREATE' | 'LEXIS_LINK.DELETE' | 'PROJECT.LIST' | 'PROJECT.CREATE' | 'PROJECT.DELETE' | 'PROJECT.UPDATE' | 'PROJECT.SET_END_DATE' | 'PROJECT.REQUEST_END_DATE_CHANGE' | 'PROJECT.UPDATE_METADATA' | 'PROJECT.SET_SLUG' | 'PROJECT.REVIEW_MEMBERSHIP' | 'CUSTOMER.UPDATE' | 'CUSTOMER.CONTACT_UPDATE' | 'CUSTOMER.LIST_USERS' | 'INVOICE.LIST' | 'CUSTOMER.VIEW_TEAM' | 'PROJECT.VIEW_TEAM' | 'CUSTOMER.VIEW_ACCOUNTING' | 'CUSTOMER.VIEW_REPORTING' | 'OFFERING.ACCEPT_CALL_REQUEST' | 'CALL.APPROVE_AND_REJECT_PROPOSALS' | 'CALL.CLOSE_ROUNDS' | 'ACCESS_SUBNET.CREATE' | 'ACCESS_SUBNET.UPDATE' | 'ACCESS_SUBNET.DELETE' | 'OFFERING_ACCESS_SUBNET.CREATE' | 'OFFERING_ACCESS_SUBNET.UPDATE' | 'OFFERING_ACCESS_SUBNET.DELETE' | 'OFFERINGUSER.UPDATE_RESTRICTION' | 'INVITATION.LIST' | 'CUSTOMER.LIST_PERMISSION_REVIEWS' | 'CALL.LIST' | 'CALL.VIEW_RESULTS' | 'CALL.CREATE' | 'CALL.UPDATE' | 'CALL.VIEW_PEOPLE' | 'ROUND.LIST' | 'PROPOSAL.LIST' | 'PROPOSAL.EVALUATE' | 'PROPOSAL.REVIEW' | 'SERVICE_ACCOUNT.MANAGE' | 'PROJECT.COURSE_ACCOUNT_MANAGE' | 'SERVICE_PROVIDER.OPENSTACK_IMAGE_MANAGEMENT' | 'OPENSTACK_INSTANCE.CONSOLE_ACCESS' | 'OPENSTACK_INSTANCE.MANAGE_POWER' | 'OPENSTACK_INSTANCE.MANAGE' | 'OPENSTACK_ROUTER.MANAGE_GATEWAY' | 'STAFF.ACCESS' | 'SUPPORT.ACCESS';
     };
     /**
      * Grouped permission descriptions for UI
@@ -31890,6 +34405,14 @@ export type PlanUsageResponse = {
 };
 
 export type PlannedOutcomeEnum = 'approved' | 'declined' | 'left' | 'skipped';
+
+export type Platform = {
+    key: string;
+    name: string;
+    description: string;
+    category_uuid: string;
+    category_title: string;
+};
 
 export type PluginComponent = {
     /**
@@ -32299,10 +34822,32 @@ export type PostAwardStatusEnum = 'extension_requested' | 'extension_in_assessme
 
 export type PresetEnum = 'cscs' | 'oecd_fos_2007' | 'erc';
 
+export type PreviewHeldResource = {
+    uuid: string;
+    name: string;
+    state: string;
+    project_name: string;
+    offering_name: string;
+    plan_name: string;
+    component_uuid: string | null;
+    component_name: string | null;
+    environment_uuid: string | null;
+    environment_name: string | null;
+};
+
 export type PreviewPeriod = {
     period: string;
     status?: string;
     row_count?: number;
+};
+
+export type PreviewResource = {
+    uuid: string;
+    name: string;
+    state: string;
+    project_name: string;
+    offering_name: string;
+    plan_name: string;
 };
 
 export type PreviewServiceAttributesRequestRequest = {
@@ -32368,6 +34913,16 @@ export type PreviewSettingsResponse = {
     export_type_reference: string;
     classification_filter: string;
     sync_enabled: boolean;
+};
+
+export type PreviewUnboundResource = {
+    uuid: string;
+    name: string;
+    state: string;
+    project_name: string;
+    offering_name: string;
+    plan_name: string;
+    reason: string;
 };
 
 export type PricesUpdateRequest = {
@@ -34467,6 +37022,11 @@ export type ProposedAssignment = {
     readonly deployed_by: string | null;
     readonly deployed_by_name: string;
     readonly created: string;
+};
+
+export type ProposedComponentRequest = {
+    name: string;
+    resources: Array<string>;
 };
 
 export type ProtectedCall = {
@@ -37156,6 +39716,58 @@ export type QuotasUpdateRequest = {
     };
 };
 
+export type Quote = {
+    tier: string;
+    kind: string;
+    /**
+     * The sizing priced as a share of production's.
+     */
+    scale: string;
+    /**
+     * Whether one of each function is priced, not production's count.
+     */
+    one_of_each: boolean;
+    components: Array<QuoteComponent>;
+    monthly: string;
+    yearly: string;
+    /**
+     * Whether every function has an offering that covers it.
+     */
+    complete: boolean;
+};
+
+export type QuoteCandidate = {
+    offering_uuid: string;
+    offering_name: string;
+    provider_name: string;
+    plan_uuid: string | null;
+    plan_name: string | null;
+    limits: {
+        [key: string]: unknown;
+    };
+    unit_monthly: string | null;
+    monthly: string | null;
+    fits: boolean;
+    problem: string;
+    usage_components: Array<string>;
+};
+
+export type QuoteComponent = {
+    uuid: string;
+    name: string;
+    role: string;
+    category_uuid: string | null;
+    category_title: string | null;
+    sizing: {
+        [key: string]: number;
+    };
+    count: number;
+    candidates: Array<QuoteCandidate>;
+    chosen_offering_uuid: string | null;
+    monthly: string | null;
+    cheapest_monthly: string | null;
+};
+
 export type RestrictedofferingvisibilitymodeEnum = 'show_all' | 'show_restricted_disabled' | 'hide_inaccessible' | 'require_membership';
 
 export type RancherApplication = {
@@ -38127,6 +40739,11 @@ export type ReconcileRequestRequest = {
     force?: boolean;
 };
 
+export type ReevaluateResult = {
+    bound: number;
+    ended: number;
+};
+
 export type ReferenceNumberRequest = {
     /**
      * Reference number associated with the invoice.
@@ -38795,6 +41412,8 @@ export type ReportConflictRequest = {
     description: string;
 };
 
+export type ReportKeyEnum = 'pinned' | 'unpinned';
+
 export type ReportSection = {
     /**
      * Section header text
@@ -39273,7 +41892,8 @@ export type Resource = {
     readonly customer_slug: string;
     readonly customer_abbreviation: string;
     /**
-     * Check if the current user needs to re-consent for this resource's offering.
+     * Whether the current user is on the resource's project team and has
+     * not accepted the offering's current Terms of Service.
      */
     readonly user_requires_reconsent: boolean;
     readonly renewal_date: {
@@ -42113,7 +44733,7 @@ export type RoleTemplate = {
     readonly settings: string;
 };
 
-export type RoleType = 'customer' | 'service_provider' | 'call_organizer' | 'project' | 'offering' | 'resource' | 'resource_project' | 'call' | 'round' | 'proposal' | 'global';
+export type RoleType = 'customer' | 'service_provider' | 'call_organizer' | 'project' | 'offering' | 'resource' | 'resource_project' | 'call' | 'round' | 'proposal' | 'infosystem' | 'global';
 
 export type RolesEnum = 'order_processing' | 'membership_sync' | 'reporting' | 'username_management';
 
@@ -43236,6 +45856,38 @@ export type SecurityDetail = {
 
 export type SecurityGroupRuleDirectionEnum = 'ingress' | 'egress';
 
+export type SelectorPreview = {
+    /**
+     * Selected resources that nothing holds: they would be bound.
+     */
+    would_bind: Array<PreviewResource>;
+    /**
+     * Selected resources the component holds already.
+     */
+    kept: Array<PreviewResource>;
+    /**
+     * Resources the component's selector bound that it would no longer select. Manual bindings are kept and not listed.
+     */
+    would_unbind: Array<PreviewUnboundResource>;
+    /**
+     * Selected resources another component holds: they stay with it.
+     */
+    held_elsewhere: Array<PreviewHeldResource>;
+};
+
+export type SelectorPreviewRequestRequest = {
+    /**
+     * The selector to try, as a component takes it; empty or null selects nothing.
+     */
+    selector: {
+        [key: string]: unknown;
+    } | null;
+    /**
+     * A component of the infosystem whose selector would change: its live bindings are compared with what the selector picks.
+     */
+    component?: string | null;
+};
+
 export type SelfDeclaredConflictRequest = {
     proposal_uuid: string;
     coi_type: CoiTypeEnum;
@@ -43323,6 +45975,67 @@ export type ServiceAttributesPreview = {
     plugin_options: {
         [key: string]: unknown;
     };
+};
+
+export type ServiceComponent = {
+    type: string;
+    name: string;
+    measured_unit: string;
+    billing_type: string;
+    limit_period: string;
+    price: string;
+    amount: string;
+    /**
+     * Whether the caller says how much of it.
+     */
+    quantity: boolean;
+    /**
+     * Whether its price is billed every month or once.
+     */
+    charge: ChargeEnum;
+    problem?: string;
+};
+
+export type ServiceItemRequest = {
+    /**
+     * The caller's id for the service.
+     */
+    key: string;
+    offering: string;
+    plan: string;
+    /**
+     * How much of each limit and usage component, by type: a limit as ordered, a usage as expected in a month.
+     */
+    quantities?: {
+        [key: string]: string;
+    };
+};
+
+export type ServiceLine = {
+    type: string;
+    name: string;
+    measured_unit: string;
+    billing_type: string;
+    charge: string;
+    quantity: string;
+    cost: string;
+};
+
+export type ServiceOffering = {
+    uuid: string;
+    name: string;
+    description: string;
+    category_uuid: string;
+    category_title: string;
+    provider_name: string;
+    readonly plans: Array<ServicePlan>;
+};
+
+export type ServicePlan = {
+    uuid: string;
+    name: string;
+    unit: string;
+    readonly components: Array<ServiceComponent>;
 };
 
 export type ServiceProvider = {
@@ -43607,6 +46320,39 @@ export type ServiceProviderStatistics = {
     readonly erred_resources: number;
 };
 
+export type ServiceQuote = {
+    services: Array<ServiceQuoteItem>;
+    monthly: string;
+    one_time: string;
+};
+
+export type ServiceQuoteItem = {
+    key: string;
+    offering_uuid: string;
+    offering_name: string;
+    category_title: string;
+    plan_uuid: string;
+    plan_name: string;
+    monthly: string;
+    one_time: string;
+    lines: Array<ServiceLine>;
+};
+
+export type ServiceQuoteRequestRequest = {
+    /**
+     * Price for this organization: only the plans it may order, at their own prices, before its discounts and credit. Without it, the list prices of the offerings every organization may order.
+     */
+    customer?: string | null;
+    /**
+     * Where the resources would be ordered; the first project of the organization if empty.
+     */
+    project?: string | null;
+    /**
+     * Services ordered with the infosystem, priced beside it.
+     */
+    services?: Array<ServiceItemRequest>;
+};
+
 export type ServiceSettings = {
     readonly url: string;
     readonly uuid: string;
@@ -43850,6 +46596,13 @@ export type SilenceActionResponse = {
     status: string;
     duration_days?: number | null;
 };
+
+export type SinglePointOfFailure = {
+    name: string;
+    reason: SinglePointOfFailureReasonEnum;
+};
+
+export type SinglePointOfFailureReasonEnum = 'single-copy' | 'single-site';
 
 export type SiteAgentConfigGenerationRequest = {
     /**
@@ -44821,8 +47574,6 @@ export type SshKeyRequest = {
     public_key: string;
 };
 
-export type StageEnum = 'execute' | 'undo';
-
 export type StartApplicationFormRequest = {
     /**
      * What the form starts from: a template (a form the call may use), the application form of another call, or nothing.
@@ -45145,6 +47896,8 @@ export type StepDiscussionViewer = {
      */
     can_open: boolean;
 };
+
+export type StepEnum = 'preparing' | 'reading' | 'stored' | 'finalizing' | 'waiting' | 'booting';
 
 export type StepInput = {
     /**
@@ -45476,6 +48229,60 @@ export type SuggestedReviewersActionRequest = {
     suggestion_uuids: Array<string>;
 };
 
+export type Suggestion = {
+    /**
+     * redundancy, planned or cheaper_plan, which carry changes; price_change or unpriced, which are informational.
+     */
+    kind: string;
+    /**
+     * Identifies the suggestion across requests.
+     */
+    key: string;
+    title: string;
+    /**
+     * The concrete proposal or finding.
+     */
+    detail: string;
+    component_uuid: string | null;
+    resource_uuid: string | null;
+    /**
+     * The changes that make the suggestion, as the estimate takes them; empty for an informational one.
+     */
+    changes: Array<SuggestionChange>;
+    /**
+     * How the suggestion moves the infosystem's monthly cost, or null when it is not known.
+     */
+    monthly_difference: string | null;
+    yearly_difference: string | null;
+    /**
+     * For price_change: the first day of the month it applies from.
+     */
+    effective_month: string | null;
+    /**
+     * The description of the plan the suggestion moves to, which may promise a different service level.
+     */
+    plan_description: string;
+    /**
+     * What the suggestion adds is also billed by usage, which the differences leave out.
+     */
+    plus_usage: boolean;
+};
+
+export type SuggestionChange = {
+    /**
+     * resize, switch, add or remove.
+     */
+    action: string;
+    resource?: string;
+    plan?: string;
+    component?: string;
+    project?: string;
+    limits?: {
+        [key: string]: number;
+    };
+    name?: string;
+};
+
 export type SuggestionRejectRequest = {
     /**
      * Reason for rejecting the suggestion
@@ -45503,6 +48310,8 @@ export type SupplierDetails = {
     registration_code?: string;
     contact_details?: string;
 };
+
+export type SupportEnum = 'faithful' | 'degraded' | 'dropped' | 'unsupported' | 'unknown';
 
 export type SupportStats = {
     readonly open_issues_count: number;
@@ -46008,6 +48817,43 @@ export type Template = {
     readonly attachments: Array<TemplateAttachment>;
 };
 
+export type TemplateApplyRequestRequest = {
+    customer?: string;
+    /**
+     * Where the resources would be ordered; the first project of the organization if empty.
+     */
+    project?: string | null;
+    tier?: TierEnum;
+    kind?: EnvironmentKindEnum;
+    /**
+     * The offering uuid to use, by template component uuid.
+     */
+    choices?: {
+        [key: string]: string;
+    };
+    /**
+     * The environment's sizing as a share of production's, 1 being the same; the environment kind's own if empty.
+     */
+    scale?: string | null;
+    /**
+     * Whether the environment runs one of each function instead of as many as production; the environment kind's own if empty.
+     */
+    one_of_each?: boolean | null;
+    /**
+     * The category of the runtime platform the compute functions run on, one of the platforms listed; as the template names if empty.
+     */
+    platform?: string | null;
+    /**
+     * Adds the environment to this infosystem; a new one is created otherwise.
+     */
+    infosystem?: string | null;
+    /**
+     * The name of the new infosystem.
+     */
+    name?: string;
+    environment_name?: string;
+};
+
 export type TemplateAttachment = {
     readonly uuid: string;
     name: string;
@@ -46020,6 +48866,129 @@ export type TemplateAttachment = {
 export type TemplateAttachmentRequest = {
     name: string;
     file: Blob | File;
+};
+
+export type TemplateComponent = {
+    readonly uuid: string;
+    name: string;
+    description?: string;
+    role?: ComponentRoleEnum;
+    category?: string | null;
+    readonly category_title: string | null;
+    offering_type?: string;
+    /**
+     * Amounts by category component type, in its unit.
+     */
+    sizing?: {
+        [key: string]: number;
+    };
+    count?: number;
+    required_count?: number;
+    critical?: boolean;
+    entry_point?: boolean | null;
+};
+
+export type TemplateComponentRequest = {
+    name: string;
+    description?: string;
+    role?: ComponentRoleEnum;
+    category?: string | null;
+    offering_type?: string;
+    /**
+     * Amounts by category component type, in its unit.
+     */
+    sizing?: {
+        [key: string]: number;
+    };
+    count?: number;
+    required_count?: number;
+    critical?: boolean;
+    entry_point?: boolean | null;
+};
+
+export type TemplateDependency = {
+    /**
+     * Component name.
+     */
+    from_component: string;
+    /**
+     * Component name.
+     */
+    to_component: string;
+    type?: TemplateDependencyTypeEnum;
+    port?: number | null;
+    protocol?: string;
+};
+
+export type TemplateDependencyRequest = {
+    /**
+     * Component name.
+     */
+    from_component: string;
+    /**
+     * Component name.
+     */
+    to_component: string;
+    type?: TemplateDependencyTypeEnum;
+    port?: number | null;
+    protocol?: string;
+};
+
+export type TemplateDependencyTypeEnum = 'depends_on' | 'connects_to';
+
+export type TemplateExtendRequestRequest = {
+    environment: string;
+    tier?: TierEnum;
+    /**
+     * The offering uuid to use, by template component uuid.
+     */
+    choices?: {
+        [key: string]: string;
+    };
+    /**
+     * The template component uuids to add; all of them if empty.
+     */
+    components?: Array<string>;
+};
+
+export type TemplateExtendResult = {
+    added: Array<string>;
+    /**
+     * Functions the environment already has a component of that name for: not added, and the template's connections attach to them.
+     */
+    kept: Array<string>;
+    dependencies: number;
+};
+
+export type TemplateQuoteRequestRequest = {
+    /**
+     * Price for this organization: only the plans it may order, at their own prices, before its discounts and credit. Without it, the list prices of the offerings every organization may order.
+     */
+    customer?: string | null;
+    /**
+     * Where the resources would be ordered; the first project of the organization if empty.
+     */
+    project?: string | null;
+    tier?: TierEnum;
+    kind?: EnvironmentKindEnum;
+    /**
+     * The offering uuid to use, by template component uuid.
+     */
+    choices?: {
+        [key: string]: string;
+    };
+    /**
+     * The environment's sizing as a share of production's, 1 being the same; the environment kind's own if empty.
+     */
+    scale?: string | null;
+    /**
+     * Whether the environment runs one of each function instead of as many as production; the environment kind's own if empty.
+     */
+    one_of_each?: boolean | null;
+    /**
+     * The category of the runtime platform the compute functions run on, one of the platforms listed; as the template names if empty.
+     */
+    platform?: string | null;
 };
 
 export type TemplateRequest = {
@@ -46107,6 +49076,8 @@ export type Throttled = {
 };
 
 export type TicketDescriptionFormatEnum = 'text' | 'yaml';
+
+export type TierEnum = 'small' | 'medium' | 'large';
 
 export type TimeSeriesToSData = {
     /**
@@ -46355,6 +49326,10 @@ export type UnansweredComplianceQuestion = {
     description: string;
 };
 
+export type UnbindRequestRequest = {
+    binding: string;
+};
+
 export type UncontractedGrant = {
     user_uuid: string;
     user_full_name: string;
@@ -46365,6 +49340,16 @@ export type UncontractedGrant = {
 };
 
 export type UndecidedAtRoundCompletionEnum = 'refuse' | 'reject';
+
+export type UnfilteredPort = {
+    /**
+     * Name of the component.
+     */
+    component: string;
+    instance: string;
+    port: string;
+    ips: Array<string>;
+};
 
 export type UnlockableParts = {
     parts: Array<string>;
@@ -47564,7 +50549,7 @@ export type ValidationDecisionEnum = 'approved' | 'rejected' | 'pending';
 
 export type ValidationMethodEnum = 'ariregister' | 'wirtschaftscompass' | 'bolagsverket' | 'breg' | 'dnb_se' | 'dnb_no' | 'dnb_dk' | 'dnb_fi';
 
-export type ValueEnum = 'SERVICE_PROVIDER.REGISTER' | 'OFFERING.LIST' | 'OFFERING.CREATE' | 'OFFERING.DELETE' | 'OFFERING.UPDATE_THUMBNAIL' | 'OFFERING.UPDATE' | 'OFFERING.UPDATE_ATTRIBUTES' | 'OFFERING.UPDATE_LOCATION' | 'OFFERING.UPDATE_DESCRIPTION' | 'OFFERING.UPDATE_OPTIONS' | 'OFFERING.UPDATE_INTEGRATION' | 'OFFERING.UPDATE_AGENT_CONFIGURATION' | 'OFFERING.MANAGE_AGENT' | 'OFFERING.ADD_ENDPOINT' | 'OFFERING.UPDATE_ENDPOINT' | 'OFFERING.DELETE_ENDPOINT' | 'OFFERING.UPDATE_COMPONENTS' | 'OFFERING.PAUSE' | 'OFFERING.UNPAUSE' | 'OFFERING.ARCHIVE' | 'OFFERING.DRY_RUN_SCRIPT' | 'OFFERING.MANAGE_CAMPAIGN' | 'OFFERING.MANAGE_USER_GROUP' | 'OFFERING.CREATE_PLAN' | 'OFFERING.UPDATE_PLAN' | 'OFFERING.ARCHIVE_PLAN' | 'OFFERING.CREATE_SCREENSHOT' | 'OFFERING.UPDATE_SCREENSHOT' | 'OFFERING.DELETE_SCREENSHOT' | 'OFFERING.CREATE_USER' | 'OFFERING.UPDATE_USER' | 'OFFERING.DELETE_USER' | 'OFFERING.MANAGE_USER_ROLE' | 'POSIX_ID_POOL.MANAGE' | 'RESOURCE.CREATE_ROBOT_ACCOUNT' | 'RESOURCE.UPDATE_ROBOT_ACCOUNT' | 'RESOURCE.DELETE_ROBOT_ACCOUNT' | 'ORDER.LIST' | 'ORDER.CREATE' | 'ORDER.APPROVE_PRIVATE' | 'ORDER.APPROVE' | 'ORDER.REJECT' | 'ORDER.DESTROY' | 'ORDER.CANCEL' | 'ORDER.SET_CONSUMER_INFO' | 'RESOURCE.LIST' | 'RESOURCE.UPDATE' | 'RESOURCE.TERMINATE' | 'RESOURCE.LIST_IMPORTABLE' | 'RESOURCE.SET_END_DATE' | 'RESOURCE.REQUEST_END_DATE_CHANGE' | 'RESOURCE.REQUEST_LIMITS_CHANGE' | 'RESOURCE.PULL' | 'RESOURCE.SET_USAGE' | 'RESOURCE.SET_PLAN' | 'RESOURCE.SET_LIMITS' | 'RESOURCE.SET_BACKEND_ID' | 'RESOURCE.SET_SLUG' | 'RESOURCE.SUBMIT_REPORT' | 'RESOURCE.SET_BACKEND_METADATA' | 'RESOURCE.MANAGE_API_KEY' | 'RESOURCE.MANAGE_CONSUMER_API_KEY' | 'RESOURCE.REVEAL_API_KEY' | 'RESOURCE.SET_STATE' | 'RESOURCE.UPDATE_OPTIONS' | 'RESOURCE.ACCEPT_BOOKING_REQUEST' | 'RESOURCE.REJECT_BOOKING_REQUEST' | 'RESOURCE.MANAGE_USERS' | 'RESOURCE.CREATE_PERMISSION' | 'RESOURCE.UPDATE_PERMISSION' | 'RESOURCE.DELETE_PERMISSION' | 'RESOURCE_PROJECT.CREATE_PERMISSION' | 'RESOURCE_PROJECT.UPDATE_PERMISSION' | 'RESOURCE_PROJECT.DELETE_PERMISSION' | 'RESOURCE.CONSUMPTION_LIMITATION' | 'OFFERING.MANAGE_BACKEND_RESOURCES' | 'SERVICE_PROVIDER.GET_API_SECRET_CODE' | 'SERVICE_PROVIDER.GENERATE_API_SECRET_CODE' | 'SERVICE_PROVIDER.LIST_CUSTOMERS' | 'SERVICE_PROVIDER.LIST_CUSTOMER_PROJECTS' | 'SERVICE_PROVIDER.LIST_PROJECTS' | 'SERVICE_PROVIDER.LIST_PROJECT_PERMISSIONS' | 'SERVICE_PROVIDER.LIST_KEYS' | 'SERVICE_PROVIDER.LIST_USERS' | 'SERVICE_PROVIDER.LIST_USER_CUSTOMERS' | 'SERVICE_PROVIDER.LIST_SERVICE_ACCOUNTS' | 'SERVICE_PROVIDER.LIST_COURSE_ACCOUNTS' | 'SERVICE_PROVIDER.SET_OFFERINGS_USERNAME' | 'SERVICE_PROVIDER.GET_STATISTICS' | 'SERVICE_PROVIDER.GET_REVENUE' | 'SERVICE_PROVIDER.GET_ROBOT_ACCOUNT_CUSTOMERS' | 'SERVICE_PROVIDER.GET_ROBOT_ACCOUNT_PROJECTS' | 'SERVICE_PROVIDER.MANAGE_MAINTENANCE_ANNOUNCEMENT' | 'MATRIX_ROOM.CREATE' | 'PROJECT.CREATE_PERMISSION' | 'CUSTOMER.CREATE_PERMISSION' | 'OFFERING.CREATE_PERMISSION' | 'CALL.CREATE_PERMISSION' | 'PROPOSAL.MANAGE' | 'PROPOSAL.UPDATE' | 'PROPOSAL.MANAGE_REVIEW' | 'PROJECT.UPDATE_PERMISSION' | 'CUSTOMER.UPDATE_PERMISSION' | 'OFFERING.UPDATE_PERMISSION' | 'CALL.UPDATE_PERMISSION' | 'PROPOSAL.UPDATE_PERMISSION' | 'PROJECT.DELETE_PERMISSION' | 'CUSTOMER.DELETE_PERMISSION' | 'OFFERING.DELETE_PERMISSION' | 'CALL.DELETE_PERMISSION' | 'PROPOSAL.DELETE_PERMISSION' | 'LEXIS_LINK.CREATE' | 'LEXIS_LINK.DELETE' | 'PROJECT.LIST' | 'PROJECT.CREATE' | 'PROJECT.DELETE' | 'PROJECT.UPDATE' | 'PROJECT.SET_END_DATE' | 'PROJECT.REQUEST_END_DATE_CHANGE' | 'PROJECT.UPDATE_METADATA' | 'PROJECT.SET_SLUG' | 'PROJECT.REVIEW_MEMBERSHIP' | 'CUSTOMER.UPDATE' | 'CUSTOMER.CONTACT_UPDATE' | 'CUSTOMER.LIST_USERS' | 'INVOICE.LIST' | 'CUSTOMER.VIEW_TEAM' | 'PROJECT.VIEW_TEAM' | 'CUSTOMER.VIEW_ACCOUNTING' | 'CUSTOMER.VIEW_REPORTING' | 'OFFERING.ACCEPT_CALL_REQUEST' | 'CALL.APPROVE_AND_REJECT_PROPOSALS' | 'CALL.CLOSE_ROUNDS' | 'ACCESS_SUBNET.CREATE' | 'ACCESS_SUBNET.UPDATE' | 'ACCESS_SUBNET.DELETE' | 'OFFERING_ACCESS_SUBNET.CREATE' | 'OFFERING_ACCESS_SUBNET.UPDATE' | 'OFFERING_ACCESS_SUBNET.DELETE' | 'OFFERINGUSER.UPDATE_RESTRICTION' | 'INVITATION.LIST' | 'CUSTOMER.LIST_PERMISSION_REVIEWS' | 'CALL.LIST' | 'CALL.VIEW_RESULTS' | 'CALL.CREATE' | 'CALL.UPDATE' | 'CALL.VIEW_PEOPLE' | 'ROUND.LIST' | 'PROPOSAL.LIST' | 'PROPOSAL.EVALUATE' | 'PROPOSAL.REVIEW' | 'SERVICE_ACCOUNT.MANAGE' | 'PROJECT.COURSE_ACCOUNT_MANAGE' | 'SERVICE_PROVIDER.OPENSTACK_IMAGE_MANAGEMENT' | 'OPENSTACK_INSTANCE.CONSOLE_ACCESS' | 'OPENSTACK_INSTANCE.MANAGE_POWER' | 'OPENSTACK_INSTANCE.MANAGE' | 'OPENSTACK_ROUTER.MANAGE_GATEWAY' | 'STAFF.ACCESS' | 'SUPPORT.ACCESS';
+export type ValueEnum = 'SERVICE_PROVIDER.REGISTER' | 'OFFERING.LIST' | 'OFFERING.CREATE' | 'OFFERING.DELETE' | 'OFFERING.UPDATE_THUMBNAIL' | 'OFFERING.UPDATE' | 'OFFERING.UPDATE_ATTRIBUTES' | 'OFFERING.UPDATE_LOCATION' | 'OFFERING.UPDATE_DESCRIPTION' | 'OFFERING.UPDATE_OPTIONS' | 'OFFERING.UPDATE_INTEGRATION' | 'OFFERING.UPDATE_AGENT_CONFIGURATION' | 'OFFERING.MANAGE_AGENT' | 'OFFERING.ADD_ENDPOINT' | 'OFFERING.UPDATE_ENDPOINT' | 'OFFERING.DELETE_ENDPOINT' | 'OFFERING.UPDATE_COMPONENTS' | 'OFFERING.PAUSE' | 'OFFERING.UNPAUSE' | 'OFFERING.ARCHIVE' | 'OFFERING.DRY_RUN_SCRIPT' | 'OFFERING.MANAGE_CAMPAIGN' | 'OFFERING.MANAGE_USER_GROUP' | 'OFFERING.CREATE_PLAN' | 'OFFERING.UPDATE_PLAN' | 'OFFERING.ARCHIVE_PLAN' | 'OFFERING.CREATE_SCREENSHOT' | 'OFFERING.UPDATE_SCREENSHOT' | 'OFFERING.DELETE_SCREENSHOT' | 'OFFERING.CREATE_USER' | 'OFFERING.UPDATE_USER' | 'OFFERING.DELETE_USER' | 'OFFERING.MANAGE_USER_ROLE' | 'POSIX_ID_POOL.MANAGE' | 'INFOSYSTEM.CREATE' | 'INFOSYSTEM.UPDATE' | 'INFOSYSTEM.DELETE' | 'INFOSYSTEM.VIEW' | 'INFOSYSTEM.REQUEST_DR_OPERATION' | 'INFOSYSTEM.EXECUTE_DR_OPERATION' | 'INFOSYSTEM.APPROVE_DR_GATE' | 'RESOURCE.CREATE_ROBOT_ACCOUNT' | 'RESOURCE.UPDATE_ROBOT_ACCOUNT' | 'RESOURCE.DELETE_ROBOT_ACCOUNT' | 'ORDER.LIST' | 'ORDER.CREATE' | 'ORDER.APPROVE_PRIVATE' | 'ORDER.APPROVE' | 'ORDER.REJECT' | 'ORDER.DESTROY' | 'ORDER.CANCEL' | 'ORDER.SET_CONSUMER_INFO' | 'RESOURCE.LIST' | 'RESOURCE.UPDATE' | 'RESOURCE.TERMINATE' | 'RESOURCE.LIST_IMPORTABLE' | 'RESOURCE.SET_END_DATE' | 'RESOURCE.REQUEST_END_DATE_CHANGE' | 'RESOURCE.REQUEST_LIMITS_CHANGE' | 'RESOURCE.PULL' | 'RESOURCE.SET_USAGE' | 'RESOURCE.SET_PLAN' | 'RESOURCE.SET_LIMITS' | 'RESOURCE.SET_BACKEND_ID' | 'RESOURCE.SET_SLUG' | 'RESOURCE.SUBMIT_REPORT' | 'RESOURCE.SET_BACKEND_METADATA' | 'RESOURCE.MANAGE_API_KEY' | 'RESOURCE.MANAGE_CONSUMER_API_KEY' | 'RESOURCE.REVEAL_API_KEY' | 'RESOURCE.SET_STATE' | 'RESOURCE.UPDATE_OPTIONS' | 'RESOURCE.ACCEPT_BOOKING_REQUEST' | 'RESOURCE.REJECT_BOOKING_REQUEST' | 'RESOURCE.MANAGE_USERS' | 'RESOURCE.CREATE_PERMISSION' | 'RESOURCE.UPDATE_PERMISSION' | 'RESOURCE.DELETE_PERMISSION' | 'RESOURCE_PROJECT.CREATE_PERMISSION' | 'RESOURCE_PROJECT.UPDATE_PERMISSION' | 'RESOURCE_PROJECT.DELETE_PERMISSION' | 'RESOURCE.CONSUMPTION_LIMITATION' | 'OFFERING.MANAGE_BACKEND_RESOURCES' | 'SERVICE_PROVIDER.GET_API_SECRET_CODE' | 'SERVICE_PROVIDER.GENERATE_API_SECRET_CODE' | 'SERVICE_PROVIDER.LIST_CUSTOMERS' | 'SERVICE_PROVIDER.LIST_CUSTOMER_PROJECTS' | 'SERVICE_PROVIDER.LIST_PROJECTS' | 'SERVICE_PROVIDER.LIST_PROJECT_PERMISSIONS' | 'SERVICE_PROVIDER.LIST_KEYS' | 'SERVICE_PROVIDER.LIST_USERS' | 'SERVICE_PROVIDER.LIST_USER_CUSTOMERS' | 'SERVICE_PROVIDER.LIST_SERVICE_ACCOUNTS' | 'SERVICE_PROVIDER.LIST_COURSE_ACCOUNTS' | 'SERVICE_PROVIDER.SET_OFFERINGS_USERNAME' | 'SERVICE_PROVIDER.GET_STATISTICS' | 'SERVICE_PROVIDER.GET_REVENUE' | 'SERVICE_PROVIDER.GET_ROBOT_ACCOUNT_CUSTOMERS' | 'SERVICE_PROVIDER.GET_ROBOT_ACCOUNT_PROJECTS' | 'SERVICE_PROVIDER.MANAGE_MAINTENANCE_ANNOUNCEMENT' | 'MATRIX_ROOM.CREATE' | 'PROJECT.CREATE_PERMISSION' | 'CUSTOMER.CREATE_PERMISSION' | 'OFFERING.CREATE_PERMISSION' | 'CALL.CREATE_PERMISSION' | 'INFOSYSTEM.CREATE_PERMISSION' | 'PROPOSAL.MANAGE' | 'PROPOSAL.UPDATE' | 'PROPOSAL.MANAGE_REVIEW' | 'PROJECT.UPDATE_PERMISSION' | 'CUSTOMER.UPDATE_PERMISSION' | 'OFFERING.UPDATE_PERMISSION' | 'CALL.UPDATE_PERMISSION' | 'INFOSYSTEM.UPDATE_PERMISSION' | 'PROPOSAL.UPDATE_PERMISSION' | 'PROJECT.DELETE_PERMISSION' | 'CUSTOMER.DELETE_PERMISSION' | 'OFFERING.DELETE_PERMISSION' | 'CALL.DELETE_PERMISSION' | 'INFOSYSTEM.DELETE_PERMISSION' | 'PROPOSAL.DELETE_PERMISSION' | 'LEXIS_LINK.CREATE' | 'LEXIS_LINK.DELETE' | 'PROJECT.LIST' | 'PROJECT.CREATE' | 'PROJECT.DELETE' | 'PROJECT.UPDATE' | 'PROJECT.SET_END_DATE' | 'PROJECT.REQUEST_END_DATE_CHANGE' | 'PROJECT.UPDATE_METADATA' | 'PROJECT.SET_SLUG' | 'PROJECT.REVIEW_MEMBERSHIP' | 'CUSTOMER.UPDATE' | 'CUSTOMER.CONTACT_UPDATE' | 'CUSTOMER.LIST_USERS' | 'INVOICE.LIST' | 'CUSTOMER.VIEW_TEAM' | 'PROJECT.VIEW_TEAM' | 'CUSTOMER.VIEW_ACCOUNTING' | 'CUSTOMER.VIEW_REPORTING' | 'OFFERING.ACCEPT_CALL_REQUEST' | 'CALL.APPROVE_AND_REJECT_PROPOSALS' | 'CALL.CLOSE_ROUNDS' | 'ACCESS_SUBNET.CREATE' | 'ACCESS_SUBNET.UPDATE' | 'ACCESS_SUBNET.DELETE' | 'OFFERING_ACCESS_SUBNET.CREATE' | 'OFFERING_ACCESS_SUBNET.UPDATE' | 'OFFERING_ACCESS_SUBNET.DELETE' | 'OFFERINGUSER.UPDATE_RESTRICTION' | 'INVITATION.LIST' | 'CUSTOMER.LIST_PERMISSION_REVIEWS' | 'CALL.LIST' | 'CALL.VIEW_RESULTS' | 'CALL.CREATE' | 'CALL.UPDATE' | 'CALL.VIEW_PEOPLE' | 'ROUND.LIST' | 'PROPOSAL.LIST' | 'PROPOSAL.EVALUATE' | 'PROPOSAL.REVIEW' | 'SERVICE_ACCOUNT.MANAGE' | 'PROJECT.COURSE_ACCOUNT_MANAGE' | 'SERVICE_PROVIDER.OPENSTACK_IMAGE_MANAGEMENT' | 'OPENSTACK_INSTANCE.CONSOLE_ACCESS' | 'OPENSTACK_INSTANCE.MANAGE_POWER' | 'OPENSTACK_INSTANCE.MANAGE' | 'OPENSTACK_ROUTER.MANAGE_GATEWAY' | 'STAFF.ACCESS' | 'SUPPORT.ACCESS';
 
 export type VariantEnum = 'info' | 'warning' | 'error';
 
@@ -52639,7 +55624,7 @@ export type ExpertiseCategoryOEnum = '-code' | '-level' | '-name' | 'code' | 'le
 
 export type FeedbackCollectorOEnum = '-created' | '-name' | '-priority' | 'created' | 'name' | 'priority';
 
-export type FeedbackReportStaffOEnum = '-created' | '-state' | 'created' | 'state';
+export type FeedbackReportStaffOEnum = '-assignee_full_name' | '-backend_version' | '-closed_at' | '-collector_name' | '-created' | '-route_name' | '-sentiment' | '-state' | '-user_full_name' | 'assignee_full_name' | 'backend_version' | 'closed_at' | 'collector_name' | 'created' | 'route_name' | 'sentiment' | 'state' | 'user_full_name';
 
 export type FeedbackRequestOEnum = '-answered_at' | '-created' | '-prompt_count' | '-state' | 'answered_at' | 'created' | 'prompt_count' | 'state';
 
@@ -52648,6 +55633,10 @@ export type FeedbackSurveyOEnum = '-ends_at' | '-name' | '-starts_at' | 'ends_at
 export type WebHookContentTypeEnum1 = 1 | 2;
 
 export type HpcJobTimeWindowEnum = '1h' | '8h' | '24h' | '3d' | '7d';
+
+export type DrValidationRunFormatEnum = 'csv' | 'json';
+
+export type InfosystemEnvironmentOEnum = '-created' | '-infosystem_name' | '-modified' | '-name' | 'created' | 'infosystem_name' | 'modified' | 'name';
 
 export type InvoiceFieldEnum = 'backend_id' | 'compensations' | 'customer' | 'customer_details' | 'due_date' | 'incurred_costs' | 'invoice_date' | 'issuer_details' | 'items' | 'month' | 'notification_sent_at' | 'number' | 'payment_url' | 'price' | 'reference_number' | 'state' | 'tax' | 'total' | 'url' | 'uuid' | 'volume_discounts' | 'year';
 
@@ -52857,7 +55846,7 @@ export type OpenStackVolumeFieldEnum = 'access_url' | 'action' | 'action_details
 
 export type PaymentProfileOEnum = '-is_active' | '-name' | '-payment_type' | 'is_active' | 'name' | 'payment_type';
 
-export type BindableEntityTypeEnum = 'call' | 'call_organizer' | 'customer' | 'offering' | 'project' | 'proposal' | 'resource' | 'resource_project' | 'service_provider';
+export type BindableEntityTypeEnum = 'call' | 'call_organizer' | 'customer' | 'infosystem' | 'offering' | 'project' | 'proposal' | 'resource' | 'resource_project' | 'service_provider';
 
 export type ProjectCreditOEnum = '-end_date' | '-expected_consumption' | '-project_name' | '-value' | 'end_date' | 'expected_consumption' | 'project_name' | 'value';
 
@@ -52894,6 +55883,8 @@ export type ProposalRankingOEnum = '-final_score' | '-modified' | '-proposal_nam
 export type ProviderRequestedOfferingOEnum = '-call__name' | '-created' | '-offering__name' | '-state' | 'call__name' | 'created' | 'offering__name' | 'state';
 
 export type ProposalReviewFieldEnum = 'anonymous_reviewer_name' | 'call_managing_organisation_uuid' | 'call_name' | 'call_slug' | 'call_state' | 'call_uuid' | 'coi_confirmation_required' | 'coi_confirmed' | 'coi_confirmed_at' | 'coi_declaration_text' | 'comment_project_description' | 'comment_project_summary' | 'comment_project_supporting_documentation' | 'comment_project_title' | 'comment_resource_requests' | 'comment_team' | 'created' | 'criteria' | 'criteria_scores' | 'decline_reason' | 'modified' | 'override_workload_limit' | 'proposal' | 'proposal_name' | 'proposal_slug' | 'proposal_uuid' | 'rejection_cause' | 'review_end_date' | 'reviewer' | 'reviewer_email' | 'reviewer_full_name' | 'reviewer_image' | 'reviewer_organization' | 'reviewer_uuid' | 'round_cutoff_time' | 'round_name' | 'round_slug' | 'round_start_time' | 'round_uuid' | 'score_scale' | 'state' | 'submitted_at' | 'summary_private_comment' | 'summary_public_comment' | 'summary_score' | 'url' | 'uuid';
+
+export type ProposalReviewOEnum = '-created' | '-state' | 'created' | 'state';
 
 export type StepDiscussionStateEnum1 = 'closed' | 'open';
 
@@ -66800,6 +69791,7 @@ export type FeedbackReportsListData = {
     path?: never;
     query?: {
         assignee_uuid?: string;
+        backend_version?: Array<string>;
         collector_uuid?: string;
         created_after?: string;
         created_before?: string;
@@ -66808,6 +69800,7 @@ export type FeedbackReportsListData = {
          * Multiple values may be separated by commas.
          */
         duplicate_of_uuid?: Array<string>;
+        frontend_version?: Array<string>;
         has_screenshot?: boolean;
         micro_app?: string;
         /**
@@ -66825,7 +69818,7 @@ export type FeedbackReportsListData = {
          */
         page_size?: number;
         query?: string;
-        route_name?: string;
+        route_name?: Array<string>;
         sentiment?: Array<SentimentEnum>;
         state?: Array<FeedbackReportStateEnum>;
         tag?: string;
@@ -66845,6 +69838,7 @@ export type FeedbackReportsCountData = {
     path?: never;
     query?: {
         assignee_uuid?: string;
+        backend_version?: Array<string>;
         collector_uuid?: string;
         created_after?: string;
         created_before?: string;
@@ -66853,6 +69847,7 @@ export type FeedbackReportsCountData = {
          * Multiple values may be separated by commas.
          */
         duplicate_of_uuid?: Array<string>;
+        frontend_version?: Array<string>;
         has_screenshot?: boolean;
         micro_app?: string;
         /**
@@ -66870,7 +69865,7 @@ export type FeedbackReportsCountData = {
          */
         page_size?: number;
         query?: string;
-        route_name?: string;
+        route_name?: Array<string>;
         sentiment?: Array<SentimentEnum>;
         state?: Array<FeedbackReportStateEnum>;
         tag?: string;
@@ -66974,6 +69969,57 @@ export type FeedbackReportsBulkDeleteResponses = {
 };
 
 export type FeedbackReportsBulkDeleteResponse = FeedbackReportsBulkDeleteResponses[keyof FeedbackReportsBulkDeleteResponses];
+
+export type FeedbackReportsFacetsListData = {
+    body?: never;
+    path?: never;
+    query?: {
+        assignee_uuid?: string;
+        backend_version?: Array<string>;
+        collector_uuid?: string;
+        created_after?: string;
+        created_before?: string;
+        customer_uuid?: string;
+        /**
+         * Multiple values may be separated by commas.
+         */
+        duplicate_of_uuid?: Array<string>;
+        /**
+         * Comma-separated facet names to compute; all by default.
+         */
+        facet?: string;
+        /**
+         * Most values returned per facet, by count (default 100, at most 1000).
+         */
+        facet_limit?: number;
+        /**
+         * Keep only values whose label contains this text (at most 100 characters).
+         */
+        facet_q?: string;
+        frontend_version?: Array<string>;
+        has_screenshot?: boolean;
+        micro_app?: string;
+        /**
+         * Ordering
+         *
+         *
+         */
+        o?: Array<FeedbackReportStaffOEnum>;
+        query?: string;
+        route_name?: Array<string>;
+        sentiment?: Array<SentimentEnum>;
+        state?: Array<FeedbackReportStateEnum>;
+        tag?: string;
+        user_uuid?: string;
+    };
+    url: '/api/feedback-reports/facets/';
+};
+
+export type FeedbackReportsFacetsListResponses = {
+    200: Array<Facet>;
+};
+
+export type FeedbackReportsFacetsListResponse = FeedbackReportsFacetsListResponses[keyof FeedbackReportsFacetsListResponses];
 
 export type FeedbackRequestsListData = {
     body?: never;
@@ -68779,6 +71825,2495 @@ export type IdentityProvidersGenerateMappingResponses = {
 };
 
 export type IdentityProvidersGenerateMappingResponse = IdentityProvidersGenerateMappingResponses[keyof IdentityProvidersGenerateMappingResponses];
+
+export type InfosystemBindingsListData = {
+    body?: never;
+    path?: never;
+    query?: {
+        component_uuid?: string;
+        environment_uuid?: string;
+        is_live?: boolean;
+        /**
+         * A page number within the paginated result set.
+         */
+        page?: number;
+        /**
+         * Number of results to return per page.
+         */
+        page_size?: number;
+        resource_project_uuid?: string;
+        resource_uuid?: string;
+    };
+    url: '/api/infosystem-bindings/';
+};
+
+export type InfosystemBindingsListResponses = {
+    200: Array<Binding>;
+};
+
+export type InfosystemBindingsListResponse = InfosystemBindingsListResponses[keyof InfosystemBindingsListResponses];
+
+export type InfosystemBindingsCountData = {
+    body?: never;
+    path?: never;
+    query?: {
+        component_uuid?: string;
+        environment_uuid?: string;
+        is_live?: boolean;
+        /**
+         * A page number within the paginated result set.
+         */
+        page?: number;
+        /**
+         * Number of results to return per page.
+         */
+        page_size?: number;
+        resource_project_uuid?: string;
+        resource_uuid?: string;
+    };
+    url: '/api/infosystem-bindings/';
+};
+
+export type InfosystemBindingsCountResponses = {
+    /**
+     * No response body
+     */
+    200: unknown;
+};
+
+export type InfosystemBindingsRetrieveData = {
+    body?: never;
+    path: {
+        uuid: string;
+    };
+    query?: never;
+    url: '/api/infosystem-bindings/{uuid}/';
+};
+
+export type InfosystemBindingsRetrieveResponses = {
+    200: Binding;
+};
+
+export type InfosystemBindingsRetrieveResponse = InfosystemBindingsRetrieveResponses[keyof InfosystemBindingsRetrieveResponses];
+
+export type InfosystemComponentsListData = {
+    body?: never;
+    path?: never;
+    query?: {
+        environment_uuid?: string;
+        kind?: Array<ComponentKindEnum>;
+        /**
+         * A page number within the paginated result set.
+         */
+        page?: number;
+        /**
+         * Number of results to return per page.
+         */
+        page_size?: number;
+        role?: Array<ComponentRoleEnum>;
+    };
+    url: '/api/infosystem-components/';
+};
+
+export type InfosystemComponentsListResponses = {
+    200: Array<Component>;
+};
+
+export type InfosystemComponentsListResponse = InfosystemComponentsListResponses[keyof InfosystemComponentsListResponses];
+
+export type InfosystemComponentsCountData = {
+    body?: never;
+    path?: never;
+    query?: {
+        environment_uuid?: string;
+        kind?: Array<ComponentKindEnum>;
+        /**
+         * A page number within the paginated result set.
+         */
+        page?: number;
+        /**
+         * Number of results to return per page.
+         */
+        page_size?: number;
+        role?: Array<ComponentRoleEnum>;
+    };
+    url: '/api/infosystem-components/';
+};
+
+export type InfosystemComponentsCountResponses = {
+    /**
+     * No response body
+     */
+    200: unknown;
+};
+
+export type InfosystemComponentsCreateData = {
+    body: ComponentRequest;
+    path?: never;
+    query?: never;
+    url: '/api/infosystem-components/';
+};
+
+export type InfosystemComponentsCreateResponses = {
+    201: Component;
+};
+
+export type InfosystemComponentsCreateResponse = InfosystemComponentsCreateResponses[keyof InfosystemComponentsCreateResponses];
+
+export type InfosystemComponentsDestroyData = {
+    body?: never;
+    path: {
+        uuid: string;
+    };
+    query?: never;
+    url: '/api/infosystem-components/{uuid}/';
+};
+
+export type InfosystemComponentsDestroyResponses = {
+    /**
+     * No response body
+     */
+    204: void;
+};
+
+export type InfosystemComponentsDestroyResponse = InfosystemComponentsDestroyResponses[keyof InfosystemComponentsDestroyResponses];
+
+export type InfosystemComponentsRetrieveData = {
+    body?: never;
+    path: {
+        uuid: string;
+    };
+    query?: never;
+    url: '/api/infosystem-components/{uuid}/';
+};
+
+export type InfosystemComponentsRetrieveResponses = {
+    200: Component;
+};
+
+export type InfosystemComponentsRetrieveResponse = InfosystemComponentsRetrieveResponses[keyof InfosystemComponentsRetrieveResponses];
+
+export type InfosystemComponentsPartialUpdateData = {
+    body?: PatchedComponentRequest;
+    path: {
+        uuid: string;
+    };
+    query?: never;
+    url: '/api/infosystem-components/{uuid}/';
+};
+
+export type InfosystemComponentsPartialUpdateResponses = {
+    200: Component;
+};
+
+export type InfosystemComponentsPartialUpdateResponse = InfosystemComponentsPartialUpdateResponses[keyof InfosystemComponentsPartialUpdateResponses];
+
+export type InfosystemComponentsUpdateData = {
+    body: ComponentRequest;
+    path: {
+        uuid: string;
+    };
+    query?: never;
+    url: '/api/infosystem-components/{uuid}/';
+};
+
+export type InfosystemComponentsUpdateResponses = {
+    200: Component;
+};
+
+export type InfosystemComponentsUpdateResponse = InfosystemComponentsUpdateResponses[keyof InfosystemComponentsUpdateResponses];
+
+export type InfosystemComponentsBindData = {
+    body: BindRequestRequest;
+    path: {
+        uuid: string;
+    };
+    query?: never;
+    url: '/api/infosystem-components/{uuid}/bind/';
+};
+
+export type InfosystemComponentsBindResponses = {
+    201: Binding;
+};
+
+export type InfosystemComponentsBindResponse = InfosystemComponentsBindResponses[keyof InfosystemComponentsBindResponses];
+
+export type InfosystemComponentsUnbindData = {
+    body: UnbindRequestRequest;
+    path: {
+        uuid: string;
+    };
+    query?: never;
+    url: '/api/infosystem-components/{uuid}/unbind/';
+};
+
+export type InfosystemComponentsUnbindResponses = {
+    200: Binding;
+};
+
+export type InfosystemComponentsUnbindResponse = InfosystemComponentsUnbindResponses[keyof InfosystemComponentsUnbindResponses];
+
+export type InfosystemDependenciesListData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Component UUID, at either end
+         */
+        component_uuid?: string;
+        confirmed?: boolean;
+        dismissed?: boolean;
+        environment_uuid?: string;
+        /**
+         * A page number within the paginated result set.
+         */
+        page?: number;
+        /**
+         * Number of results to return per page.
+         */
+        page_size?: number;
+    };
+    url: '/api/infosystem-dependencies/';
+};
+
+export type InfosystemDependenciesListResponses = {
+    200: Array<Dependency>;
+};
+
+export type InfosystemDependenciesListResponse = InfosystemDependenciesListResponses[keyof InfosystemDependenciesListResponses];
+
+export type InfosystemDependenciesCountData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Component UUID, at either end
+         */
+        component_uuid?: string;
+        confirmed?: boolean;
+        dismissed?: boolean;
+        environment_uuid?: string;
+        /**
+         * A page number within the paginated result set.
+         */
+        page?: number;
+        /**
+         * Number of results to return per page.
+         */
+        page_size?: number;
+    };
+    url: '/api/infosystem-dependencies/';
+};
+
+export type InfosystemDependenciesCountResponses = {
+    /**
+     * No response body
+     */
+    200: unknown;
+};
+
+export type InfosystemDependenciesCreateData = {
+    body: DependencyRequest;
+    path?: never;
+    query?: never;
+    url: '/api/infosystem-dependencies/';
+};
+
+export type InfosystemDependenciesCreateResponses = {
+    201: Dependency;
+};
+
+export type InfosystemDependenciesCreateResponse = InfosystemDependenciesCreateResponses[keyof InfosystemDependenciesCreateResponses];
+
+export type InfosystemDependenciesDestroyData = {
+    body?: never;
+    path: {
+        uuid: string;
+    };
+    query?: never;
+    url: '/api/infosystem-dependencies/{uuid}/';
+};
+
+export type InfosystemDependenciesDestroyResponses = {
+    /**
+     * No response body
+     */
+    204: void;
+};
+
+export type InfosystemDependenciesDestroyResponse = InfosystemDependenciesDestroyResponses[keyof InfosystemDependenciesDestroyResponses];
+
+export type InfosystemDependenciesRetrieveData = {
+    body?: never;
+    path: {
+        uuid: string;
+    };
+    query?: never;
+    url: '/api/infosystem-dependencies/{uuid}/';
+};
+
+export type InfosystemDependenciesRetrieveResponses = {
+    200: Dependency;
+};
+
+export type InfosystemDependenciesRetrieveResponse = InfosystemDependenciesRetrieveResponses[keyof InfosystemDependenciesRetrieveResponses];
+
+export type InfosystemDependenciesPartialUpdateData = {
+    body?: PatchedDependencyRequest;
+    path: {
+        uuid: string;
+    };
+    query?: never;
+    url: '/api/infosystem-dependencies/{uuid}/';
+};
+
+export type InfosystemDependenciesPartialUpdateResponses = {
+    200: Dependency;
+};
+
+export type InfosystemDependenciesPartialUpdateResponse = InfosystemDependenciesPartialUpdateResponses[keyof InfosystemDependenciesPartialUpdateResponses];
+
+export type InfosystemDependenciesUpdateData = {
+    body: DependencyRequest;
+    path: {
+        uuid: string;
+    };
+    query?: never;
+    url: '/api/infosystem-dependencies/{uuid}/';
+};
+
+export type InfosystemDependenciesUpdateResponses = {
+    200: Dependency;
+};
+
+export type InfosystemDependenciesUpdateResponse = InfosystemDependenciesUpdateResponses[keyof InfosystemDependenciesUpdateResponses];
+
+export type InfosystemDrGatesListData = {
+    body?: never;
+    path?: never;
+    query?: {
+        environment_uuid?: string;
+        kind?: Array<DrGateKindEnum>;
+        /**
+         * The operation the gate stops.
+         *
+         *
+         */
+        operation?: Array<DrGateOperationEnum>;
+        /**
+         * A page number within the paginated result set.
+         */
+        page?: number;
+        /**
+         * Number of results to return per page.
+         */
+        page_size?: number;
+    };
+    url: '/api/infosystem-dr-gates/';
+};
+
+export type InfosystemDrGatesListResponses = {
+    200: Array<DrGate>;
+};
+
+export type InfosystemDrGatesListResponse = InfosystemDrGatesListResponses[keyof InfosystemDrGatesListResponses];
+
+export type InfosystemDrGatesCountData = {
+    body?: never;
+    path?: never;
+    query?: {
+        environment_uuid?: string;
+        kind?: Array<DrGateKindEnum>;
+        /**
+         * The operation the gate stops.
+         *
+         *
+         */
+        operation?: Array<DrGateOperationEnum>;
+        /**
+         * A page number within the paginated result set.
+         */
+        page?: number;
+        /**
+         * Number of results to return per page.
+         */
+        page_size?: number;
+    };
+    url: '/api/infosystem-dr-gates/';
+};
+
+export type InfosystemDrGatesCountResponses = {
+    /**
+     * No response body
+     */
+    200: unknown;
+};
+
+export type InfosystemDrGatesCreateData = {
+    body: DrGateRequest;
+    path?: never;
+    query?: never;
+    url: '/api/infosystem-dr-gates/';
+};
+
+export type InfosystemDrGatesCreateResponses = {
+    201: DrGate;
+};
+
+export type InfosystemDrGatesCreateResponse = InfosystemDrGatesCreateResponses[keyof InfosystemDrGatesCreateResponses];
+
+export type InfosystemDrGatesDestroyData = {
+    body?: never;
+    path: {
+        uuid: string;
+    };
+    query?: never;
+    url: '/api/infosystem-dr-gates/{uuid}/';
+};
+
+export type InfosystemDrGatesDestroyResponses = {
+    /**
+     * No response body
+     */
+    204: void;
+};
+
+export type InfosystemDrGatesDestroyResponse = InfosystemDrGatesDestroyResponses[keyof InfosystemDrGatesDestroyResponses];
+
+export type InfosystemDrGatesRetrieveData = {
+    body?: never;
+    path: {
+        uuid: string;
+    };
+    query?: never;
+    url: '/api/infosystem-dr-gates/{uuid}/';
+};
+
+export type InfosystemDrGatesRetrieveResponses = {
+    200: DrGate;
+};
+
+export type InfosystemDrGatesRetrieveResponse = InfosystemDrGatesRetrieveResponses[keyof InfosystemDrGatesRetrieveResponses];
+
+export type InfosystemDrGatesPartialUpdateData = {
+    body?: PatchedDrGateRequest;
+    path: {
+        uuid: string;
+    };
+    query?: never;
+    url: '/api/infosystem-dr-gates/{uuid}/';
+};
+
+export type InfosystemDrGatesPartialUpdateResponses = {
+    200: DrGate;
+};
+
+export type InfosystemDrGatesPartialUpdateResponse = InfosystemDrGatesPartialUpdateResponses[keyof InfosystemDrGatesPartialUpdateResponses];
+
+export type InfosystemDrGatesUpdateData = {
+    body: DrGateRequest;
+    path: {
+        uuid: string;
+    };
+    query?: never;
+    url: '/api/infosystem-dr-gates/{uuid}/';
+};
+
+export type InfosystemDrGatesUpdateResponses = {
+    200: DrGate;
+};
+
+export type InfosystemDrGatesUpdateResponse = InfosystemDrGatesUpdateResponses[keyof InfosystemDrGatesUpdateResponses];
+
+export type InfosystemDrGatesReorderData = {
+    body: DrGateReorderRequest;
+    path?: never;
+    query?: {
+        environment_uuid?: string;
+        kind?: Array<DrGateKindEnum>;
+        /**
+         * The operation the gate stops.
+         *
+         *
+         */
+        operation?: Array<DrGateOperationEnum>;
+        /**
+         * A page number within the paginated result set.
+         */
+        page?: number;
+        /**
+         * Number of results to return per page.
+         */
+        page_size?: number;
+    };
+    url: '/api/infosystem-dr-gates/reorder/';
+};
+
+export type InfosystemDrGatesReorderResponses = {
+    200: Array<DrGate>;
+};
+
+export type InfosystemDrGatesReorderResponse = InfosystemDrGatesReorderResponses[keyof InfosystemDrGatesReorderResponses];
+
+export type InfosystemDrOperationsListData = {
+    body?: never;
+    path?: never;
+    query?: {
+        environment_uuid?: string;
+        operation?: Array<OperationEnum>;
+        /**
+         * A page number within the paginated result set.
+         */
+        page?: number;
+        /**
+         * Number of results to return per page.
+         */
+        page_size?: number;
+        state?: Array<DrOperationStateEnum>;
+    };
+    url: '/api/infosystem-dr-operations/';
+};
+
+export type InfosystemDrOperationsListResponses = {
+    200: Array<DrOperation>;
+};
+
+export type InfosystemDrOperationsListResponse = InfosystemDrOperationsListResponses[keyof InfosystemDrOperationsListResponses];
+
+export type InfosystemDrOperationsCountData = {
+    body?: never;
+    path?: never;
+    query?: {
+        environment_uuid?: string;
+        operation?: Array<OperationEnum>;
+        /**
+         * A page number within the paginated result set.
+         */
+        page?: number;
+        /**
+         * Number of results to return per page.
+         */
+        page_size?: number;
+        state?: Array<DrOperationStateEnum>;
+    };
+    url: '/api/infosystem-dr-operations/';
+};
+
+export type InfosystemDrOperationsCountResponses = {
+    /**
+     * No response body
+     */
+    200: unknown;
+};
+
+export type InfosystemDrOperationsRetrieveData = {
+    body?: never;
+    path: {
+        uuid: string;
+    };
+    query?: never;
+    url: '/api/infosystem-dr-operations/{uuid}/';
+};
+
+export type InfosystemDrOperationsRetrieveResponses = {
+    200: DrOperation;
+};
+
+export type InfosystemDrOperationsRetrieveResponse = InfosystemDrOperationsRetrieveResponses[keyof InfosystemDrOperationsRetrieveResponses];
+
+export type InfosystemDrOperationsAbortData = {
+    body?: never;
+    path: {
+        uuid: string;
+    };
+    query?: never;
+    url: '/api/infosystem-dr-operations/{uuid}/abort/';
+};
+
+export type InfosystemDrOperationsAbortResponses = {
+    200: DrOperation;
+};
+
+export type InfosystemDrOperationsAbortResponse = InfosystemDrOperationsAbortResponses[keyof InfosystemDrOperationsAbortResponses];
+
+export type InfosystemDrOperationsCommandRetrieveData = {
+    body?: never;
+    path: {
+        uuid: string;
+    };
+    query?: never;
+    url: '/api/infosystem-dr-operations/{uuid}/command/';
+};
+
+export type InfosystemDrOperationsCommandRetrieveResponses = {
+    200: DrCommand;
+};
+
+export type InfosystemDrOperationsCommandRetrieveResponse = InfosystemDrOperationsCommandRetrieveResponses[keyof InfosystemDrOperationsCommandRetrieveResponses];
+
+export type InfosystemDrOperationsEventsData = {
+    body: DrEventRequestRequest;
+    path: {
+        uuid: string;
+    };
+    query?: never;
+    url: '/api/infosystem-dr-operations/{uuid}/events/';
+};
+
+export type InfosystemDrOperationsEventsResponses = {
+    200: DrEventResult;
+};
+
+export type InfosystemDrOperationsEventsResponse = InfosystemDrOperationsEventsResponses[keyof InfosystemDrOperationsEventsResponses];
+
+export type InfosystemDrOperationsGateApproveData = {
+    body: DrGateApproveRequest;
+    path: {
+        uuid: string;
+    };
+    query?: never;
+    url: '/api/infosystem-dr-operations/{uuid}/gate_approve/';
+};
+
+export type InfosystemDrOperationsGateApproveResponses = {
+    200: DrOperation;
+};
+
+export type InfosystemDrOperationsGateApproveResponse = InfosystemDrOperationsGateApproveResponses[keyof InfosystemDrOperationsGateApproveResponses];
+
+export type InfosystemDrOperationsGateCompleteData = {
+    body: DrGateCompleteRequest;
+    path: {
+        uuid: string;
+    };
+    query?: never;
+    url: '/api/infosystem-dr-operations/{uuid}/gate_complete/';
+};
+
+export type InfosystemDrOperationsGateCompleteResponses = {
+    200: DrOperation;
+};
+
+export type InfosystemDrOperationsGateCompleteResponse = InfosystemDrOperationsGateCompleteResponses[keyof InfosystemDrOperationsGateCompleteResponses];
+
+export type InfosystemDrOperationsGateConfirmData = {
+    body: DrGateConfirmRequest;
+    path: {
+        uuid: string;
+    };
+    query?: never;
+    url: '/api/infosystem-dr-operations/{uuid}/gate_confirm/';
+};
+
+export type InfosystemDrOperationsGateConfirmResponses = {
+    200: DrOperation;
+};
+
+export type InfosystemDrOperationsGateConfirmResponse = InfosystemDrOperationsGateConfirmResponses[keyof InfosystemDrOperationsGateConfirmResponses];
+
+export type InfosystemDrOperationsTimelineListData = {
+    body?: never;
+    path: {
+        uuid: string;
+    };
+    query?: {
+        environment_uuid?: string;
+        operation?: Array<OperationEnum>;
+        /**
+         * A page number within the paginated result set.
+         */
+        page?: number;
+        /**
+         * Number of results to return per page.
+         */
+        page_size?: number;
+        state?: Array<DrOperationStateEnum>;
+    };
+    url: '/api/infosystem-dr-operations/{uuid}/timeline/';
+};
+
+export type InfosystemDrOperationsTimelineListResponses = {
+    200: Array<DrEvent>;
+};
+
+export type InfosystemDrOperationsTimelineListResponse = InfosystemDrOperationsTimelineListResponses[keyof InfosystemDrOperationsTimelineListResponses];
+
+export type InfosystemDrPackagesListData = {
+    body?: never;
+    path?: never;
+    query?: {
+        environment_uuid?: string;
+        /**
+         * A page number within the paginated result set.
+         */
+        page?: number;
+        /**
+         * Number of results to return per page.
+         */
+        page_size?: number;
+    };
+    url: '/api/infosystem-dr-packages/';
+};
+
+export type InfosystemDrPackagesListResponses = {
+    200: Array<DrPackage>;
+};
+
+export type InfosystemDrPackagesListResponse = InfosystemDrPackagesListResponses[keyof InfosystemDrPackagesListResponses];
+
+export type InfosystemDrPackagesCountData = {
+    body?: never;
+    path?: never;
+    query?: {
+        environment_uuid?: string;
+        /**
+         * A page number within the paginated result set.
+         */
+        page?: number;
+        /**
+         * Number of results to return per page.
+         */
+        page_size?: number;
+    };
+    url: '/api/infosystem-dr-packages/';
+};
+
+export type InfosystemDrPackagesCountResponses = {
+    /**
+     * No response body
+     */
+    200: unknown;
+};
+
+export type InfosystemDrPackagesRetrieveData = {
+    body?: never;
+    path: {
+        uuid: string;
+    };
+    query?: never;
+    url: '/api/infosystem-dr-packages/{uuid}/';
+};
+
+export type InfosystemDrPackagesRetrieveResponses = {
+    200: DrPackageDetail;
+};
+
+export type InfosystemDrPackagesRetrieveResponse = InfosystemDrPackagesRetrieveResponses[keyof InfosystemDrPackagesRetrieveResponses];
+
+export type InfosystemDrProfilesListData = {
+    body?: never;
+    path?: never;
+    query?: {
+        customer_uuid?: string;
+        name?: string;
+        /**
+         * A page number within the paginated result set.
+         */
+        page?: number;
+        /**
+         * Number of results to return per page.
+         */
+        page_size?: number;
+    };
+    url: '/api/infosystem-dr-profiles/';
+};
+
+export type InfosystemDrProfilesListResponses = {
+    200: Array<DrProfile>;
+};
+
+export type InfosystemDrProfilesListResponse = InfosystemDrProfilesListResponses[keyof InfosystemDrProfilesListResponses];
+
+export type InfosystemDrProfilesCountData = {
+    body?: never;
+    path?: never;
+    query?: {
+        customer_uuid?: string;
+        name?: string;
+        /**
+         * A page number within the paginated result set.
+         */
+        page?: number;
+        /**
+         * Number of results to return per page.
+         */
+        page_size?: number;
+    };
+    url: '/api/infosystem-dr-profiles/';
+};
+
+export type InfosystemDrProfilesCountResponses = {
+    /**
+     * No response body
+     */
+    200: unknown;
+};
+
+export type InfosystemDrProfilesCreateData = {
+    body: DrProfileRequest;
+    path?: never;
+    query?: never;
+    url: '/api/infosystem-dr-profiles/';
+};
+
+export type InfosystemDrProfilesCreateResponses = {
+    201: DrProfile;
+};
+
+export type InfosystemDrProfilesCreateResponse = InfosystemDrProfilesCreateResponses[keyof InfosystemDrProfilesCreateResponses];
+
+export type InfosystemDrProfilesDestroyData = {
+    body?: never;
+    path: {
+        uuid: string;
+    };
+    query?: never;
+    url: '/api/infosystem-dr-profiles/{uuid}/';
+};
+
+export type InfosystemDrProfilesDestroyResponses = {
+    /**
+     * No response body
+     */
+    204: void;
+};
+
+export type InfosystemDrProfilesDestroyResponse = InfosystemDrProfilesDestroyResponses[keyof InfosystemDrProfilesDestroyResponses];
+
+export type InfosystemDrProfilesRetrieveData = {
+    body?: never;
+    path: {
+        uuid: string;
+    };
+    query?: never;
+    url: '/api/infosystem-dr-profiles/{uuid}/';
+};
+
+export type InfosystemDrProfilesRetrieveResponses = {
+    200: DrProfile;
+};
+
+export type InfosystemDrProfilesRetrieveResponse = InfosystemDrProfilesRetrieveResponses[keyof InfosystemDrProfilesRetrieveResponses];
+
+export type InfosystemDrProfilesPartialUpdateData = {
+    body?: PatchedDrProfileRequest;
+    path: {
+        uuid: string;
+    };
+    query?: never;
+    url: '/api/infosystem-dr-profiles/{uuid}/';
+};
+
+export type InfosystemDrProfilesPartialUpdateResponses = {
+    200: DrProfile;
+};
+
+export type InfosystemDrProfilesPartialUpdateResponse = InfosystemDrProfilesPartialUpdateResponses[keyof InfosystemDrProfilesPartialUpdateResponses];
+
+export type InfosystemDrProfilesUpdateData = {
+    body: DrProfileRequest;
+    path: {
+        uuid: string;
+    };
+    query?: never;
+    url: '/api/infosystem-dr-profiles/{uuid}/';
+};
+
+export type InfosystemDrProfilesUpdateResponses = {
+    200: DrProfile;
+};
+
+export type InfosystemDrProfilesUpdateResponse = InfosystemDrProfilesUpdateResponses[keyof InfosystemDrProfilesUpdateResponses];
+
+export type InfosystemDrStatusLinksListData = {
+    body?: never;
+    path?: never;
+    query?: {
+        environment_uuid?: string;
+        /**
+         * A page number within the paginated result set.
+         */
+        page?: number;
+        /**
+         * Number of results to return per page.
+         */
+        page_size?: number;
+    };
+    url: '/api/infosystem-dr-status-links/';
+};
+
+export type InfosystemDrStatusLinksListResponses = {
+    200: Array<DrStatusLink>;
+};
+
+export type InfosystemDrStatusLinksListResponse = InfosystemDrStatusLinksListResponses[keyof InfosystemDrStatusLinksListResponses];
+
+export type InfosystemDrStatusLinksCountData = {
+    body?: never;
+    path?: never;
+    query?: {
+        environment_uuid?: string;
+        /**
+         * A page number within the paginated result set.
+         */
+        page?: number;
+        /**
+         * Number of results to return per page.
+         */
+        page_size?: number;
+    };
+    url: '/api/infosystem-dr-status-links/';
+};
+
+export type InfosystemDrStatusLinksCountResponses = {
+    /**
+     * No response body
+     */
+    200: unknown;
+};
+
+export type InfosystemDrStatusLinksCreateData = {
+    body: DrStatusLinkRequest;
+    path?: never;
+    query?: never;
+    url: '/api/infosystem-dr-status-links/';
+};
+
+export type InfosystemDrStatusLinksCreateResponses = {
+    201: DrStatusLinkCreated;
+};
+
+export type InfosystemDrStatusLinksCreateResponse = InfosystemDrStatusLinksCreateResponses[keyof InfosystemDrStatusLinksCreateResponses];
+
+export type InfosystemDrStatusLinksRetrieveData = {
+    body?: never;
+    path: {
+        uuid: string;
+    };
+    query?: never;
+    url: '/api/infosystem-dr-status-links/{uuid}/';
+};
+
+export type InfosystemDrStatusLinksRetrieveResponses = {
+    200: DrStatusLink;
+};
+
+export type InfosystemDrStatusLinksRetrieveResponse = InfosystemDrStatusLinksRetrieveResponses[keyof InfosystemDrStatusLinksRetrieveResponses];
+
+export type InfosystemDrStatusLinksRevokeData = {
+    body?: never;
+    path: {
+        uuid: string;
+    };
+    query?: never;
+    url: '/api/infosystem-dr-status-links/{uuid}/revoke/';
+};
+
+export type InfosystemDrStatusLinksRevokeResponses = {
+    200: DrStatusLink;
+};
+
+export type InfosystemDrStatusLinksRevokeResponse = InfosystemDrStatusLinksRevokeResponses[keyof InfosystemDrStatusLinksRevokeResponses];
+
+export type InfosystemDrStoresListData = {
+    body?: never;
+    path?: never;
+    query?: {
+        customer_uuid?: string;
+        name?: string;
+        /**
+         * A page number within the paginated result set.
+         */
+        page?: number;
+        /**
+         * Number of results to return per page.
+         */
+        page_size?: number;
+    };
+    url: '/api/infosystem-dr-stores/';
+};
+
+export type InfosystemDrStoresListResponses = {
+    200: Array<DrStore>;
+};
+
+export type InfosystemDrStoresListResponse = InfosystemDrStoresListResponses[keyof InfosystemDrStoresListResponses];
+
+export type InfosystemDrStoresCountData = {
+    body?: never;
+    path?: never;
+    query?: {
+        customer_uuid?: string;
+        name?: string;
+        /**
+         * A page number within the paginated result set.
+         */
+        page?: number;
+        /**
+         * Number of results to return per page.
+         */
+        page_size?: number;
+    };
+    url: '/api/infosystem-dr-stores/';
+};
+
+export type InfosystemDrStoresCountResponses = {
+    /**
+     * No response body
+     */
+    200: unknown;
+};
+
+export type InfosystemDrStoresCreateData = {
+    body: DrStoreRequest;
+    path?: never;
+    query?: never;
+    url: '/api/infosystem-dr-stores/';
+};
+
+export type InfosystemDrStoresCreateResponses = {
+    201: DrStore;
+};
+
+export type InfosystemDrStoresCreateResponse = InfosystemDrStoresCreateResponses[keyof InfosystemDrStoresCreateResponses];
+
+export type InfosystemDrStoresDestroyData = {
+    body?: never;
+    path: {
+        uuid: string;
+    };
+    query?: never;
+    url: '/api/infosystem-dr-stores/{uuid}/';
+};
+
+export type InfosystemDrStoresDestroyResponses = {
+    /**
+     * No response body
+     */
+    204: void;
+};
+
+export type InfosystemDrStoresDestroyResponse = InfosystemDrStoresDestroyResponses[keyof InfosystemDrStoresDestroyResponses];
+
+export type InfosystemDrStoresRetrieveData = {
+    body?: never;
+    path: {
+        uuid: string;
+    };
+    query?: never;
+    url: '/api/infosystem-dr-stores/{uuid}/';
+};
+
+export type InfosystemDrStoresRetrieveResponses = {
+    200: DrStore;
+};
+
+export type InfosystemDrStoresRetrieveResponse = InfosystemDrStoresRetrieveResponses[keyof InfosystemDrStoresRetrieveResponses];
+
+export type InfosystemDrStoresPartialUpdateData = {
+    body?: PatchedDrStoreRequest;
+    path: {
+        uuid: string;
+    };
+    query?: never;
+    url: '/api/infosystem-dr-stores/{uuid}/';
+};
+
+export type InfosystemDrStoresPartialUpdateResponses = {
+    200: DrStore;
+};
+
+export type InfosystemDrStoresPartialUpdateResponse = InfosystemDrStoresPartialUpdateResponses[keyof InfosystemDrStoresPartialUpdateResponses];
+
+export type InfosystemDrStoresUpdateData = {
+    body: DrStoreRequest;
+    path: {
+        uuid: string;
+    };
+    query?: never;
+    url: '/api/infosystem-dr-stores/{uuid}/';
+};
+
+export type InfosystemDrStoresUpdateResponses = {
+    200: DrStore;
+};
+
+export type InfosystemDrStoresUpdateResponse = InfosystemDrStoresUpdateResponses[keyof InfosystemDrStoresUpdateResponses];
+
+export type InfosystemDrValidationsListData = {
+    body?: never;
+    path?: never;
+    query?: {
+        customer_uuid?: string;
+        environment_uuid?: string;
+        finished_after?: string;
+        finished_before?: string;
+        format?: DrValidationRunFormatEnum;
+        /**
+         * A page number within the paginated result set.
+         */
+        page?: number;
+        /**
+         * Number of results to return per page.
+         */
+        page_size?: number;
+        verdict?: Array<DrValidationVerdictEnum>;
+    };
+    url: '/api/infosystem-dr-validations/';
+};
+
+export type InfosystemDrValidationsListResponses = {
+    200: Array<DrValidationRun>;
+};
+
+export type InfosystemDrValidationsListResponse = InfosystemDrValidationsListResponses[keyof InfosystemDrValidationsListResponses];
+
+export type InfosystemDrValidationsCountData = {
+    body?: never;
+    path?: never;
+    query?: {
+        customer_uuid?: string;
+        environment_uuid?: string;
+        finished_after?: string;
+        finished_before?: string;
+        format?: DrValidationRunFormatEnum;
+        /**
+         * A page number within the paginated result set.
+         */
+        page?: number;
+        /**
+         * Number of results to return per page.
+         */
+        page_size?: number;
+        verdict?: Array<DrValidationVerdictEnum>;
+    };
+    url: '/api/infosystem-dr-validations/';
+};
+
+export type InfosystemDrValidationsCountResponses = {
+    /**
+     * No response body
+     */
+    200: unknown;
+};
+
+export type InfosystemDrValidationsRetrieveData = {
+    body?: never;
+    path: {
+        uuid: string;
+    };
+    query?: {
+        format?: DrValidationRunFormatEnum;
+    };
+    url: '/api/infosystem-dr-validations/{uuid}/';
+};
+
+export type InfosystemDrValidationsRetrieveResponses = {
+    200: DrValidationRun;
+};
+
+export type InfosystemDrValidationsRetrieveResponse = InfosystemDrValidationsRetrieveResponses[keyof InfosystemDrValidationsRetrieveResponses];
+
+export type InfosystemEnvironmentsListData = {
+    body?: never;
+    path?: never;
+    query?: {
+        customer_uuid?: string;
+        infosystem_uuid?: string;
+        kind?: Array<EnvironmentKindEnum>;
+        /**
+         * Infosystems of the project, and those of the organization with a resource of the project bound to one of their components now.
+         */
+        linked_project_uuid?: string;
+        name?: string;
+        /**
+         * Ordering
+         *
+         *
+         */
+        o?: Array<InfosystemEnvironmentOEnum>;
+        /**
+         * A page number within the paginated result set.
+         */
+        page?: number;
+        /**
+         * Number of results to return per page.
+         */
+        page_size?: number;
+        project_uuid?: string;
+        state?: Array<InfosystemStateEnum>;
+    };
+    url: '/api/infosystem-environments/';
+};
+
+export type InfosystemEnvironmentsListResponses = {
+    200: Array<InfosystemEnvironment>;
+};
+
+export type InfosystemEnvironmentsListResponse = InfosystemEnvironmentsListResponses[keyof InfosystemEnvironmentsListResponses];
+
+export type InfosystemEnvironmentsCountData = {
+    body?: never;
+    path?: never;
+    query?: {
+        customer_uuid?: string;
+        infosystem_uuid?: string;
+        kind?: Array<EnvironmentKindEnum>;
+        /**
+         * Infosystems of the project, and those of the organization with a resource of the project bound to one of their components now.
+         */
+        linked_project_uuid?: string;
+        name?: string;
+        /**
+         * Ordering
+         *
+         *
+         */
+        o?: Array<InfosystemEnvironmentOEnum>;
+        /**
+         * A page number within the paginated result set.
+         */
+        page?: number;
+        /**
+         * Number of results to return per page.
+         */
+        page_size?: number;
+        project_uuid?: string;
+        state?: Array<InfosystemStateEnum>;
+    };
+    url: '/api/infosystem-environments/';
+};
+
+export type InfosystemEnvironmentsCountResponses = {
+    /**
+     * No response body
+     */
+    200: unknown;
+};
+
+export type InfosystemEnvironmentsCreateData = {
+    body: InfosystemEnvironmentRequest;
+    path?: never;
+    query?: never;
+    url: '/api/infosystem-environments/';
+};
+
+export type InfosystemEnvironmentsCreateResponses = {
+    201: InfosystemEnvironment;
+};
+
+export type InfosystemEnvironmentsCreateResponse = InfosystemEnvironmentsCreateResponses[keyof InfosystemEnvironmentsCreateResponses];
+
+export type InfosystemEnvironmentsDestroyData = {
+    body?: never;
+    path: {
+        uuid: string;
+    };
+    query?: never;
+    url: '/api/infosystem-environments/{uuid}/';
+};
+
+export type InfosystemEnvironmentsDestroyResponses = {
+    /**
+     * No response body
+     */
+    204: void;
+};
+
+export type InfosystemEnvironmentsDestroyResponse = InfosystemEnvironmentsDestroyResponses[keyof InfosystemEnvironmentsDestroyResponses];
+
+export type InfosystemEnvironmentsRetrieveData = {
+    body?: never;
+    path: {
+        uuid: string;
+    };
+    query?: never;
+    url: '/api/infosystem-environments/{uuid}/';
+};
+
+export type InfosystemEnvironmentsRetrieveResponses = {
+    200: InfosystemEnvironment;
+};
+
+export type InfosystemEnvironmentsRetrieveResponse = InfosystemEnvironmentsRetrieveResponses[keyof InfosystemEnvironmentsRetrieveResponses];
+
+export type InfosystemEnvironmentsPartialUpdateData = {
+    body?: PatchedInfosystemEnvironmentRequest;
+    path: {
+        uuid: string;
+    };
+    query?: never;
+    url: '/api/infosystem-environments/{uuid}/';
+};
+
+export type InfosystemEnvironmentsPartialUpdateResponses = {
+    200: InfosystemEnvironment;
+};
+
+export type InfosystemEnvironmentsPartialUpdateResponse = InfosystemEnvironmentsPartialUpdateResponses[keyof InfosystemEnvironmentsPartialUpdateResponses];
+
+export type InfosystemEnvironmentsUpdateData = {
+    body: InfosystemEnvironmentRequest;
+    path: {
+        uuid: string;
+    };
+    query?: never;
+    url: '/api/infosystem-environments/{uuid}/';
+};
+
+export type InfosystemEnvironmentsUpdateResponses = {
+    200: InfosystemEnvironment;
+};
+
+export type InfosystemEnvironmentsUpdateResponse = InfosystemEnvironmentsUpdateResponses[keyof InfosystemEnvironmentsUpdateResponses];
+
+export type InfosystemEnvironmentsAddUserData = {
+    body: UserRoleCreateRequest;
+    path: {
+        uuid: string;
+    };
+    query?: never;
+    url: '/api/infosystem-environments/{uuid}/add_user/';
+};
+
+export type InfosystemEnvironmentsAddUserErrors = {
+    /**
+     * Validation error, for example when trying to add a user to a terminated project.
+     */
+    400: unknown;
+};
+
+export type InfosystemEnvironmentsAddUserResponses = {
+    201: UserRoleExpirationTime;
+};
+
+export type InfosystemEnvironmentsAddUserResponse = InfosystemEnvironmentsAddUserResponses[keyof InfosystemEnvironmentsAddUserResponses];
+
+export type InfosystemEnvironmentsAnalysisRetrieveData = {
+    body?: never;
+    path: {
+        uuid: string;
+    };
+    query?: never;
+    url: '/api/infosystem-environments/{uuid}/analysis/';
+};
+
+export type InfosystemEnvironmentsAnalysisRetrieveResponses = {
+    200: Analysis;
+};
+
+export type InfosystemEnvironmentsAnalysisRetrieveResponse = InfosystemEnvironmentsAnalysisRetrieveResponses[keyof InfosystemEnvironmentsAnalysisRetrieveResponses];
+
+export type InfosystemEnvironmentsCloneData = {
+    body: CloneEnvironmentRequestRequest;
+    path: {
+        uuid: string;
+    };
+    query?: never;
+    url: '/api/infosystem-environments/{uuid}/clone/';
+};
+
+export type InfosystemEnvironmentsCloneResponses = {
+    201: InfosystemEnvironment;
+};
+
+export type InfosystemEnvironmentsCloneResponse = InfosystemEnvironmentsCloneResponses[keyof InfosystemEnvironmentsCloneResponses];
+
+export type InfosystemEnvironmentsCopyTargetsListData = {
+    body?: never;
+    path: {
+        uuid: string;
+    };
+    query: {
+        /**
+         * A page number within the paginated result set.
+         */
+        page?: number;
+        /**
+         * Number of results to return per page.
+         */
+        page_size?: number;
+        /**
+         * UUID of a resource bound to the infosystem.
+         */
+        resource: string;
+    };
+    url: '/api/infosystem-environments/{uuid}/copy_targets/';
+};
+
+export type InfosystemEnvironmentsCopyTargetsListResponses = {
+    200: Array<CopyTarget>;
+};
+
+export type InfosystemEnvironmentsCopyTargetsListResponse = InfosystemEnvironmentsCopyTargetsListResponses[keyof InfosystemEnvironmentsCopyTargetsListResponses];
+
+export type InfosystemEnvironmentsDeleteUserData = {
+    body: UserRoleDeleteRequest;
+    path: {
+        uuid: string;
+    };
+    query?: never;
+    url: '/api/infosystem-environments/{uuid}/delete_user/';
+};
+
+export type InfosystemEnvironmentsDeleteUserResponses = {
+    /**
+     * Role revoked successfully.
+     */
+    200: unknown;
+};
+
+export type InfosystemEnvironmentsDetectDependenciesData = {
+    body?: never;
+    path: {
+        uuid: string;
+    };
+    query?: never;
+    url: '/api/infosystem-environments/{uuid}/detect_dependencies/';
+};
+
+export type InfosystemEnvironmentsDetectDependenciesResponses = {
+    200: DetectResult;
+};
+
+export type InfosystemEnvironmentsDetectDependenciesResponse = InfosystemEnvironmentsDetectDependenciesResponses[keyof InfosystemEnvironmentsDetectDependenciesResponses];
+
+export type InfosystemEnvironmentsDiscoverComponentsData = {
+    body?: never;
+    path: {
+        uuid: string;
+    };
+    query?: never;
+    url: '/api/infosystem-environments/{uuid}/discover_components/';
+};
+
+export type InfosystemEnvironmentsDiscoverComponentsResponses = {
+    200: Discovery;
+};
+
+export type InfosystemEnvironmentsDiscoverComponentsResponse = InfosystemEnvironmentsDiscoverComponentsResponses[keyof InfosystemEnvironmentsDiscoverComponentsResponses];
+
+export type InfosystemEnvironmentsDrManifestRetrieveData = {
+    body?: never;
+    path: {
+        uuid: string;
+    };
+    query?: never;
+    url: '/api/infosystem-environments/{uuid}/dr_manifest/';
+};
+
+export type InfosystemEnvironmentsDrManifestRetrieveResponses = {
+    200: DrManifest;
+};
+
+export type InfosystemEnvironmentsDrManifestRetrieveResponse = InfosystemEnvironmentsDrManifestRetrieveResponses[keyof InfosystemEnvironmentsDrManifestRetrieveResponses];
+
+export type InfosystemEnvironmentsDrOperationData = {
+    body: DrRequestRequest;
+    path: {
+        uuid: string;
+    };
+    query?: never;
+    url: '/api/infosystem-environments/{uuid}/dr_operation/';
+};
+
+export type InfosystemEnvironmentsDrOperationResponses = {
+    201: DrOperation;
+};
+
+export type InfosystemEnvironmentsDrOperationResponse = InfosystemEnvironmentsDrOperationResponses[keyof InfosystemEnvironmentsDrOperationResponses];
+
+export type InfosystemEnvironmentsDrPlanRetrieveData = {
+    body?: never;
+    path: {
+        uuid: string;
+    };
+    query?: {
+        /**
+         * The operation to plan; recover by default.
+         */
+        operation?: DrGateOperationEnum;
+        /**
+         * The DR profile whose target to estimate on; the policy's first profile by default.
+         */
+        profile_uuid?: string;
+    };
+    url: '/api/infosystem-environments/{uuid}/dr_plan/';
+};
+
+export type InfosystemEnvironmentsDrPlanRetrieveResponses = {
+    200: DrPlan;
+};
+
+export type InfosystemEnvironmentsDrPlanRetrieveResponse = InfosystemEnvironmentsDrPlanRetrieveResponses[keyof InfosystemEnvironmentsDrPlanRetrieveResponses];
+
+export type InfosystemEnvironmentsDrPolicyRetrieveData = {
+    body?: never;
+    path: {
+        uuid: string;
+    };
+    query?: never;
+    url: '/api/infosystem-environments/{uuid}/dr_policy/';
+};
+
+export type InfosystemEnvironmentsDrPolicyRetrieveResponses = {
+    200: DrPolicy;
+};
+
+export type InfosystemEnvironmentsDrPolicyRetrieveResponse = InfosystemEnvironmentsDrPolicyRetrieveResponses[keyof InfosystemEnvironmentsDrPolicyRetrieveResponses];
+
+export type InfosystemEnvironmentsDrPolicyUpdateData = {
+    body?: DrPolicyRequest;
+    path: {
+        uuid: string;
+    };
+    query?: never;
+    url: '/api/infosystem-environments/{uuid}/dr_policy/';
+};
+
+export type InfosystemEnvironmentsDrPolicyUpdateResponses = {
+    200: DrPolicy;
+};
+
+export type InfosystemEnvironmentsDrPolicyUpdateResponse = InfosystemEnvironmentsDrPolicyUpdateResponses[keyof InfosystemEnvironmentsDrPolicyUpdateResponses];
+
+export type InfosystemEnvironmentsDrPreflightRetrieveData = {
+    body?: never;
+    path: {
+        uuid: string;
+    };
+    query?: {
+        /**
+         * The DR profile whose target to check against; the policy's first profile by default.
+         */
+        profile_uuid?: string;
+    };
+    url: '/api/infosystem-environments/{uuid}/dr_preflight/';
+};
+
+export type InfosystemEnvironmentsDrPreflightRetrieveResponses = {
+    200: DrPreflight;
+};
+
+export type InfosystemEnvironmentsDrPreflightRetrieveResponse = InfosystemEnvironmentsDrPreflightRetrieveResponses[keyof InfosystemEnvironmentsDrPreflightRetrieveResponses];
+
+export type InfosystemEnvironmentsDrRecoveryPlanRetrieveData = {
+    body?: never;
+    path: {
+        uuid: string;
+    };
+    query?: {
+        /**
+         * The DR profile whose target to plan for; the policy's first profile by default.
+         */
+        profile_uuid?: string;
+    };
+    url: '/api/infosystem-environments/{uuid}/dr_recovery_plan/';
+};
+
+export type InfosystemEnvironmentsDrRecoveryPlanRetrieveResponses = {
+    200: DrRecoveryPlan;
+};
+
+export type InfosystemEnvironmentsDrRecoveryPlanRetrieveResponse = InfosystemEnvironmentsDrRecoveryPlanRetrieveResponses[keyof InfosystemEnvironmentsDrRecoveryPlanRetrieveResponses];
+
+export type InfosystemEnvironmentsDrValidationReportRetrieveData = {
+    body?: never;
+    path: {
+        uuid: string;
+    };
+    query?: {
+        /**
+         * Start of the period, a date or a moment; a year before its end by default.
+         */
+        from?: string;
+        /**
+         * End of the period, a date or a moment; now by default.
+         */
+        to?: string;
+    };
+    url: '/api/infosystem-environments/{uuid}/dr_validation_report/';
+};
+
+export type InfosystemEnvironmentsDrValidationReportRetrieveResponses = {
+    /**
+     * A self-contained HTML page of the validation runs that finished in the period.
+     */
+    200: string;
+};
+
+export type InfosystemEnvironmentsDrValidationReportRetrieveResponse = InfosystemEnvironmentsDrValidationReportRetrieveResponses[keyof InfosystemEnvironmentsDrValidationReportRetrieveResponses];
+
+export type InfosystemEnvironmentsEstimateData = {
+    body: EstimateRequestRequest;
+    path: {
+        uuid: string;
+    };
+    query?: never;
+    url: '/api/infosystem-environments/{uuid}/estimate/';
+};
+
+export type InfosystemEnvironmentsEstimateResponses = {
+    200: Estimate;
+};
+
+export type InfosystemEnvironmentsEstimateResponse = InfosystemEnvironmentsEstimateResponses[keyof InfosystemEnvironmentsEstimateResponses];
+
+export type InfosystemEnvironmentsListUsersListData = {
+    body?: never;
+    path: {
+        uuid: string;
+    };
+    query?: {
+        /**
+         * Fields to include in response
+         */
+        field?: Array<UserRoleDetailsFieldEnum>;
+        /**
+         * User full name
+         */
+        full_name?: string;
+        /**
+         * User native name
+         */
+        native_name?: string;
+        /**
+         * Ordering fields
+         */
+        o?: Array<UserRoleDetailsOEnum>;
+        /**
+         * A page number within the paginated result set.
+         */
+        page?: number;
+        /**
+         * Number of results to return per page.
+         */
+        page_size?: number;
+        /**
+         * Role UUID or name. Repeat to filter by several roles.
+         */
+        role?: Array<string>;
+        /**
+         * Role name. Matches that role and organization copies of it. Repeat to match several. Omit to leave the role filter unchanged.
+         */
+        role_template?: Array<string>;
+        /**
+         * Search string for user
+         */
+        search_string?: string;
+        /**
+         * User UUID
+         */
+        user?: string;
+        /**
+         * User slug
+         */
+        user_slug?: string;
+        /**
+         * User URL
+         */
+        user_url?: string;
+        /**
+         * User username
+         */
+        username?: string;
+    };
+    url: '/api/infosystem-environments/{uuid}/list_users/';
+};
+
+export type InfosystemEnvironmentsListUsersListResponses = {
+    200: Array<UserRoleDetails>;
+};
+
+export type InfosystemEnvironmentsListUsersListResponse = InfosystemEnvironmentsListUsersListResponses[keyof InfosystemEnvironmentsListUsersListResponses];
+
+export type InfosystemEnvironmentsListUsersCountData = {
+    body?: never;
+    path: {
+        uuid: string;
+    };
+    query?: {
+        /**
+         * Fields to include in response
+         */
+        field?: Array<UserRoleDetailsFieldEnum>;
+        /**
+         * User full name
+         */
+        full_name?: string;
+        /**
+         * User native name
+         */
+        native_name?: string;
+        /**
+         * Ordering fields
+         */
+        o?: Array<UserRoleDetailsOEnum>;
+        /**
+         * A page number within the paginated result set.
+         */
+        page?: number;
+        /**
+         * Number of results to return per page.
+         */
+        page_size?: number;
+        /**
+         * Role UUID or name. Repeat to filter by several roles.
+         */
+        role?: Array<string>;
+        /**
+         * Role name. Matches that role and organization copies of it. Repeat to match several. Omit to leave the role filter unchanged.
+         */
+        role_template?: Array<string>;
+        /**
+         * Search string for user
+         */
+        search_string?: string;
+        /**
+         * User UUID
+         */
+        user?: string;
+        /**
+         * User slug
+         */
+        user_slug?: string;
+        /**
+         * User URL
+         */
+        user_url?: string;
+        /**
+         * User username
+         */
+        username?: string;
+    };
+    url: '/api/infosystem-environments/{uuid}/list_users/';
+};
+
+export type InfosystemEnvironmentsListUsersCountResponses = {
+    /**
+     * No response body
+     */
+    200: unknown;
+};
+
+export type InfosystemEnvironmentsPreviewSelectorData = {
+    body: SelectorPreviewRequestRequest;
+    path: {
+        uuid: string;
+    };
+    query?: never;
+    url: '/api/infosystem-environments/{uuid}/preview_selector/';
+};
+
+export type InfosystemEnvironmentsPreviewSelectorResponses = {
+    200: SelectorPreview;
+};
+
+export type InfosystemEnvironmentsPreviewSelectorResponse = InfosystemEnvironmentsPreviewSelectorResponses[keyof InfosystemEnvironmentsPreviewSelectorResponses];
+
+export type InfosystemEnvironmentsReevaluateData = {
+    body?: never;
+    path: {
+        uuid: string;
+    };
+    query?: never;
+    url: '/api/infosystem-environments/{uuid}/reevaluate/';
+};
+
+export type InfosystemEnvironmentsReevaluateResponses = {
+    200: ReevaluateResult;
+};
+
+export type InfosystemEnvironmentsReevaluateResponse = InfosystemEnvironmentsReevaluateResponses[keyof InfosystemEnvironmentsReevaluateResponses];
+
+export type InfosystemEnvironmentsSuggestionsListData = {
+    body?: never;
+    path: {
+        uuid: string;
+    };
+    query?: {
+        /**
+         * First day of the month the suggestions are priced for, not before the current one; defaults to next month.
+         */
+        month?: string | null;
+        /**
+         * A page number within the paginated result set.
+         */
+        page?: number;
+        /**
+         * Number of results to return per page.
+         */
+        page_size?: number;
+    };
+    url: '/api/infosystem-environments/{uuid}/suggestions/';
+};
+
+export type InfosystemEnvironmentsSuggestionsListResponses = {
+    200: Array<Suggestion>;
+};
+
+export type InfosystemEnvironmentsSuggestionsListResponse = InfosystemEnvironmentsSuggestionsListResponses[keyof InfosystemEnvironmentsSuggestionsListResponses];
+
+export type InfosystemEnvironmentsUpdateUserData = {
+    body: UserRoleUpdateRequest;
+    path: {
+        uuid: string;
+    };
+    query?: never;
+    url: '/api/infosystem-environments/{uuid}/update_user/';
+};
+
+export type InfosystemEnvironmentsUpdateUserResponses = {
+    200: UserRoleExpirationTime;
+};
+
+export type InfosystemEnvironmentsUpdateUserResponse = InfosystemEnvironmentsUpdateUserResponses[keyof InfosystemEnvironmentsUpdateUserResponses];
+
+export type InfosystemEnvironmentsDetectProposedDependenciesData = {
+    body: DetectRequestRequest;
+    path?: never;
+    query?: never;
+    url: '/api/infosystem-environments/detect_dependencies/';
+};
+
+export type InfosystemEnvironmentsDetectProposedDependenciesResponses = {
+    200: DetectProposedResult;
+};
+
+export type InfosystemEnvironmentsDetectProposedDependenciesResponse = InfosystemEnvironmentsDetectProposedDependenciesResponses[keyof InfosystemEnvironmentsDetectProposedDependenciesResponses];
+
+export type InfosystemEnvironmentsDiscoverData = {
+    body: DiscoveryRequestRequest;
+    path?: never;
+    query?: never;
+    url: '/api/infosystem-environments/discover/';
+};
+
+export type InfosystemEnvironmentsDiscoverResponses = {
+    200: Discovery;
+};
+
+export type InfosystemEnvironmentsDiscoverResponse = InfosystemEnvironmentsDiscoverResponses[keyof InfosystemEnvironmentsDiscoverResponses];
+
+export type InfosystemOfferingPromisesListData = {
+    body?: never;
+    path?: never;
+    query?: {
+        offering_uuid?: string;
+        /**
+         * A page number within the paginated result set.
+         */
+        page?: number;
+        /**
+         * Number of results to return per page.
+         */
+        page_size?: number;
+    };
+    url: '/api/infosystem-offering-promises/';
+};
+
+export type InfosystemOfferingPromisesListResponses = {
+    200: Array<OfferingPromise>;
+};
+
+export type InfosystemOfferingPromisesListResponse = InfosystemOfferingPromisesListResponses[keyof InfosystemOfferingPromisesListResponses];
+
+export type InfosystemOfferingPromisesCountData = {
+    body?: never;
+    path?: never;
+    query?: {
+        offering_uuid?: string;
+        /**
+         * A page number within the paginated result set.
+         */
+        page?: number;
+        /**
+         * Number of results to return per page.
+         */
+        page_size?: number;
+    };
+    url: '/api/infosystem-offering-promises/';
+};
+
+export type InfosystemOfferingPromisesCountResponses = {
+    /**
+     * No response body
+     */
+    200: unknown;
+};
+
+export type InfosystemOfferingPromisesCreateData = {
+    body: OfferingPromiseRequest;
+    path?: never;
+    query?: never;
+    url: '/api/infosystem-offering-promises/';
+};
+
+export type InfosystemOfferingPromisesCreateResponses = {
+    201: OfferingPromise;
+};
+
+export type InfosystemOfferingPromisesCreateResponse = InfosystemOfferingPromisesCreateResponses[keyof InfosystemOfferingPromisesCreateResponses];
+
+export type InfosystemOfferingPromisesDestroyData = {
+    body?: never;
+    path: {
+        uuid: string;
+    };
+    query?: never;
+    url: '/api/infosystem-offering-promises/{uuid}/';
+};
+
+export type InfosystemOfferingPromisesDestroyResponses = {
+    /**
+     * No response body
+     */
+    204: void;
+};
+
+export type InfosystemOfferingPromisesDestroyResponse = InfosystemOfferingPromisesDestroyResponses[keyof InfosystemOfferingPromisesDestroyResponses];
+
+export type InfosystemOfferingPromisesRetrieveData = {
+    body?: never;
+    path: {
+        uuid: string;
+    };
+    query?: never;
+    url: '/api/infosystem-offering-promises/{uuid}/';
+};
+
+export type InfosystemOfferingPromisesRetrieveResponses = {
+    200: OfferingPromise;
+};
+
+export type InfosystemOfferingPromisesRetrieveResponse = InfosystemOfferingPromisesRetrieveResponses[keyof InfosystemOfferingPromisesRetrieveResponses];
+
+export type InfosystemOfferingPromisesPartialUpdateData = {
+    body?: PatchedOfferingPromiseRequest;
+    path: {
+        uuid: string;
+    };
+    query?: never;
+    url: '/api/infosystem-offering-promises/{uuid}/';
+};
+
+export type InfosystemOfferingPromisesPartialUpdateResponses = {
+    200: OfferingPromise;
+};
+
+export type InfosystemOfferingPromisesPartialUpdateResponse = InfosystemOfferingPromisesPartialUpdateResponses[keyof InfosystemOfferingPromisesPartialUpdateResponses];
+
+export type InfosystemOfferingPromisesUpdateData = {
+    body: OfferingPromiseRequest;
+    path: {
+        uuid: string;
+    };
+    query?: never;
+    url: '/api/infosystem-offering-promises/{uuid}/';
+};
+
+export type InfosystemOfferingPromisesUpdateResponses = {
+    200: OfferingPromise;
+};
+
+export type InfosystemOfferingPromisesUpdateResponse = InfosystemOfferingPromisesUpdateResponses[keyof InfosystemOfferingPromisesUpdateResponses];
+
+export type InfosystemTemplatesListData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * A page number within the paginated result set.
+         */
+        page?: number;
+        /**
+         * Number of results to return per page.
+         */
+        page_size?: number;
+    };
+    url: '/api/infosystem-templates/';
+};
+
+export type InfosystemTemplatesListResponses = {
+    200: Array<InfosystemTemplate>;
+};
+
+export type InfosystemTemplatesListResponse = InfosystemTemplatesListResponses[keyof InfosystemTemplatesListResponses];
+
+export type InfosystemTemplatesCountData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * A page number within the paginated result set.
+         */
+        page?: number;
+        /**
+         * Number of results to return per page.
+         */
+        page_size?: number;
+    };
+    url: '/api/infosystem-templates/';
+};
+
+export type InfosystemTemplatesCountResponses = {
+    /**
+     * No response body
+     */
+    200: unknown;
+};
+
+export type InfosystemTemplatesCreateData = {
+    body: InfosystemTemplateRequest;
+    path?: never;
+    query?: never;
+    url: '/api/infosystem-templates/';
+};
+
+export type InfosystemTemplatesCreateResponses = {
+    201: InfosystemTemplate;
+};
+
+export type InfosystemTemplatesCreateResponse = InfosystemTemplatesCreateResponses[keyof InfosystemTemplatesCreateResponses];
+
+export type InfosystemTemplatesDestroyData = {
+    body?: never;
+    path: {
+        uuid: string;
+    };
+    query?: never;
+    url: '/api/infosystem-templates/{uuid}/';
+};
+
+export type InfosystemTemplatesDestroyResponses = {
+    /**
+     * No response body
+     */
+    204: void;
+};
+
+export type InfosystemTemplatesDestroyResponse = InfosystemTemplatesDestroyResponses[keyof InfosystemTemplatesDestroyResponses];
+
+export type InfosystemTemplatesRetrieveData = {
+    body?: never;
+    path: {
+        uuid: string;
+    };
+    query?: never;
+    url: '/api/infosystem-templates/{uuid}/';
+};
+
+export type InfosystemTemplatesRetrieveResponses = {
+    200: InfosystemTemplate;
+};
+
+export type InfosystemTemplatesRetrieveResponse = InfosystemTemplatesRetrieveResponses[keyof InfosystemTemplatesRetrieveResponses];
+
+export type InfosystemTemplatesPartialUpdateData = {
+    body?: PatchedInfosystemTemplateRequest;
+    path: {
+        uuid: string;
+    };
+    query?: never;
+    url: '/api/infosystem-templates/{uuid}/';
+};
+
+export type InfosystemTemplatesPartialUpdateResponses = {
+    200: InfosystemTemplate;
+};
+
+export type InfosystemTemplatesPartialUpdateResponse = InfosystemTemplatesPartialUpdateResponses[keyof InfosystemTemplatesPartialUpdateResponses];
+
+export type InfosystemTemplatesUpdateData = {
+    body: InfosystemTemplateRequest;
+    path: {
+        uuid: string;
+    };
+    query?: never;
+    url: '/api/infosystem-templates/{uuid}/';
+};
+
+export type InfosystemTemplatesUpdateResponses = {
+    200: InfosystemTemplate;
+};
+
+export type InfosystemTemplatesUpdateResponse = InfosystemTemplatesUpdateResponses[keyof InfosystemTemplatesUpdateResponses];
+
+export type InfosystemTemplatesApplyData = {
+    body?: TemplateApplyRequestRequest;
+    path: {
+        uuid: string;
+    };
+    query?: never;
+    url: '/api/infosystem-templates/{uuid}/apply/';
+};
+
+export type InfosystemTemplatesApplyResponses = {
+    201: InfosystemEnvironment;
+};
+
+export type InfosystemTemplatesApplyResponse = InfosystemTemplatesApplyResponses[keyof InfosystemTemplatesApplyResponses];
+
+export type InfosystemTemplatesCostPlanPdfData = {
+    body?: CostPlanRequestRequest;
+    path: {
+        uuid: string;
+    };
+    query?: never;
+    url: '/api/infosystem-templates/{uuid}/cost_plan_pdf/';
+};
+
+export type InfosystemTemplatesCostPlanPdfResponses = {
+    200: Blob | File;
+};
+
+export type InfosystemTemplatesCostPlanPdfResponse = InfosystemTemplatesCostPlanPdfResponses[keyof InfosystemTemplatesCostPlanPdfResponses];
+
+export type InfosystemTemplatesExtendData = {
+    body: TemplateExtendRequestRequest;
+    path: {
+        uuid: string;
+    };
+    query?: never;
+    url: '/api/infosystem-templates/{uuid}/extend/';
+};
+
+export type InfosystemTemplatesExtendResponses = {
+    200: TemplateExtendResult;
+};
+
+export type InfosystemTemplatesExtendResponse = InfosystemTemplatesExtendResponses[keyof InfosystemTemplatesExtendResponses];
+
+export type InfosystemTemplatesQuoteData = {
+    body?: TemplateQuoteRequestRequest;
+    path: {
+        uuid: string;
+    };
+    query?: never;
+    url: '/api/infosystem-templates/{uuid}/quote/';
+};
+
+export type InfosystemTemplatesQuoteResponses = {
+    200: Quote;
+};
+
+export type InfosystemTemplatesQuoteResponse = InfosystemTemplatesQuoteResponses[keyof InfosystemTemplatesQuoteResponses];
+
+export type InfosystemTemplatesCapacityQuoteData = {
+    body: CapacityQuoteRequestRequest;
+    path?: never;
+    query?: never;
+    url: '/api/infosystem-templates/capacity_quote/';
+};
+
+export type InfosystemTemplatesCapacityQuoteResponses = {
+    200: CapacityQuote;
+};
+
+export type InfosystemTemplatesCapacityQuoteResponse = InfosystemTemplatesCapacityQuoteResponses[keyof InfosystemTemplatesCapacityQuoteResponses];
+
+export type InfosystemTemplatesDraftApplyData = {
+    body: DraftApplyRequestRequest;
+    path?: never;
+    query?: never;
+    url: '/api/infosystem-templates/draft_apply/';
+};
+
+export type InfosystemTemplatesDraftApplyResponses = {
+    201: InfosystemEnvironment;
+};
+
+export type InfosystemTemplatesDraftApplyResponse = InfosystemTemplatesDraftApplyResponses[keyof InfosystemTemplatesDraftApplyResponses];
+
+export type InfosystemTemplatesDraftCostPlanPdfData = {
+    body: DraftCostPlanRequestRequest;
+    path?: never;
+    query?: never;
+    url: '/api/infosystem-templates/draft_cost_plan_pdf/';
+};
+
+export type InfosystemTemplatesDraftCostPlanPdfResponses = {
+    200: Blob | File;
+};
+
+export type InfosystemTemplatesDraftCostPlanPdfResponse = InfosystemTemplatesDraftCostPlanPdfResponses[keyof InfosystemTemplatesDraftCostPlanPdfResponses];
+
+export type InfosystemTemplatesDraftQuoteData = {
+    body: DraftQuoteRequestRequest;
+    path?: never;
+    query?: never;
+    url: '/api/infosystem-templates/draft_quote/';
+};
+
+export type InfosystemTemplatesDraftQuoteResponses = {
+    200: Quote;
+};
+
+export type InfosystemTemplatesDraftQuoteResponse = InfosystemTemplatesDraftQuoteResponses[keyof InfosystemTemplatesDraftQuoteResponses];
+
+export type InfosystemTemplatesPlatformsListData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * A page number within the paginated result set.
+         */
+        page?: number;
+        /**
+         * Number of results to return per page.
+         */
+        page_size?: number;
+    };
+    url: '/api/infosystem-templates/platforms/';
+};
+
+export type InfosystemTemplatesPlatformsListResponses = {
+    200: Array<Platform>;
+};
+
+export type InfosystemTemplatesPlatformsListResponse = InfosystemTemplatesPlatformsListResponses[keyof InfosystemTemplatesPlatformsListResponses];
+
+export type InfosystemTemplatesPlatformsCountData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * A page number within the paginated result set.
+         */
+        page?: number;
+        /**
+         * Number of results to return per page.
+         */
+        page_size?: number;
+    };
+    url: '/api/infosystem-templates/platforms/';
+};
+
+export type InfosystemTemplatesPlatformsCountResponses = {
+    /**
+     * No response body
+     */
+    200: unknown;
+};
+
+export type InfosystemTemplatesServiceOfferingsListData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Its service offerings and plans; those every organization may order if empty.
+         */
+        customer?: string;
+        /**
+         * A page number within the paginated result set.
+         */
+        page?: number;
+        /**
+         * Number of results to return per page.
+         */
+        page_size?: number;
+        /**
+         * The project the plans are offered in.
+         */
+        project?: string;
+    };
+    url: '/api/infosystem-templates/service_offerings/';
+};
+
+export type InfosystemTemplatesServiceOfferingsListResponses = {
+    200: Array<ServiceOffering>;
+};
+
+export type InfosystemTemplatesServiceOfferingsListResponse = InfosystemTemplatesServiceOfferingsListResponses[keyof InfosystemTemplatesServiceOfferingsListResponses];
+
+export type InfosystemTemplatesServiceOfferingsCountData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Its service offerings and plans; those every organization may order if empty.
+         */
+        customer?: string;
+        /**
+         * A page number within the paginated result set.
+         */
+        page?: number;
+        /**
+         * Number of results to return per page.
+         */
+        page_size?: number;
+        /**
+         * The project the plans are offered in.
+         */
+        project?: string;
+    };
+    url: '/api/infosystem-templates/service_offerings/';
+};
+
+export type InfosystemTemplatesServiceOfferingsCountResponses = {
+    /**
+     * No response body
+     */
+    200: unknown;
+};
+
+export type InfosystemTemplatesServiceQuoteData = {
+    body?: ServiceQuoteRequestRequest;
+    path?: never;
+    query?: never;
+    url: '/api/infosystem-templates/service_quote/';
+};
+
+export type InfosystemTemplatesServiceQuoteResponses = {
+    200: ServiceQuote;
+};
+
+export type InfosystemTemplatesServiceQuoteResponse = InfosystemTemplatesServiceQuoteResponses[keyof InfosystemTemplatesServiceQuoteResponses];
+
+export type InfosystemsListData = {
+    body?: never;
+    path?: never;
+    query?: {
+        customer_uuid?: string;
+        name?: string;
+        /**
+         * A page number within the paginated result set.
+         */
+        page?: number;
+        /**
+         * Number of results to return per page.
+         */
+        page_size?: number;
+    };
+    url: '/api/infosystems/';
+};
+
+export type InfosystemsListResponses = {
+    200: Array<Infosystem>;
+};
+
+export type InfosystemsListResponse = InfosystemsListResponses[keyof InfosystemsListResponses];
+
+export type InfosystemsCountData = {
+    body?: never;
+    path?: never;
+    query?: {
+        customer_uuid?: string;
+        name?: string;
+        /**
+         * A page number within the paginated result set.
+         */
+        page?: number;
+        /**
+         * Number of results to return per page.
+         */
+        page_size?: number;
+    };
+    url: '/api/infosystems/';
+};
+
+export type InfosystemsCountResponses = {
+    /**
+     * No response body
+     */
+    200: unknown;
+};
+
+export type InfosystemsCreateData = {
+    body: InfosystemRequest;
+    path?: never;
+    query?: never;
+    url: '/api/infosystems/';
+};
+
+export type InfosystemsCreateResponses = {
+    201: Infosystem;
+};
+
+export type InfosystemsCreateResponse = InfosystemsCreateResponses[keyof InfosystemsCreateResponses];
+
+export type InfosystemsDestroyData = {
+    body?: never;
+    path: {
+        uuid: string;
+    };
+    query?: never;
+    url: '/api/infosystems/{uuid}/';
+};
+
+export type InfosystemsDestroyResponses = {
+    /**
+     * No response body
+     */
+    204: void;
+};
+
+export type InfosystemsDestroyResponse = InfosystemsDestroyResponses[keyof InfosystemsDestroyResponses];
+
+export type InfosystemsRetrieveData = {
+    body?: never;
+    path: {
+        uuid: string;
+    };
+    query?: never;
+    url: '/api/infosystems/{uuid}/';
+};
+
+export type InfosystemsRetrieveResponses = {
+    200: Infosystem;
+};
+
+export type InfosystemsRetrieveResponse = InfosystemsRetrieveResponses[keyof InfosystemsRetrieveResponses];
+
+export type InfosystemsPartialUpdateData = {
+    body?: PatchedInfosystemRequest;
+    path: {
+        uuid: string;
+    };
+    query?: never;
+    url: '/api/infosystems/{uuid}/';
+};
+
+export type InfosystemsPartialUpdateResponses = {
+    200: Infosystem;
+};
+
+export type InfosystemsPartialUpdateResponse = InfosystemsPartialUpdateResponses[keyof InfosystemsPartialUpdateResponses];
+
+export type InfosystemsUpdateData = {
+    body: InfosystemRequest;
+    path: {
+        uuid: string;
+    };
+    query?: never;
+    url: '/api/infosystems/{uuid}/';
+};
+
+export type InfosystemsUpdateResponses = {
+    200: Infosystem;
+};
+
+export type InfosystemsUpdateResponse = InfosystemsUpdateResponses[keyof InfosystemsUpdateResponses];
+
+export type InfosystemsCapacityRetrieveData = {
+    body?: never;
+    path: {
+        uuid: string;
+    };
+    query: {
+        /**
+         * The category whose components the capacity is summed in.
+         */
+        category: string;
+    };
+    url: '/api/infosystems/{uuid}/capacity/';
+};
+
+export type InfosystemsCapacityRetrieveResponses = {
+    200: InfosystemCapacity;
+};
+
+export type InfosystemsCapacityRetrieveResponse = InfosystemsCapacityRetrieveResponses[keyof InfosystemsCapacityRetrieveResponses];
 
 export type InvoiceItemsListData = {
     body?: never;
@@ -115631,6 +121166,7 @@ export type OrganizationGroupsListData = {
     body?: never;
     path?: never;
     query?: {
+        backend_id?: string;
         /**
          * Name
          */
@@ -115669,6 +121205,7 @@ export type OrganizationGroupsCountData = {
     body?: never;
     path?: never;
     query?: {
+        backend_id?: string;
         /**
          * Name
          */
@@ -126732,7 +132269,7 @@ export type ProposalReviewsListData = {
          *
          *
          */
-        o?: Array<FeedbackReportStaffOEnum>;
+        o?: Array<ProposalReviewOEnum>;
         organization_uuid?: string;
         /**
          * A page number within the paginated result set.
@@ -126780,7 +132317,7 @@ export type ProposalReviewsCountData = {
          *
          *
          */
-        o?: Array<FeedbackReportStaffOEnum>;
+        o?: Array<ProposalReviewOEnum>;
         organization_uuid?: string;
         /**
          * A page number within the paginated result set.
@@ -126964,7 +132501,7 @@ export type ProposalReviewsFacetsListData = {
          *
          *
          */
-        o?: Array<FeedbackReportStaffOEnum>;
+        o?: Array<ProposalReviewOEnum>;
         organization_uuid?: string;
         proposal?: string;
         proposal_name?: string;
@@ -128212,6 +133749,21 @@ export type PublicMaintenanceAnnouncementsRetrieveResponses = {
 };
 
 export type PublicMaintenanceAnnouncementsRetrieveResponse = PublicMaintenanceAnnouncementsRetrieveResponses[keyof PublicMaintenanceAnnouncementsRetrieveResponses];
+
+export type PublicDrStatusRetrieveData = {
+    body?: never;
+    path: {
+        token: string;
+    };
+    query?: never;
+    url: '/api/public/dr-status/{token}/';
+};
+
+export type PublicDrStatusRetrieveResponses = {
+    200: DrPublicStatus;
+};
+
+export type PublicDrStatusRetrieveResponse = PublicDrStatusRetrieveResponses[keyof PublicDrStatusRetrieveResponses];
 
 export type QueryData = {
     body: QueryRequest;
@@ -138237,7 +143789,7 @@ export type UserPermissionRequestsListData = {
          *
          *
          */
-        o?: Array<FeedbackReportStaffOEnum>;
+        o?: Array<ProposalReviewOEnum>;
         /**
          * A page number within the paginated result set.
          */
@@ -138273,7 +143825,7 @@ export type UserPermissionRequestsCountData = {
          *
          *
          */
-        o?: Array<FeedbackReportStaffOEnum>;
+        o?: Array<ProposalReviewOEnum>;
         /**
          * A page number within the paginated result set.
          */
