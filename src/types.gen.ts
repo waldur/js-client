@@ -1824,6 +1824,8 @@ export type AnswerSubmitResponse = {
     completion: ChecklistCompletion;
 };
 
+export type ApplicantVisibilityTimingEnum = 'on_completion' | 'at_results_publication';
+
 export type ApplyComponentRequest = {
     component: string;
     field: AgentComponentFieldEnum;
@@ -5417,6 +5419,10 @@ export type CallProposalFieldConfig = {
      * The document formats a supporting document may have. Empty accepts every format.
      */
     supporting_documentation_types?: Array<SupportingDocumentationTypesEnum>;
+    /**
+     * How many pages a supporting document in PDF may have, checked when it is attached and when the proposal is submitted. Empty sets no limit; documents in other formats are not counted.
+     */
+    supporting_documents_max_pdf_pages?: number | null;
 };
 
 export type CallProposalFieldConfigRequest = {
@@ -5432,6 +5438,10 @@ export type CallProposalFieldConfigRequest = {
      * The document formats a supporting document may have. Empty accepts every format.
      */
     supporting_documentation_types?: Array<SupportingDocumentationTypesEnum>;
+    /**
+     * How many pages a supporting document in PDF may have, checked when it is attached and when the proposal is submitted. Empty sets no limit; documents in other formats are not counted.
+     */
+    supporting_documents_max_pdf_pages?: number | null;
 };
 
 export type CallProposalRole = {
@@ -6105,6 +6115,10 @@ export type CallWorkflowStep = {
      */
     applicant_visible?: boolean;
     /**
+     * When the applicant learns how the step ended: on_completion, as soon as it ends; at_results_publication, once the proposal's decision is released to the applicant. Until then the step reads as under evaluation to them, without its outcome, conditions or released report. What they then see is what applicant_visible and release_to_applicant say.
+     */
+    applicant_visibility_timing?: ApplicantVisibilityTimingEnum;
+    /**
      * Role expected to complete this step.
      */
     completer?: ResponsibleRoleEnum | BlankEnum | NullEnum | null;
@@ -6379,6 +6393,10 @@ export type CallWorkflowStepRequest = {
      * Whether the applicant can see step details (not just status).
      */
     applicant_visible?: boolean;
+    /**
+     * When the applicant learns how the step ended: on_completion, as soon as it ends; at_results_publication, once the proposal's decision is released to the applicant. Until then the step reads as under evaluation to them, without its outcome, conditions or released report. What they then see is what applicant_visible and release_to_applicant say.
+     */
+    applicant_visibility_timing?: ApplicantVisibilityTimingEnum;
     /**
      * Role expected to complete this step.
      */
@@ -9195,6 +9213,8 @@ export type ConstanceSettings = {
     SOFTWARE_CATALOG_UPDATE_EXISTING_PACKAGES?: boolean;
     SOFTWARE_CATALOG_CLEANUP_ENABLED?: boolean;
     SOFTWARE_CATALOG_RETENTION_DAYS?: number;
+    SOFTWARE_CATALOG_PUSH_MAX_ENTRIES?: number;
+    SOFTWARE_CATALOG_PUSH_MAX_CATALOGS?: number;
     SYSTEM_LOG_ENABLED?: boolean;
     SYSTEM_LOG_MAX_ROWS_PER_SOURCE?: number;
     TABLE_GROWTH_MONITORING_ENABLED?: boolean;
@@ -9588,6 +9608,8 @@ export type ConstanceSettingsRequest = {
     SOFTWARE_CATALOG_UPDATE_EXISTING_PACKAGES?: boolean;
     SOFTWARE_CATALOG_CLEANUP_ENABLED?: boolean;
     SOFTWARE_CATALOG_RETENTION_DAYS?: number;
+    SOFTWARE_CATALOG_PUSH_MAX_ENTRIES?: number;
+    SOFTWARE_CATALOG_PUSH_MAX_CATALOGS?: number;
     SYSTEM_LOG_ENABLED?: boolean;
     SYSTEM_LOG_MAX_ROWS_PER_SOURCE?: number;
     TABLE_GROWTH_MONITORING_ENABLED?: boolean;
@@ -20343,6 +20365,10 @@ export type MergedPluginOptions = {
      */
     enable_scim_entitlements?: boolean;
     /**
+     * Let signed-in users request installation of software from the offering's Software tab. Off when unset.
+     */
+    software_requests_enabled?: boolean;
+    /**
      * Bare hostnames of login nodes included in outbound SCIM entitlements when enable_scim_entitlements is set. Each entry is a DNS hostname only (for example login.example.org): stored lowercased, with no ssh:// URL, user@host, or host:port. These are not access links and do not appear in the resource access dropdown.
      */
     scim_login_nodes?: Array<string>;
@@ -20885,6 +20911,10 @@ export type MergedPluginOptionsRequest = {
      * Include this offering in outbound SCIM user entitlement sync. Login hosts are read from scim_login_nodes. When unset or false, this offering is not pushed to the remote SCIM service even if SCIM_MEMBERSHIP_SYNC_ENABLED is on.
      */
     enable_scim_entitlements?: boolean;
+    /**
+     * Let signed-in users request installation of software from the offering's Software tab. Off when unset.
+     */
+    software_requests_enabled?: boolean;
     /**
      * Bare hostnames of login nodes included in outbound SCIM entitlements when enable_scim_entitlements is set. Each entry is a DNS hostname only (for example login.example.org): stored lowercased, with no ssh:// URL, user@host, or host:port. These are not access links and do not appear in the resource access dropdown.
      */
@@ -23091,6 +23121,10 @@ export type NestedSoftwareCatalog = {
     enabled_cpu_microarchitectures?: Array<string>;
     readonly package_count: number;
     partition: PartitionSummary | null;
+    /**
+     * Whether the offering records which versions of this catalog are installed. When disabled, every version counts as available.
+     */
+    tracks_installation?: boolean;
 };
 
 export type NestedSoftwareCatalogRequest = {
@@ -23102,6 +23136,10 @@ export type NestedSoftwareCatalogRequest = {
      * List of enabled CPU microarchitectures: ['generic', 'zen3']
      */
     enabled_cpu_microarchitectures?: Array<string>;
+    /**
+     * Whether the offering records which versions of this catalog are installed. When disabled, every version counts as available.
+     */
+    tracks_installation?: boolean;
 };
 
 export type NestedSoftwareTarget = {
@@ -23177,6 +23215,10 @@ export type NestedSoftwareVersion = {
     readonly extensions: Array<unknown>;
     toolchain: SoftwareToolchain | null;
     readonly toolchain_families_compatibility: Array<unknown>;
+    /**
+     * Whether this version is installed for the offering given by offering_uuid. Null without offering_uuid, for an offering the caller can neither order nor manage, for extension packages, or when the offering's link to the catalog does not track installation.
+     */
+    readonly installed: boolean | null;
 };
 
 export type NestedSoftwareVersionRequest = {
@@ -25470,6 +25512,10 @@ export type OfferingSoftwareCatalog = {
     enabled_cpu_microarchitectures?: Array<string>;
     partition?: string | null;
     readonly partition_name: string;
+    /**
+     * Whether the offering records which versions of this catalog are installed. When disabled, every version counts as available.
+     */
+    tracks_installation?: boolean;
 };
 
 export type OfferingSoftwareCatalogRequest = {
@@ -25484,6 +25530,10 @@ export type OfferingSoftwareCatalogRequest = {
      */
     enabled_cpu_microarchitectures?: Array<string>;
     partition?: string | null;
+    /**
+     * Whether the offering records which versions of this catalog are installed. When disabled, every version counts as available.
+     */
+    tracks_installation?: boolean;
 };
 
 export type OfferingState = 'Draft' | 'Active' | 'Paused' | 'Archived' | 'Unavailable';
@@ -30945,6 +30995,10 @@ export type PatchedCallWorkflowStepRequest = {
      */
     applicant_visible?: boolean;
     /**
+     * When the applicant learns how the step ended: on_completion, as soon as it ends; at_results_publication, once the proposal's decision is released to the applicant. Until then the step reads as under evaluation to them, without its outcome, conditions or released report. What they then see is what applicant_visible and release_to_applicant say.
+     */
+    applicant_visibility_timing?: ApplicantVisibilityTimingEnum;
+    /**
      * Role expected to complete this step.
      */
     completer?: ResponsibleRoleEnum | BlankEnum | NullEnum | null;
@@ -32254,6 +32308,10 @@ export type PatchedOfferingSoftwareCatalogUpdateRequest = {
      */
     enabled_cpu_microarchitectures?: Array<string>;
     partition?: string | null;
+    /**
+     * Whether the offering records which versions of this catalog are installed. When disabled, every version counts as available.
+     */
+    tracks_installation?: boolean;
 };
 
 export type PatchedOfferingTemplateRequest = {
@@ -34231,13 +34289,13 @@ export type PermissionMetadataResponse = {
      * Map of permission keys to permission enum values from PermissionEnum
      */
     permissions: {
-        [key: string]: 'SERVICE_PROVIDER.REGISTER' | 'OFFERING.LIST' | 'OFFERING.CREATE' | 'OFFERING.DELETE' | 'OFFERING.UPDATE_THUMBNAIL' | 'OFFERING.UPDATE' | 'OFFERING.UPDATE_ATTRIBUTES' | 'OFFERING.UPDATE_LOCATION' | 'OFFERING.UPDATE_DESCRIPTION' | 'OFFERING.UPDATE_OPTIONS' | 'OFFERING.UPDATE_INTEGRATION' | 'OFFERING.UPDATE_AGENT_CONFIGURATION' | 'OFFERING.MANAGE_AGENT' | 'OFFERING.ADD_ENDPOINT' | 'OFFERING.UPDATE_ENDPOINT' | 'OFFERING.DELETE_ENDPOINT' | 'OFFERING.UPDATE_COMPONENTS' | 'OFFERING.PAUSE' | 'OFFERING.UNPAUSE' | 'OFFERING.ARCHIVE' | 'OFFERING.DRY_RUN_SCRIPT' | 'OFFERING.MANAGE_CAMPAIGN' | 'OFFERING.MANAGE_USER_GROUP' | 'OFFERING.CREATE_PLAN' | 'OFFERING.UPDATE_PLAN' | 'OFFERING.ARCHIVE_PLAN' | 'OFFERING.CREATE_SCREENSHOT' | 'OFFERING.UPDATE_SCREENSHOT' | 'OFFERING.DELETE_SCREENSHOT' | 'OFFERING.CREATE_USER' | 'OFFERING.UPDATE_USER' | 'OFFERING.DELETE_USER' | 'OFFERING.MANAGE_USER_ROLE' | 'POSIX_ID_POOL.MANAGE' | 'INFOSYSTEM.CREATE' | 'INFOSYSTEM.UPDATE' | 'INFOSYSTEM.DELETE' | 'INFOSYSTEM.VIEW' | 'INFOSYSTEM.REQUEST_DR_OPERATION' | 'INFOSYSTEM.EXECUTE_DR_OPERATION' | 'INFOSYSTEM.APPROVE_DR_GATE' | 'RESOURCE.CREATE_ROBOT_ACCOUNT' | 'RESOURCE.UPDATE_ROBOT_ACCOUNT' | 'RESOURCE.DELETE_ROBOT_ACCOUNT' | 'ORDER.LIST' | 'ORDER.CREATE' | 'ORDER.APPROVE_PRIVATE' | 'ORDER.APPROVE' | 'ORDER.REJECT' | 'ORDER.DESTROY' | 'ORDER.CANCEL' | 'ORDER.SET_CONSUMER_INFO' | 'RESOURCE.LIST' | 'RESOURCE.UPDATE' | 'RESOURCE.TERMINATE' | 'RESOURCE.LIST_IMPORTABLE' | 'RESOURCE.SET_END_DATE' | 'RESOURCE.REQUEST_END_DATE_CHANGE' | 'RESOURCE.REQUEST_LIMITS_CHANGE' | 'RESOURCE.PULL' | 'RESOURCE.SET_USAGE' | 'RESOURCE.SET_PLAN' | 'RESOURCE.SET_LIMITS' | 'RESOURCE.SET_BACKEND_ID' | 'RESOURCE.SET_SLUG' | 'RESOURCE.SUBMIT_REPORT' | 'RESOURCE.SET_BACKEND_METADATA' | 'RESOURCE.MANAGE_API_KEY' | 'RESOURCE.MANAGE_CONSUMER_API_KEY' | 'RESOURCE.REVEAL_API_KEY' | 'RESOURCE.SET_STATE' | 'RESOURCE.UPDATE_OPTIONS' | 'RESOURCE.ACCEPT_BOOKING_REQUEST' | 'RESOURCE.REJECT_BOOKING_REQUEST' | 'RESOURCE.MANAGE_USERS' | 'RESOURCE.CREATE_PERMISSION' | 'RESOURCE.UPDATE_PERMISSION' | 'RESOURCE.DELETE_PERMISSION' | 'RESOURCE_PROJECT.CREATE_PERMISSION' | 'RESOURCE_PROJECT.UPDATE_PERMISSION' | 'RESOURCE_PROJECT.DELETE_PERMISSION' | 'RESOURCE.CONSUMPTION_LIMITATION' | 'OFFERING.MANAGE_BACKEND_RESOURCES' | 'SERVICE_PROVIDER.GET_API_SECRET_CODE' | 'SERVICE_PROVIDER.GENERATE_API_SECRET_CODE' | 'SERVICE_PROVIDER.LIST_CUSTOMERS' | 'SERVICE_PROVIDER.LIST_CUSTOMER_PROJECTS' | 'SERVICE_PROVIDER.LIST_PROJECTS' | 'SERVICE_PROVIDER.LIST_PROJECT_PERMISSIONS' | 'SERVICE_PROVIDER.LIST_KEYS' | 'SERVICE_PROVIDER.LIST_USERS' | 'SERVICE_PROVIDER.LIST_USER_CUSTOMERS' | 'SERVICE_PROVIDER.LIST_SERVICE_ACCOUNTS' | 'SERVICE_PROVIDER.LIST_COURSE_ACCOUNTS' | 'SERVICE_PROVIDER.SET_OFFERINGS_USERNAME' | 'SERVICE_PROVIDER.GET_STATISTICS' | 'SERVICE_PROVIDER.GET_REVENUE' | 'SERVICE_PROVIDER.GET_ROBOT_ACCOUNT_CUSTOMERS' | 'SERVICE_PROVIDER.GET_ROBOT_ACCOUNT_PROJECTS' | 'SERVICE_PROVIDER.MANAGE_MAINTENANCE_ANNOUNCEMENT' | 'MATRIX_ROOM.CREATE' | 'PROJECT.CREATE_PERMISSION' | 'CUSTOMER.CREATE_PERMISSION' | 'OFFERING.CREATE_PERMISSION' | 'CALL.CREATE_PERMISSION' | 'INFOSYSTEM.CREATE_PERMISSION' | 'PROPOSAL.MANAGE' | 'PROPOSAL.UPDATE' | 'PROPOSAL.MANAGE_REVIEW' | 'PROJECT.UPDATE_PERMISSION' | 'CUSTOMER.UPDATE_PERMISSION' | 'OFFERING.UPDATE_PERMISSION' | 'CALL.UPDATE_PERMISSION' | 'INFOSYSTEM.UPDATE_PERMISSION' | 'PROPOSAL.UPDATE_PERMISSION' | 'PROJECT.DELETE_PERMISSION' | 'CUSTOMER.DELETE_PERMISSION' | 'OFFERING.DELETE_PERMISSION' | 'CALL.DELETE_PERMISSION' | 'INFOSYSTEM.DELETE_PERMISSION' | 'PROPOSAL.DELETE_PERMISSION' | 'LEXIS_LINK.CREATE' | 'LEXIS_LINK.DELETE' | 'PROJECT.LIST' | 'PROJECT.CREATE' | 'PROJECT.DELETE' | 'PROJECT.UPDATE' | 'PROJECT.SET_END_DATE' | 'PROJECT.REQUEST_END_DATE_CHANGE' | 'PROJECT.UPDATE_METADATA' | 'PROJECT.SET_SLUG' | 'PROJECT.REVIEW_MEMBERSHIP' | 'CUSTOMER.UPDATE' | 'CUSTOMER.CONTACT_UPDATE' | 'CUSTOMER.LIST_USERS' | 'INVOICE.LIST' | 'CUSTOMER.VIEW_TEAM' | 'PROJECT.VIEW_TEAM' | 'CUSTOMER.VIEW_ACCOUNTING' | 'CUSTOMER.VIEW_REPORTING' | 'OFFERING.ACCEPT_CALL_REQUEST' | 'CALL.APPROVE_AND_REJECT_PROPOSALS' | 'CALL.CLOSE_ROUNDS' | 'ACCESS_SUBNET.CREATE' | 'ACCESS_SUBNET.UPDATE' | 'ACCESS_SUBNET.DELETE' | 'OFFERING_ACCESS_SUBNET.CREATE' | 'OFFERING_ACCESS_SUBNET.UPDATE' | 'OFFERING_ACCESS_SUBNET.DELETE' | 'OFFERINGUSER.UPDATE_RESTRICTION' | 'INVITATION.LIST' | 'CUSTOMER.LIST_PERMISSION_REVIEWS' | 'CALL.LIST' | 'CALL.VIEW_RESULTS' | 'CALL.CREATE' | 'CALL.UPDATE' | 'CALL.VIEW_PEOPLE' | 'ROUND.LIST' | 'PROPOSAL.LIST' | 'PROPOSAL.EVALUATE' | 'PROPOSAL.REVIEW' | 'SERVICE_ACCOUNT.MANAGE' | 'PROJECT.COURSE_ACCOUNT_MANAGE' | 'SERVICE_PROVIDER.OPENSTACK_IMAGE_MANAGEMENT' | 'OPENSTACK_INSTANCE.CONSOLE_ACCESS' | 'OPENSTACK_INSTANCE.MANAGE_POWER' | 'OPENSTACK_INSTANCE.MANAGE' | 'OPENSTACK_ROUTER.MANAGE_GATEWAY' | 'STAFF.ACCESS' | 'SUPPORT.ACCESS';
+        [key: string]: 'SERVICE_PROVIDER.REGISTER' | 'OFFERING.LIST' | 'OFFERING.CREATE' | 'OFFERING.DELETE' | 'OFFERING.UPDATE_THUMBNAIL' | 'OFFERING.UPDATE' | 'OFFERING.UPDATE_ATTRIBUTES' | 'OFFERING.UPDATE_LOCATION' | 'OFFERING.UPDATE_DESCRIPTION' | 'OFFERING.UPDATE_OPTIONS' | 'OFFERING.UPDATE_INTEGRATION' | 'OFFERING.UPDATE_AGENT_CONFIGURATION' | 'OFFERING.MANAGE_AGENT' | 'OFFERING.ADD_ENDPOINT' | 'OFFERING.UPDATE_ENDPOINT' | 'OFFERING.DELETE_ENDPOINT' | 'OFFERING.UPDATE_COMPONENTS' | 'OFFERING.PAUSE' | 'OFFERING.UNPAUSE' | 'OFFERING.ARCHIVE' | 'OFFERING.DRY_RUN_SCRIPT' | 'OFFERING.MANAGE_CAMPAIGN' | 'OFFERING.MANAGE_USER_GROUP' | 'OFFERING.CREATE_PLAN' | 'OFFERING.UPDATE_PLAN' | 'OFFERING.ARCHIVE_PLAN' | 'OFFERING.CREATE_SCREENSHOT' | 'OFFERING.UPDATE_SCREENSHOT' | 'OFFERING.DELETE_SCREENSHOT' | 'OFFERING.CREATE_USER' | 'OFFERING.UPDATE_USER' | 'OFFERING.DELETE_USER' | 'OFFERING.MANAGE_USER_ROLE' | 'POSIX_ID_POOL.MANAGE' | 'INFOSYSTEM.CREATE' | 'INFOSYSTEM.UPDATE' | 'INFOSYSTEM.DELETE' | 'INFOSYSTEM.VIEW' | 'INFOSYSTEM.REQUEST_DR_OPERATION' | 'INFOSYSTEM.EXECUTE_DR_OPERATION' | 'INFOSYSTEM.APPROVE_DR_GATE' | 'RESOURCE.CREATE_ROBOT_ACCOUNT' | 'RESOURCE.UPDATE_ROBOT_ACCOUNT' | 'RESOURCE.DELETE_ROBOT_ACCOUNT' | 'ORDER.LIST' | 'ORDER.CREATE' | 'ORDER.APPROVE_PRIVATE' | 'ORDER.APPROVE' | 'ORDER.REJECT' | 'ORDER.DESTROY' | 'ORDER.CANCEL' | 'ORDER.SET_CONSUMER_INFO' | 'RESOURCE.LIST' | 'RESOURCE.UPDATE' | 'RESOURCE.TERMINATE' | 'RESOURCE.LIST_IMPORTABLE' | 'RESOURCE.SET_END_DATE' | 'RESOURCE.REQUEST_END_DATE_CHANGE' | 'RESOURCE.REQUEST_LIMITS_CHANGE' | 'RESOURCE.PULL' | 'RESOURCE.SET_USAGE' | 'RESOURCE.SET_PLAN' | 'RESOURCE.SET_LIMITS' | 'RESOURCE.SET_BACKEND_ID' | 'RESOURCE.SET_SLUG' | 'RESOURCE.SUBMIT_REPORT' | 'RESOURCE.SET_BACKEND_METADATA' | 'RESOURCE.MANAGE_API_KEY' | 'RESOURCE.MANAGE_CONSUMER_API_KEY' | 'RESOURCE.REVEAL_API_KEY' | 'RESOURCE.SET_STATE' | 'RESOURCE.UPDATE_OPTIONS' | 'RESOURCE.ACCEPT_BOOKING_REQUEST' | 'RESOURCE.REJECT_BOOKING_REQUEST' | 'RESOURCE.MANAGE_USERS' | 'RESOURCE.CREATE_PERMISSION' | 'RESOURCE.UPDATE_PERMISSION' | 'RESOURCE.DELETE_PERMISSION' | 'RESOURCE_PROJECT.CREATE_PERMISSION' | 'RESOURCE_PROJECT.UPDATE_PERMISSION' | 'RESOURCE_PROJECT.DELETE_PERMISSION' | 'RESOURCE.CONSUMPTION_LIMITATION' | 'OFFERING.MANAGE_BACKEND_RESOURCES' | 'SERVICE_PROVIDER.GET_API_SECRET_CODE' | 'SERVICE_PROVIDER.GENERATE_API_SECRET_CODE' | 'SERVICE_PROVIDER.LIST_CUSTOMERS' | 'SERVICE_PROVIDER.LIST_CUSTOMER_PROJECTS' | 'SERVICE_PROVIDER.LIST_PROJECTS' | 'SERVICE_PROVIDER.LIST_PROJECT_PERMISSIONS' | 'SERVICE_PROVIDER.LIST_KEYS' | 'SERVICE_PROVIDER.LIST_USERS' | 'SERVICE_PROVIDER.LIST_USER_CUSTOMERS' | 'SERVICE_PROVIDER.LIST_SERVICE_ACCOUNTS' | 'SERVICE_PROVIDER.LIST_COURSE_ACCOUNTS' | 'SERVICE_PROVIDER.SET_OFFERINGS_USERNAME' | 'SERVICE_PROVIDER.GET_STATISTICS' | 'SERVICE_PROVIDER.GET_REVENUE' | 'SERVICE_PROVIDER.GET_ROBOT_ACCOUNT_CUSTOMERS' | 'SERVICE_PROVIDER.GET_ROBOT_ACCOUNT_PROJECTS' | 'SERVICE_PROVIDER.MANAGE_MAINTENANCE_ANNOUNCEMENT' | 'MATRIX_ROOM.CREATE' | 'SOFTWARE_CATALOG.PUSH' | 'PROJECT.CREATE_PERMISSION' | 'CUSTOMER.CREATE_PERMISSION' | 'OFFERING.CREATE_PERMISSION' | 'CALL.CREATE_PERMISSION' | 'INFOSYSTEM.CREATE_PERMISSION' | 'PROPOSAL.MANAGE' | 'PROPOSAL.UPDATE' | 'PROPOSAL.MANAGE_REVIEW' | 'PROJECT.UPDATE_PERMISSION' | 'CUSTOMER.UPDATE_PERMISSION' | 'OFFERING.UPDATE_PERMISSION' | 'CALL.UPDATE_PERMISSION' | 'INFOSYSTEM.UPDATE_PERMISSION' | 'PROPOSAL.UPDATE_PERMISSION' | 'PROJECT.DELETE_PERMISSION' | 'CUSTOMER.DELETE_PERMISSION' | 'OFFERING.DELETE_PERMISSION' | 'CALL.DELETE_PERMISSION' | 'INFOSYSTEM.DELETE_PERMISSION' | 'PROPOSAL.DELETE_PERMISSION' | 'LEXIS_LINK.CREATE' | 'LEXIS_LINK.DELETE' | 'PROJECT.LIST' | 'PROJECT.CREATE' | 'PROJECT.DELETE' | 'PROJECT.UPDATE' | 'PROJECT.SET_END_DATE' | 'PROJECT.REQUEST_END_DATE_CHANGE' | 'PROJECT.UPDATE_METADATA' | 'PROJECT.SET_SLUG' | 'PROJECT.REVIEW_MEMBERSHIP' | 'CUSTOMER.UPDATE' | 'CUSTOMER.CONTACT_UPDATE' | 'CUSTOMER.LIST_USERS' | 'INVOICE.LIST' | 'CUSTOMER.VIEW_TEAM' | 'PROJECT.VIEW_TEAM' | 'CUSTOMER.VIEW_ACCOUNTING' | 'CUSTOMER.VIEW_REPORTING' | 'OFFERING.ACCEPT_CALL_REQUEST' | 'CALL.APPROVE_AND_REJECT_PROPOSALS' | 'CALL.CLOSE_ROUNDS' | 'ACCESS_SUBNET.CREATE' | 'ACCESS_SUBNET.UPDATE' | 'ACCESS_SUBNET.DELETE' | 'OFFERING_ACCESS_SUBNET.CREATE' | 'OFFERING_ACCESS_SUBNET.UPDATE' | 'OFFERING_ACCESS_SUBNET.DELETE' | 'OFFERINGUSER.UPDATE_RESTRICTION' | 'INVITATION.LIST' | 'CUSTOMER.LIST_PERMISSION_REVIEWS' | 'CALL.LIST' | 'CALL.VIEW_RESULTS' | 'CALL.CREATE' | 'CALL.UPDATE' | 'CALL.VIEW_PEOPLE' | 'ROUND.LIST' | 'PROPOSAL.LIST' | 'PROPOSAL.EVALUATE' | 'PROPOSAL.REVIEW' | 'SERVICE_ACCOUNT.MANAGE' | 'PROJECT.COURSE_ACCOUNT_MANAGE' | 'SERVICE_PROVIDER.OPENSTACK_IMAGE_MANAGEMENT' | 'OPENSTACK_INSTANCE.CONSOLE_ACCESS' | 'OPENSTACK_INSTANCE.MANAGE_POWER' | 'OPENSTACK_INSTANCE.MANAGE' | 'OPENSTACK_ROUTER.MANAGE_GATEWAY' | 'STAFF.ACCESS' | 'SUPPORT.ACCESS';
     };
     /**
      * Map of resource types to create permission enums
      */
     permission_map: {
-        [key: string]: 'SERVICE_PROVIDER.REGISTER' | 'OFFERING.LIST' | 'OFFERING.CREATE' | 'OFFERING.DELETE' | 'OFFERING.UPDATE_THUMBNAIL' | 'OFFERING.UPDATE' | 'OFFERING.UPDATE_ATTRIBUTES' | 'OFFERING.UPDATE_LOCATION' | 'OFFERING.UPDATE_DESCRIPTION' | 'OFFERING.UPDATE_OPTIONS' | 'OFFERING.UPDATE_INTEGRATION' | 'OFFERING.UPDATE_AGENT_CONFIGURATION' | 'OFFERING.MANAGE_AGENT' | 'OFFERING.ADD_ENDPOINT' | 'OFFERING.UPDATE_ENDPOINT' | 'OFFERING.DELETE_ENDPOINT' | 'OFFERING.UPDATE_COMPONENTS' | 'OFFERING.PAUSE' | 'OFFERING.UNPAUSE' | 'OFFERING.ARCHIVE' | 'OFFERING.DRY_RUN_SCRIPT' | 'OFFERING.MANAGE_CAMPAIGN' | 'OFFERING.MANAGE_USER_GROUP' | 'OFFERING.CREATE_PLAN' | 'OFFERING.UPDATE_PLAN' | 'OFFERING.ARCHIVE_PLAN' | 'OFFERING.CREATE_SCREENSHOT' | 'OFFERING.UPDATE_SCREENSHOT' | 'OFFERING.DELETE_SCREENSHOT' | 'OFFERING.CREATE_USER' | 'OFFERING.UPDATE_USER' | 'OFFERING.DELETE_USER' | 'OFFERING.MANAGE_USER_ROLE' | 'POSIX_ID_POOL.MANAGE' | 'INFOSYSTEM.CREATE' | 'INFOSYSTEM.UPDATE' | 'INFOSYSTEM.DELETE' | 'INFOSYSTEM.VIEW' | 'INFOSYSTEM.REQUEST_DR_OPERATION' | 'INFOSYSTEM.EXECUTE_DR_OPERATION' | 'INFOSYSTEM.APPROVE_DR_GATE' | 'RESOURCE.CREATE_ROBOT_ACCOUNT' | 'RESOURCE.UPDATE_ROBOT_ACCOUNT' | 'RESOURCE.DELETE_ROBOT_ACCOUNT' | 'ORDER.LIST' | 'ORDER.CREATE' | 'ORDER.APPROVE_PRIVATE' | 'ORDER.APPROVE' | 'ORDER.REJECT' | 'ORDER.DESTROY' | 'ORDER.CANCEL' | 'ORDER.SET_CONSUMER_INFO' | 'RESOURCE.LIST' | 'RESOURCE.UPDATE' | 'RESOURCE.TERMINATE' | 'RESOURCE.LIST_IMPORTABLE' | 'RESOURCE.SET_END_DATE' | 'RESOURCE.REQUEST_END_DATE_CHANGE' | 'RESOURCE.REQUEST_LIMITS_CHANGE' | 'RESOURCE.PULL' | 'RESOURCE.SET_USAGE' | 'RESOURCE.SET_PLAN' | 'RESOURCE.SET_LIMITS' | 'RESOURCE.SET_BACKEND_ID' | 'RESOURCE.SET_SLUG' | 'RESOURCE.SUBMIT_REPORT' | 'RESOURCE.SET_BACKEND_METADATA' | 'RESOURCE.MANAGE_API_KEY' | 'RESOURCE.MANAGE_CONSUMER_API_KEY' | 'RESOURCE.REVEAL_API_KEY' | 'RESOURCE.SET_STATE' | 'RESOURCE.UPDATE_OPTIONS' | 'RESOURCE.ACCEPT_BOOKING_REQUEST' | 'RESOURCE.REJECT_BOOKING_REQUEST' | 'RESOURCE.MANAGE_USERS' | 'RESOURCE.CREATE_PERMISSION' | 'RESOURCE.UPDATE_PERMISSION' | 'RESOURCE.DELETE_PERMISSION' | 'RESOURCE_PROJECT.CREATE_PERMISSION' | 'RESOURCE_PROJECT.UPDATE_PERMISSION' | 'RESOURCE_PROJECT.DELETE_PERMISSION' | 'RESOURCE.CONSUMPTION_LIMITATION' | 'OFFERING.MANAGE_BACKEND_RESOURCES' | 'SERVICE_PROVIDER.GET_API_SECRET_CODE' | 'SERVICE_PROVIDER.GENERATE_API_SECRET_CODE' | 'SERVICE_PROVIDER.LIST_CUSTOMERS' | 'SERVICE_PROVIDER.LIST_CUSTOMER_PROJECTS' | 'SERVICE_PROVIDER.LIST_PROJECTS' | 'SERVICE_PROVIDER.LIST_PROJECT_PERMISSIONS' | 'SERVICE_PROVIDER.LIST_KEYS' | 'SERVICE_PROVIDER.LIST_USERS' | 'SERVICE_PROVIDER.LIST_USER_CUSTOMERS' | 'SERVICE_PROVIDER.LIST_SERVICE_ACCOUNTS' | 'SERVICE_PROVIDER.LIST_COURSE_ACCOUNTS' | 'SERVICE_PROVIDER.SET_OFFERINGS_USERNAME' | 'SERVICE_PROVIDER.GET_STATISTICS' | 'SERVICE_PROVIDER.GET_REVENUE' | 'SERVICE_PROVIDER.GET_ROBOT_ACCOUNT_CUSTOMERS' | 'SERVICE_PROVIDER.GET_ROBOT_ACCOUNT_PROJECTS' | 'SERVICE_PROVIDER.MANAGE_MAINTENANCE_ANNOUNCEMENT' | 'MATRIX_ROOM.CREATE' | 'PROJECT.CREATE_PERMISSION' | 'CUSTOMER.CREATE_PERMISSION' | 'OFFERING.CREATE_PERMISSION' | 'CALL.CREATE_PERMISSION' | 'INFOSYSTEM.CREATE_PERMISSION' | 'PROPOSAL.MANAGE' | 'PROPOSAL.UPDATE' | 'PROPOSAL.MANAGE_REVIEW' | 'PROJECT.UPDATE_PERMISSION' | 'CUSTOMER.UPDATE_PERMISSION' | 'OFFERING.UPDATE_PERMISSION' | 'CALL.UPDATE_PERMISSION' | 'INFOSYSTEM.UPDATE_PERMISSION' | 'PROPOSAL.UPDATE_PERMISSION' | 'PROJECT.DELETE_PERMISSION' | 'CUSTOMER.DELETE_PERMISSION' | 'OFFERING.DELETE_PERMISSION' | 'CALL.DELETE_PERMISSION' | 'INFOSYSTEM.DELETE_PERMISSION' | 'PROPOSAL.DELETE_PERMISSION' | 'LEXIS_LINK.CREATE' | 'LEXIS_LINK.DELETE' | 'PROJECT.LIST' | 'PROJECT.CREATE' | 'PROJECT.DELETE' | 'PROJECT.UPDATE' | 'PROJECT.SET_END_DATE' | 'PROJECT.REQUEST_END_DATE_CHANGE' | 'PROJECT.UPDATE_METADATA' | 'PROJECT.SET_SLUG' | 'PROJECT.REVIEW_MEMBERSHIP' | 'CUSTOMER.UPDATE' | 'CUSTOMER.CONTACT_UPDATE' | 'CUSTOMER.LIST_USERS' | 'INVOICE.LIST' | 'CUSTOMER.VIEW_TEAM' | 'PROJECT.VIEW_TEAM' | 'CUSTOMER.VIEW_ACCOUNTING' | 'CUSTOMER.VIEW_REPORTING' | 'OFFERING.ACCEPT_CALL_REQUEST' | 'CALL.APPROVE_AND_REJECT_PROPOSALS' | 'CALL.CLOSE_ROUNDS' | 'ACCESS_SUBNET.CREATE' | 'ACCESS_SUBNET.UPDATE' | 'ACCESS_SUBNET.DELETE' | 'OFFERING_ACCESS_SUBNET.CREATE' | 'OFFERING_ACCESS_SUBNET.UPDATE' | 'OFFERING_ACCESS_SUBNET.DELETE' | 'OFFERINGUSER.UPDATE_RESTRICTION' | 'INVITATION.LIST' | 'CUSTOMER.LIST_PERMISSION_REVIEWS' | 'CALL.LIST' | 'CALL.VIEW_RESULTS' | 'CALL.CREATE' | 'CALL.UPDATE' | 'CALL.VIEW_PEOPLE' | 'ROUND.LIST' | 'PROPOSAL.LIST' | 'PROPOSAL.EVALUATE' | 'PROPOSAL.REVIEW' | 'SERVICE_ACCOUNT.MANAGE' | 'PROJECT.COURSE_ACCOUNT_MANAGE' | 'SERVICE_PROVIDER.OPENSTACK_IMAGE_MANAGEMENT' | 'OPENSTACK_INSTANCE.CONSOLE_ACCESS' | 'OPENSTACK_INSTANCE.MANAGE_POWER' | 'OPENSTACK_INSTANCE.MANAGE' | 'OPENSTACK_ROUTER.MANAGE_GATEWAY' | 'STAFF.ACCESS' | 'SUPPORT.ACCESS';
+        [key: string]: 'SERVICE_PROVIDER.REGISTER' | 'OFFERING.LIST' | 'OFFERING.CREATE' | 'OFFERING.DELETE' | 'OFFERING.UPDATE_THUMBNAIL' | 'OFFERING.UPDATE' | 'OFFERING.UPDATE_ATTRIBUTES' | 'OFFERING.UPDATE_LOCATION' | 'OFFERING.UPDATE_DESCRIPTION' | 'OFFERING.UPDATE_OPTIONS' | 'OFFERING.UPDATE_INTEGRATION' | 'OFFERING.UPDATE_AGENT_CONFIGURATION' | 'OFFERING.MANAGE_AGENT' | 'OFFERING.ADD_ENDPOINT' | 'OFFERING.UPDATE_ENDPOINT' | 'OFFERING.DELETE_ENDPOINT' | 'OFFERING.UPDATE_COMPONENTS' | 'OFFERING.PAUSE' | 'OFFERING.UNPAUSE' | 'OFFERING.ARCHIVE' | 'OFFERING.DRY_RUN_SCRIPT' | 'OFFERING.MANAGE_CAMPAIGN' | 'OFFERING.MANAGE_USER_GROUP' | 'OFFERING.CREATE_PLAN' | 'OFFERING.UPDATE_PLAN' | 'OFFERING.ARCHIVE_PLAN' | 'OFFERING.CREATE_SCREENSHOT' | 'OFFERING.UPDATE_SCREENSHOT' | 'OFFERING.DELETE_SCREENSHOT' | 'OFFERING.CREATE_USER' | 'OFFERING.UPDATE_USER' | 'OFFERING.DELETE_USER' | 'OFFERING.MANAGE_USER_ROLE' | 'POSIX_ID_POOL.MANAGE' | 'INFOSYSTEM.CREATE' | 'INFOSYSTEM.UPDATE' | 'INFOSYSTEM.DELETE' | 'INFOSYSTEM.VIEW' | 'INFOSYSTEM.REQUEST_DR_OPERATION' | 'INFOSYSTEM.EXECUTE_DR_OPERATION' | 'INFOSYSTEM.APPROVE_DR_GATE' | 'RESOURCE.CREATE_ROBOT_ACCOUNT' | 'RESOURCE.UPDATE_ROBOT_ACCOUNT' | 'RESOURCE.DELETE_ROBOT_ACCOUNT' | 'ORDER.LIST' | 'ORDER.CREATE' | 'ORDER.APPROVE_PRIVATE' | 'ORDER.APPROVE' | 'ORDER.REJECT' | 'ORDER.DESTROY' | 'ORDER.CANCEL' | 'ORDER.SET_CONSUMER_INFO' | 'RESOURCE.LIST' | 'RESOURCE.UPDATE' | 'RESOURCE.TERMINATE' | 'RESOURCE.LIST_IMPORTABLE' | 'RESOURCE.SET_END_DATE' | 'RESOURCE.REQUEST_END_DATE_CHANGE' | 'RESOURCE.REQUEST_LIMITS_CHANGE' | 'RESOURCE.PULL' | 'RESOURCE.SET_USAGE' | 'RESOURCE.SET_PLAN' | 'RESOURCE.SET_LIMITS' | 'RESOURCE.SET_BACKEND_ID' | 'RESOURCE.SET_SLUG' | 'RESOURCE.SUBMIT_REPORT' | 'RESOURCE.SET_BACKEND_METADATA' | 'RESOURCE.MANAGE_API_KEY' | 'RESOURCE.MANAGE_CONSUMER_API_KEY' | 'RESOURCE.REVEAL_API_KEY' | 'RESOURCE.SET_STATE' | 'RESOURCE.UPDATE_OPTIONS' | 'RESOURCE.ACCEPT_BOOKING_REQUEST' | 'RESOURCE.REJECT_BOOKING_REQUEST' | 'RESOURCE.MANAGE_USERS' | 'RESOURCE.CREATE_PERMISSION' | 'RESOURCE.UPDATE_PERMISSION' | 'RESOURCE.DELETE_PERMISSION' | 'RESOURCE_PROJECT.CREATE_PERMISSION' | 'RESOURCE_PROJECT.UPDATE_PERMISSION' | 'RESOURCE_PROJECT.DELETE_PERMISSION' | 'RESOURCE.CONSUMPTION_LIMITATION' | 'OFFERING.MANAGE_BACKEND_RESOURCES' | 'SERVICE_PROVIDER.GET_API_SECRET_CODE' | 'SERVICE_PROVIDER.GENERATE_API_SECRET_CODE' | 'SERVICE_PROVIDER.LIST_CUSTOMERS' | 'SERVICE_PROVIDER.LIST_CUSTOMER_PROJECTS' | 'SERVICE_PROVIDER.LIST_PROJECTS' | 'SERVICE_PROVIDER.LIST_PROJECT_PERMISSIONS' | 'SERVICE_PROVIDER.LIST_KEYS' | 'SERVICE_PROVIDER.LIST_USERS' | 'SERVICE_PROVIDER.LIST_USER_CUSTOMERS' | 'SERVICE_PROVIDER.LIST_SERVICE_ACCOUNTS' | 'SERVICE_PROVIDER.LIST_COURSE_ACCOUNTS' | 'SERVICE_PROVIDER.SET_OFFERINGS_USERNAME' | 'SERVICE_PROVIDER.GET_STATISTICS' | 'SERVICE_PROVIDER.GET_REVENUE' | 'SERVICE_PROVIDER.GET_ROBOT_ACCOUNT_CUSTOMERS' | 'SERVICE_PROVIDER.GET_ROBOT_ACCOUNT_PROJECTS' | 'SERVICE_PROVIDER.MANAGE_MAINTENANCE_ANNOUNCEMENT' | 'MATRIX_ROOM.CREATE' | 'SOFTWARE_CATALOG.PUSH' | 'PROJECT.CREATE_PERMISSION' | 'CUSTOMER.CREATE_PERMISSION' | 'OFFERING.CREATE_PERMISSION' | 'CALL.CREATE_PERMISSION' | 'INFOSYSTEM.CREATE_PERMISSION' | 'PROPOSAL.MANAGE' | 'PROPOSAL.UPDATE' | 'PROPOSAL.MANAGE_REVIEW' | 'PROJECT.UPDATE_PERMISSION' | 'CUSTOMER.UPDATE_PERMISSION' | 'OFFERING.UPDATE_PERMISSION' | 'CALL.UPDATE_PERMISSION' | 'INFOSYSTEM.UPDATE_PERMISSION' | 'PROPOSAL.UPDATE_PERMISSION' | 'PROJECT.DELETE_PERMISSION' | 'CUSTOMER.DELETE_PERMISSION' | 'OFFERING.DELETE_PERMISSION' | 'CALL.DELETE_PERMISSION' | 'INFOSYSTEM.DELETE_PERMISSION' | 'PROPOSAL.DELETE_PERMISSION' | 'LEXIS_LINK.CREATE' | 'LEXIS_LINK.DELETE' | 'PROJECT.LIST' | 'PROJECT.CREATE' | 'PROJECT.DELETE' | 'PROJECT.UPDATE' | 'PROJECT.SET_END_DATE' | 'PROJECT.REQUEST_END_DATE_CHANGE' | 'PROJECT.UPDATE_METADATA' | 'PROJECT.SET_SLUG' | 'PROJECT.REVIEW_MEMBERSHIP' | 'CUSTOMER.UPDATE' | 'CUSTOMER.CONTACT_UPDATE' | 'CUSTOMER.LIST_USERS' | 'INVOICE.LIST' | 'CUSTOMER.VIEW_TEAM' | 'PROJECT.VIEW_TEAM' | 'CUSTOMER.VIEW_ACCOUNTING' | 'CUSTOMER.VIEW_REPORTING' | 'OFFERING.ACCEPT_CALL_REQUEST' | 'CALL.APPROVE_AND_REJECT_PROPOSALS' | 'CALL.CLOSE_ROUNDS' | 'ACCESS_SUBNET.CREATE' | 'ACCESS_SUBNET.UPDATE' | 'ACCESS_SUBNET.DELETE' | 'OFFERING_ACCESS_SUBNET.CREATE' | 'OFFERING_ACCESS_SUBNET.UPDATE' | 'OFFERING_ACCESS_SUBNET.DELETE' | 'OFFERINGUSER.UPDATE_RESTRICTION' | 'INVITATION.LIST' | 'CUSTOMER.LIST_PERMISSION_REVIEWS' | 'CALL.LIST' | 'CALL.VIEW_RESULTS' | 'CALL.CREATE' | 'CALL.UPDATE' | 'CALL.VIEW_PEOPLE' | 'ROUND.LIST' | 'PROPOSAL.LIST' | 'PROPOSAL.EVALUATE' | 'PROPOSAL.REVIEW' | 'SERVICE_ACCOUNT.MANAGE' | 'PROJECT.COURSE_ACCOUNT_MANAGE' | 'SERVICE_PROVIDER.OPENSTACK_IMAGE_MANAGEMENT' | 'OPENSTACK_INSTANCE.CONSOLE_ACCESS' | 'OPENSTACK_INSTANCE.MANAGE_POWER' | 'OPENSTACK_INSTANCE.MANAGE' | 'OPENSTACK_ROUTER.MANAGE_GATEWAY' | 'STAFF.ACCESS' | 'SUPPORT.ACCESS';
     };
     /**
      * Grouped permission descriptions for UI
@@ -36953,6 +37011,10 @@ export type ProposalWorkflowStepInstance = {
      */
     readonly deadline: string | null;
     readonly applicant_visible: boolean;
+    /**
+     * When the applicant learns how the step ended: on_completion, or at_results_publication -- until the proposal's decision is released, the applicant side reads the step as active, without outcome, completion or released report.
+     */
+    applicant_visibility_timing: ApplicantVisibilityTimingEnum;
     readonly duration_in_days: number | null;
     readonly is_required: boolean;
     checklist_status: StepChecklistStatus | null;
@@ -44981,6 +45043,41 @@ export type RoundScheduleStep = {
 
 export type RoundScheduleWarningEnum = 'non_working_day' | 'past_decision_date' | 'before_start' | 'no_duration';
 
+export type RoundSentMail = {
+    /**
+     * The copy's own record.
+     */
+    uuid: string;
+    /**
+     * When it was handed to the mail server, or the send was given up.
+     */
+    sent_at: string;
+    proposal_uuid: string;
+    proposal_name: string;
+    proposal_slug: string;
+    template: string;
+    notification_key: string;
+    trigger: string;
+    /**
+     * The role addressed; never a person.
+     */
+    audience: string;
+    step_key?: string | null;
+    readonly step_name: string | null;
+    email: string;
+    user_uuid?: string | null;
+    user_full_name?: string | null;
+    subject: string;
+    /**
+     * sent: handed to the mail server; failed: the mail server could not be reached or refused it; disabled: the notification is switched off on this site, so nothing was sent; opted_out: the recipient switched it off.
+     */
+    status: NotificationDeliveryStatusEnum;
+    /**
+     * The mail as sent, readable through the proposal's workflow-mails; null when it was not sent.
+     */
+    email_log_uuid?: string | null;
+};
+
 export type RoundStatus = 'scheduled' | 'open' | 'ended';
 
 export type RoundStatusEnum = 'scheduled' | 'open' | 'ended';
@@ -46501,6 +46598,22 @@ export type SetResourceSpendingLimitsRequest = {
     };
 };
 
+export type SetSoftwareAvailabilityRequest = {
+    /**
+     * UUID of the offering's catalog link
+     */
+    offering_catalog_uuid: string;
+    /**
+     * Mark versions of the catalog absent from items as not installed.
+     */
+    sync?: boolean;
+    /**
+     * Switch installation tracking on for the link, in the same transaction, before recording the items.
+     */
+    tracks_installation?: boolean;
+    items: Array<SoftwareAvailabilityItemRequest>;
+};
+
 export type SetTokenQuotaRequest = {
     /**
      * UUID of the user to set quota for.
@@ -47185,6 +47298,41 @@ export type SmaxWebHookReceiverRequest = {
     id: string;
 };
 
+export type SoftwareAvailabilityItem = {
+    package?: string;
+    version?: string;
+    /**
+     * Lmod module name, such as GROMACS/2024.1-foss-2023b
+     */
+    module?: string;
+    installed: boolean;
+};
+
+export type SoftwareAvailabilityItemRequest = {
+    package?: string;
+    version?: string;
+    /**
+     * Lmod module name, such as GROMACS/2024.1-foss-2023b
+     */
+    module?: string;
+    installed: boolean;
+};
+
+export type SoftwareAvailabilityResult = {
+    /**
+     * Number of versions marked installed
+     */
+    installed: number;
+    /**
+     * Number of versions marked not installed, including by sync
+     */
+    not_installed: number;
+    /**
+     * Items that name no version of the catalog
+     */
+    unmatched: Array<SoftwareAvailabilityItem>;
+};
+
 export type SoftwareCatalog = {
     readonly url: string;
     readonly uuid: string;
@@ -47219,6 +47367,15 @@ export type SoftwareCatalog = {
      * Whether to automatically update this catalog via scheduled tasks
      */
     auto_update_enabled?: boolean;
+    /**
+     * Whether push_catalog created this catalog; only such catalogs accept pushes
+     */
+    readonly pushed: boolean;
+    /**
+     * Organization that owns this pushed catalog: only its offerings may push to it or link it, except by staff
+     */
+    readonly owner_uuid: string | null;
+    readonly owner_name: string | null;
     readonly last_update_attempt: string | null;
     readonly last_successful_update: string | null;
     update_errors?: string;
@@ -47244,6 +47401,87 @@ export type SoftwareCatalogDiscover = {
 
 export type SoftwareCatalogImportRequest = {
     name: NameEnum;
+};
+
+export type SoftwareCatalogPushPackageRequest = {
+    name: string;
+    description?: string;
+    /**
+     * Package homepage. A value that is not a valid URL of at most 200 characters is dropped rather than rejecting the push.
+     */
+    homepage?: string;
+    categories?: Array<string>;
+    licenses?: Array<string>;
+    maintainers?: Array<string>;
+    is_extension?: boolean;
+    /**
+     * Names of the packages of this payload an extension belongs to.
+     */
+    parent_software_names?: Array<string>;
+    versions?: Array<SoftwareCatalogPushVersionRequest>;
+};
+
+export type SoftwareCatalogPushRequest = {
+    name: string;
+    version: string;
+    catalog_type: CatalogTypeEnum;
+    description?: string;
+    source_url?: string;
+    metadata?: {
+        [key: string]: unknown;
+    };
+    packages: Array<SoftwareCatalogPushPackageRequest>;
+    /**
+     * Delete packages, versions and targets of the catalog that are absent from this payload.
+     */
+    sync?: boolean;
+    /**
+     * Offering to link the catalog to, if it is not linked yet. Required unless the caller is staff. The catalog is looked up, or created, among those owned by the offering's organization; without an offering, among those with no owner.
+     */
+    offering_uuid?: string;
+    /**
+     * Whether the offering's link tracks installation. Applied when the push loads, together with the installed state of the pushed versions. Requires offering_uuid; unset leaves the link as it is. False also deletes the link's recorded installation state.
+     */
+    tracks_installation?: boolean | null;
+};
+
+export type SoftwareCatalogPushResponse = {
+    /**
+     * UUID of the catalog
+     */
+    catalog_uuid: string;
+    /**
+     * UUID of the link between the offering and the catalog, when the push names an offering
+     */
+    offering_catalog_uuid: string | null;
+};
+
+export type SoftwareCatalogPushTargetRequest = {
+    target_type: string;
+    target_name: string;
+    target_subtype?: string;
+    location?: string;
+    metadata?: {
+        [key: string]: unknown;
+    };
+    gpu_architectures?: Array<string>;
+};
+
+export type SoftwareCatalogPushVersionRequest = {
+    version: string;
+    module_version?: string;
+    release_date?: string | null;
+    dependencies?: Array<{
+        [key: string]: unknown;
+    }>;
+    metadata?: {
+        [key: string]: unknown;
+    };
+    targets?: Array<SoftwareCatalogPushTargetRequest>;
+    /**
+     * Whether the version is installed for the offering of the push. Recorded only when that offering's link tracks installation.
+     */
+    installed?: boolean;
 };
 
 export type SoftwareCatalogRequest = {
@@ -47329,6 +47567,10 @@ export type SoftwarePackage = {
     readonly version_count: number;
     readonly extension_count: number;
     readonly versions: Array<NestedSoftwareVersion>;
+    /**
+     * Whether any version is installed for the offering given by offering_uuid. Null without offering_uuid, for an offering the caller can neither order nor manage, for extension packages, or when the offering's link to the catalog does not track installation.
+     */
+    readonly installed: boolean | null;
 };
 
 export type SoftwarePackageRequest = {
@@ -47411,6 +47653,10 @@ export type SoftwareVersion = {
     readonly extensions: Array<unknown>;
     toolchain: SoftwareToolchain | null;
     readonly toolchain_families_compatibility: Array<unknown>;
+    /**
+     * Whether this version is installed for the offering given by offering_uuid. Null without offering_uuid, for an offering the caller can neither order nor manage, for extension packages, or when the offering's link to the catalog does not track installation.
+     */
+    readonly installed: boolean | null;
 };
 
 export type SourceTypeEnum = 'call_description' | 'all_proposals' | 'selected_proposals' | 'custom_keywords';
@@ -50549,7 +50795,7 @@ export type ValidationDecisionEnum = 'approved' | 'rejected' | 'pending';
 
 export type ValidationMethodEnum = 'ariregister' | 'wirtschaftscompass' | 'bolagsverket' | 'breg' | 'dnb_se' | 'dnb_no' | 'dnb_dk' | 'dnb_fi';
 
-export type ValueEnum = 'SERVICE_PROVIDER.REGISTER' | 'OFFERING.LIST' | 'OFFERING.CREATE' | 'OFFERING.DELETE' | 'OFFERING.UPDATE_THUMBNAIL' | 'OFFERING.UPDATE' | 'OFFERING.UPDATE_ATTRIBUTES' | 'OFFERING.UPDATE_LOCATION' | 'OFFERING.UPDATE_DESCRIPTION' | 'OFFERING.UPDATE_OPTIONS' | 'OFFERING.UPDATE_INTEGRATION' | 'OFFERING.UPDATE_AGENT_CONFIGURATION' | 'OFFERING.MANAGE_AGENT' | 'OFFERING.ADD_ENDPOINT' | 'OFFERING.UPDATE_ENDPOINT' | 'OFFERING.DELETE_ENDPOINT' | 'OFFERING.UPDATE_COMPONENTS' | 'OFFERING.PAUSE' | 'OFFERING.UNPAUSE' | 'OFFERING.ARCHIVE' | 'OFFERING.DRY_RUN_SCRIPT' | 'OFFERING.MANAGE_CAMPAIGN' | 'OFFERING.MANAGE_USER_GROUP' | 'OFFERING.CREATE_PLAN' | 'OFFERING.UPDATE_PLAN' | 'OFFERING.ARCHIVE_PLAN' | 'OFFERING.CREATE_SCREENSHOT' | 'OFFERING.UPDATE_SCREENSHOT' | 'OFFERING.DELETE_SCREENSHOT' | 'OFFERING.CREATE_USER' | 'OFFERING.UPDATE_USER' | 'OFFERING.DELETE_USER' | 'OFFERING.MANAGE_USER_ROLE' | 'POSIX_ID_POOL.MANAGE' | 'INFOSYSTEM.CREATE' | 'INFOSYSTEM.UPDATE' | 'INFOSYSTEM.DELETE' | 'INFOSYSTEM.VIEW' | 'INFOSYSTEM.REQUEST_DR_OPERATION' | 'INFOSYSTEM.EXECUTE_DR_OPERATION' | 'INFOSYSTEM.APPROVE_DR_GATE' | 'RESOURCE.CREATE_ROBOT_ACCOUNT' | 'RESOURCE.UPDATE_ROBOT_ACCOUNT' | 'RESOURCE.DELETE_ROBOT_ACCOUNT' | 'ORDER.LIST' | 'ORDER.CREATE' | 'ORDER.APPROVE_PRIVATE' | 'ORDER.APPROVE' | 'ORDER.REJECT' | 'ORDER.DESTROY' | 'ORDER.CANCEL' | 'ORDER.SET_CONSUMER_INFO' | 'RESOURCE.LIST' | 'RESOURCE.UPDATE' | 'RESOURCE.TERMINATE' | 'RESOURCE.LIST_IMPORTABLE' | 'RESOURCE.SET_END_DATE' | 'RESOURCE.REQUEST_END_DATE_CHANGE' | 'RESOURCE.REQUEST_LIMITS_CHANGE' | 'RESOURCE.PULL' | 'RESOURCE.SET_USAGE' | 'RESOURCE.SET_PLAN' | 'RESOURCE.SET_LIMITS' | 'RESOURCE.SET_BACKEND_ID' | 'RESOURCE.SET_SLUG' | 'RESOURCE.SUBMIT_REPORT' | 'RESOURCE.SET_BACKEND_METADATA' | 'RESOURCE.MANAGE_API_KEY' | 'RESOURCE.MANAGE_CONSUMER_API_KEY' | 'RESOURCE.REVEAL_API_KEY' | 'RESOURCE.SET_STATE' | 'RESOURCE.UPDATE_OPTIONS' | 'RESOURCE.ACCEPT_BOOKING_REQUEST' | 'RESOURCE.REJECT_BOOKING_REQUEST' | 'RESOURCE.MANAGE_USERS' | 'RESOURCE.CREATE_PERMISSION' | 'RESOURCE.UPDATE_PERMISSION' | 'RESOURCE.DELETE_PERMISSION' | 'RESOURCE_PROJECT.CREATE_PERMISSION' | 'RESOURCE_PROJECT.UPDATE_PERMISSION' | 'RESOURCE_PROJECT.DELETE_PERMISSION' | 'RESOURCE.CONSUMPTION_LIMITATION' | 'OFFERING.MANAGE_BACKEND_RESOURCES' | 'SERVICE_PROVIDER.GET_API_SECRET_CODE' | 'SERVICE_PROVIDER.GENERATE_API_SECRET_CODE' | 'SERVICE_PROVIDER.LIST_CUSTOMERS' | 'SERVICE_PROVIDER.LIST_CUSTOMER_PROJECTS' | 'SERVICE_PROVIDER.LIST_PROJECTS' | 'SERVICE_PROVIDER.LIST_PROJECT_PERMISSIONS' | 'SERVICE_PROVIDER.LIST_KEYS' | 'SERVICE_PROVIDER.LIST_USERS' | 'SERVICE_PROVIDER.LIST_USER_CUSTOMERS' | 'SERVICE_PROVIDER.LIST_SERVICE_ACCOUNTS' | 'SERVICE_PROVIDER.LIST_COURSE_ACCOUNTS' | 'SERVICE_PROVIDER.SET_OFFERINGS_USERNAME' | 'SERVICE_PROVIDER.GET_STATISTICS' | 'SERVICE_PROVIDER.GET_REVENUE' | 'SERVICE_PROVIDER.GET_ROBOT_ACCOUNT_CUSTOMERS' | 'SERVICE_PROVIDER.GET_ROBOT_ACCOUNT_PROJECTS' | 'SERVICE_PROVIDER.MANAGE_MAINTENANCE_ANNOUNCEMENT' | 'MATRIX_ROOM.CREATE' | 'PROJECT.CREATE_PERMISSION' | 'CUSTOMER.CREATE_PERMISSION' | 'OFFERING.CREATE_PERMISSION' | 'CALL.CREATE_PERMISSION' | 'INFOSYSTEM.CREATE_PERMISSION' | 'PROPOSAL.MANAGE' | 'PROPOSAL.UPDATE' | 'PROPOSAL.MANAGE_REVIEW' | 'PROJECT.UPDATE_PERMISSION' | 'CUSTOMER.UPDATE_PERMISSION' | 'OFFERING.UPDATE_PERMISSION' | 'CALL.UPDATE_PERMISSION' | 'INFOSYSTEM.UPDATE_PERMISSION' | 'PROPOSAL.UPDATE_PERMISSION' | 'PROJECT.DELETE_PERMISSION' | 'CUSTOMER.DELETE_PERMISSION' | 'OFFERING.DELETE_PERMISSION' | 'CALL.DELETE_PERMISSION' | 'INFOSYSTEM.DELETE_PERMISSION' | 'PROPOSAL.DELETE_PERMISSION' | 'LEXIS_LINK.CREATE' | 'LEXIS_LINK.DELETE' | 'PROJECT.LIST' | 'PROJECT.CREATE' | 'PROJECT.DELETE' | 'PROJECT.UPDATE' | 'PROJECT.SET_END_DATE' | 'PROJECT.REQUEST_END_DATE_CHANGE' | 'PROJECT.UPDATE_METADATA' | 'PROJECT.SET_SLUG' | 'PROJECT.REVIEW_MEMBERSHIP' | 'CUSTOMER.UPDATE' | 'CUSTOMER.CONTACT_UPDATE' | 'CUSTOMER.LIST_USERS' | 'INVOICE.LIST' | 'CUSTOMER.VIEW_TEAM' | 'PROJECT.VIEW_TEAM' | 'CUSTOMER.VIEW_ACCOUNTING' | 'CUSTOMER.VIEW_REPORTING' | 'OFFERING.ACCEPT_CALL_REQUEST' | 'CALL.APPROVE_AND_REJECT_PROPOSALS' | 'CALL.CLOSE_ROUNDS' | 'ACCESS_SUBNET.CREATE' | 'ACCESS_SUBNET.UPDATE' | 'ACCESS_SUBNET.DELETE' | 'OFFERING_ACCESS_SUBNET.CREATE' | 'OFFERING_ACCESS_SUBNET.UPDATE' | 'OFFERING_ACCESS_SUBNET.DELETE' | 'OFFERINGUSER.UPDATE_RESTRICTION' | 'INVITATION.LIST' | 'CUSTOMER.LIST_PERMISSION_REVIEWS' | 'CALL.LIST' | 'CALL.VIEW_RESULTS' | 'CALL.CREATE' | 'CALL.UPDATE' | 'CALL.VIEW_PEOPLE' | 'ROUND.LIST' | 'PROPOSAL.LIST' | 'PROPOSAL.EVALUATE' | 'PROPOSAL.REVIEW' | 'SERVICE_ACCOUNT.MANAGE' | 'PROJECT.COURSE_ACCOUNT_MANAGE' | 'SERVICE_PROVIDER.OPENSTACK_IMAGE_MANAGEMENT' | 'OPENSTACK_INSTANCE.CONSOLE_ACCESS' | 'OPENSTACK_INSTANCE.MANAGE_POWER' | 'OPENSTACK_INSTANCE.MANAGE' | 'OPENSTACK_ROUTER.MANAGE_GATEWAY' | 'STAFF.ACCESS' | 'SUPPORT.ACCESS';
+export type ValueEnum = 'SERVICE_PROVIDER.REGISTER' | 'OFFERING.LIST' | 'OFFERING.CREATE' | 'OFFERING.DELETE' | 'OFFERING.UPDATE_THUMBNAIL' | 'OFFERING.UPDATE' | 'OFFERING.UPDATE_ATTRIBUTES' | 'OFFERING.UPDATE_LOCATION' | 'OFFERING.UPDATE_DESCRIPTION' | 'OFFERING.UPDATE_OPTIONS' | 'OFFERING.UPDATE_INTEGRATION' | 'OFFERING.UPDATE_AGENT_CONFIGURATION' | 'OFFERING.MANAGE_AGENT' | 'OFFERING.ADD_ENDPOINT' | 'OFFERING.UPDATE_ENDPOINT' | 'OFFERING.DELETE_ENDPOINT' | 'OFFERING.UPDATE_COMPONENTS' | 'OFFERING.PAUSE' | 'OFFERING.UNPAUSE' | 'OFFERING.ARCHIVE' | 'OFFERING.DRY_RUN_SCRIPT' | 'OFFERING.MANAGE_CAMPAIGN' | 'OFFERING.MANAGE_USER_GROUP' | 'OFFERING.CREATE_PLAN' | 'OFFERING.UPDATE_PLAN' | 'OFFERING.ARCHIVE_PLAN' | 'OFFERING.CREATE_SCREENSHOT' | 'OFFERING.UPDATE_SCREENSHOT' | 'OFFERING.DELETE_SCREENSHOT' | 'OFFERING.CREATE_USER' | 'OFFERING.UPDATE_USER' | 'OFFERING.DELETE_USER' | 'OFFERING.MANAGE_USER_ROLE' | 'POSIX_ID_POOL.MANAGE' | 'INFOSYSTEM.CREATE' | 'INFOSYSTEM.UPDATE' | 'INFOSYSTEM.DELETE' | 'INFOSYSTEM.VIEW' | 'INFOSYSTEM.REQUEST_DR_OPERATION' | 'INFOSYSTEM.EXECUTE_DR_OPERATION' | 'INFOSYSTEM.APPROVE_DR_GATE' | 'RESOURCE.CREATE_ROBOT_ACCOUNT' | 'RESOURCE.UPDATE_ROBOT_ACCOUNT' | 'RESOURCE.DELETE_ROBOT_ACCOUNT' | 'ORDER.LIST' | 'ORDER.CREATE' | 'ORDER.APPROVE_PRIVATE' | 'ORDER.APPROVE' | 'ORDER.REJECT' | 'ORDER.DESTROY' | 'ORDER.CANCEL' | 'ORDER.SET_CONSUMER_INFO' | 'RESOURCE.LIST' | 'RESOURCE.UPDATE' | 'RESOURCE.TERMINATE' | 'RESOURCE.LIST_IMPORTABLE' | 'RESOURCE.SET_END_DATE' | 'RESOURCE.REQUEST_END_DATE_CHANGE' | 'RESOURCE.REQUEST_LIMITS_CHANGE' | 'RESOURCE.PULL' | 'RESOURCE.SET_USAGE' | 'RESOURCE.SET_PLAN' | 'RESOURCE.SET_LIMITS' | 'RESOURCE.SET_BACKEND_ID' | 'RESOURCE.SET_SLUG' | 'RESOURCE.SUBMIT_REPORT' | 'RESOURCE.SET_BACKEND_METADATA' | 'RESOURCE.MANAGE_API_KEY' | 'RESOURCE.MANAGE_CONSUMER_API_KEY' | 'RESOURCE.REVEAL_API_KEY' | 'RESOURCE.SET_STATE' | 'RESOURCE.UPDATE_OPTIONS' | 'RESOURCE.ACCEPT_BOOKING_REQUEST' | 'RESOURCE.REJECT_BOOKING_REQUEST' | 'RESOURCE.MANAGE_USERS' | 'RESOURCE.CREATE_PERMISSION' | 'RESOURCE.UPDATE_PERMISSION' | 'RESOURCE.DELETE_PERMISSION' | 'RESOURCE_PROJECT.CREATE_PERMISSION' | 'RESOURCE_PROJECT.UPDATE_PERMISSION' | 'RESOURCE_PROJECT.DELETE_PERMISSION' | 'RESOURCE.CONSUMPTION_LIMITATION' | 'OFFERING.MANAGE_BACKEND_RESOURCES' | 'SERVICE_PROVIDER.GET_API_SECRET_CODE' | 'SERVICE_PROVIDER.GENERATE_API_SECRET_CODE' | 'SERVICE_PROVIDER.LIST_CUSTOMERS' | 'SERVICE_PROVIDER.LIST_CUSTOMER_PROJECTS' | 'SERVICE_PROVIDER.LIST_PROJECTS' | 'SERVICE_PROVIDER.LIST_PROJECT_PERMISSIONS' | 'SERVICE_PROVIDER.LIST_KEYS' | 'SERVICE_PROVIDER.LIST_USERS' | 'SERVICE_PROVIDER.LIST_USER_CUSTOMERS' | 'SERVICE_PROVIDER.LIST_SERVICE_ACCOUNTS' | 'SERVICE_PROVIDER.LIST_COURSE_ACCOUNTS' | 'SERVICE_PROVIDER.SET_OFFERINGS_USERNAME' | 'SERVICE_PROVIDER.GET_STATISTICS' | 'SERVICE_PROVIDER.GET_REVENUE' | 'SERVICE_PROVIDER.GET_ROBOT_ACCOUNT_CUSTOMERS' | 'SERVICE_PROVIDER.GET_ROBOT_ACCOUNT_PROJECTS' | 'SERVICE_PROVIDER.MANAGE_MAINTENANCE_ANNOUNCEMENT' | 'MATRIX_ROOM.CREATE' | 'SOFTWARE_CATALOG.PUSH' | 'PROJECT.CREATE_PERMISSION' | 'CUSTOMER.CREATE_PERMISSION' | 'OFFERING.CREATE_PERMISSION' | 'CALL.CREATE_PERMISSION' | 'INFOSYSTEM.CREATE_PERMISSION' | 'PROPOSAL.MANAGE' | 'PROPOSAL.UPDATE' | 'PROPOSAL.MANAGE_REVIEW' | 'PROJECT.UPDATE_PERMISSION' | 'CUSTOMER.UPDATE_PERMISSION' | 'OFFERING.UPDATE_PERMISSION' | 'CALL.UPDATE_PERMISSION' | 'INFOSYSTEM.UPDATE_PERMISSION' | 'PROPOSAL.UPDATE_PERMISSION' | 'PROJECT.DELETE_PERMISSION' | 'CUSTOMER.DELETE_PERMISSION' | 'OFFERING.DELETE_PERMISSION' | 'CALL.DELETE_PERMISSION' | 'INFOSYSTEM.DELETE_PERMISSION' | 'PROPOSAL.DELETE_PERMISSION' | 'LEXIS_LINK.CREATE' | 'LEXIS_LINK.DELETE' | 'PROJECT.LIST' | 'PROJECT.CREATE' | 'PROJECT.DELETE' | 'PROJECT.UPDATE' | 'PROJECT.SET_END_DATE' | 'PROJECT.REQUEST_END_DATE_CHANGE' | 'PROJECT.UPDATE_METADATA' | 'PROJECT.SET_SLUG' | 'PROJECT.REVIEW_MEMBERSHIP' | 'CUSTOMER.UPDATE' | 'CUSTOMER.CONTACT_UPDATE' | 'CUSTOMER.LIST_USERS' | 'INVOICE.LIST' | 'CUSTOMER.VIEW_TEAM' | 'PROJECT.VIEW_TEAM' | 'CUSTOMER.VIEW_ACCOUNTING' | 'CUSTOMER.VIEW_REPORTING' | 'OFFERING.ACCEPT_CALL_REQUEST' | 'CALL.APPROVE_AND_REJECT_PROPOSALS' | 'CALL.CLOSE_ROUNDS' | 'ACCESS_SUBNET.CREATE' | 'ACCESS_SUBNET.UPDATE' | 'ACCESS_SUBNET.DELETE' | 'OFFERING_ACCESS_SUBNET.CREATE' | 'OFFERING_ACCESS_SUBNET.UPDATE' | 'OFFERING_ACCESS_SUBNET.DELETE' | 'OFFERINGUSER.UPDATE_RESTRICTION' | 'INVITATION.LIST' | 'CUSTOMER.LIST_PERMISSION_REVIEWS' | 'CALL.LIST' | 'CALL.VIEW_RESULTS' | 'CALL.CREATE' | 'CALL.UPDATE' | 'CALL.VIEW_PEOPLE' | 'ROUND.LIST' | 'PROPOSAL.LIST' | 'PROPOSAL.EVALUATE' | 'PROPOSAL.REVIEW' | 'SERVICE_ACCOUNT.MANAGE' | 'PROJECT.COURSE_ACCOUNT_MANAGE' | 'SERVICE_PROVIDER.OPENSTACK_IMAGE_MANAGEMENT' | 'OPENSTACK_INSTANCE.CONSOLE_ACCESS' | 'OPENSTACK_INSTANCE.MANAGE_POWER' | 'OPENSTACK_INSTANCE.MANAGE' | 'OPENSTACK_ROUTER.MANAGE_GATEWAY' | 'STAFF.ACCESS' | 'SUPPORT.ACCESS';
 
 export type VariantEnum = 'info' | 'warning' | 'error';
 
@@ -51279,6 +51525,10 @@ export type WorkflowDescriptionAlwaysSent = {
 
 export type WorkflowDescriptionApplicant = {
     visible: boolean;
+    /**
+     * When the applicant learns how the step ended: on its completion, or once the proposal's decision is released to them.
+     */
+    visibility_timing: ApplicantVisibilityTimingEnum;
     label_kind: LabelKindEnum;
     /**
      * What the applicant's tracker shows while the step is current.
@@ -53920,6 +54170,8 @@ export type ConstanceSettingsRequestForm = {
     SOFTWARE_CATALOG_UPDATE_EXISTING_PACKAGES?: boolean;
     SOFTWARE_CATALOG_CLEANUP_ENABLED?: boolean;
     SOFTWARE_CATALOG_RETENTION_DAYS?: number;
+    SOFTWARE_CATALOG_PUSH_MAX_ENTRIES?: number;
+    SOFTWARE_CATALOG_PUSH_MAX_CATALOGS?: number;
     SYSTEM_LOG_ENABLED?: boolean;
     SYSTEM_LOG_MAX_ROWS_PER_SOURCE?: number;
     TABLE_GROWTH_MONITORING_ENABLED?: boolean;
@@ -54313,6 +54565,8 @@ export type ConstanceSettingsRequestMultipart = {
     SOFTWARE_CATALOG_UPDATE_EXISTING_PACKAGES?: boolean;
     SOFTWARE_CATALOG_CLEANUP_ENABLED?: boolean;
     SOFTWARE_CATALOG_RETENTION_DAYS?: number;
+    SOFTWARE_CATALOG_PUSH_MAX_ENTRIES?: number;
+    SOFTWARE_CATALOG_PUSH_MAX_CATALOGS?: number;
     SYSTEM_LOG_ENABLED?: boolean;
     SYSTEM_LOG_MAX_ROWS_PER_SOURCE?: number;
     TABLE_GROWTH_MONITORING_ENABLED?: boolean;
@@ -55566,6 +55820,8 @@ export type UserRoleDetailsOEnum = 'created' | 'email' | 'expiration_time' | 'fu
 
 export type CallReviewerPoolOEnum = '-created' | '-current_assignments' | '-expertise_match_score' | '-invited_at' | 'created' | 'current_assignments' | 'expertise_match_score' | 'invited_at';
 
+export type QueryFileFormatEnum = 'csv' | 'xlsx';
+
 export type CallTemplateOEnum = '-created' | '-modified' | '-name' | 'created' | 'modified' | 'name';
 
 export type ChangelogEntryListCategoryEnum = 'ai_assistant' | 'auth' | 'identity' | 'infrastructure' | 'invoices' | 'marketplace' | 'notifications' | 'openstack' | 'policy' | 'proposal' | 'reporting' | 'slurm' | 'support' | 'ui';
@@ -55871,8 +56127,6 @@ export type ProtectedCallFieldEnum = 'adoption_required' | 'allowed_duration_mon
 export type ProtectedCallOEnum = '-created' | '-manager__customer__name' | '-name' | 'created' | 'manager__customer__name' | 'name';
 
 export type AffinityMatrixResponseScopeEnum = 'all' | 'pool' | 'suggestions';
-
-export type QueryFileFormatEnum = 'csv' | 'xlsx';
 
 export type PublicCallFieldEnum = 'allowed_duration_months' | 'backend_id' | 'component_rules' | 'created' | 'customer_name' | 'customer_uuid' | 'description' | 'documents' | 'end_date' | 'evaluation_start' | 'external_url' | 'fixed_duration_in_days' | 'has_eligibility_restrictions' | 'image' | 'manager' | 'manager_uuid' | 'max_prepaid_duration_months' | 'name' | 'offerings' | 'project_name_template' | 'proposal_field_config' | 'publish_results' | 'resource_template_selection_mode' | 'resource_templates' | 'reviewer_identity_visible_to_submitters' | 'reviews_visible_to_submitters' | 'rounds' | 'slug' | 'start_date' | 'state' | 'url' | 'uuid';
 
@@ -62543,6 +62797,42 @@ export type CallRoundsDeleteUserResponses = {
     200: unknown;
 };
 
+export type CallRoundsExportSentEmailsData = {
+    body?: never;
+    path: {
+        uuid: string;
+    };
+    query?: {
+        /**
+         * csv (the default) or xlsx, an Excel workbook of the same header and rows. Named file_format because a bare `format` is read by the API itself.
+         */
+        file_format?: QueryFileFormatEnum;
+        /**
+         * Only the mail of this proposal of the round.
+         */
+        proposal_uuid?: string;
+        /**
+         * Only copies in these states.
+         */
+        status?: Array<NotificationDeliveryStatusEnum>;
+        /**
+         * Only mail of these templates, such as proposal_state_changed (the results mail) or workflow_step_event.
+         */
+        template?: Array<string>;
+        /**
+         * Only mail sent on these: a step trigger (step_started, deadline_approaching, ...) or the proposal state it announced (submitted, accepted, rejected, ...). The results mail is sent on accepted or rejected.
+         */
+        trigger?: Array<string>;
+    };
+    url: '/api/call-rounds/{uuid}/export-sent-emails/';
+};
+
+export type CallRoundsExportSentEmailsResponses = {
+    200: Blob | File;
+};
+
+export type CallRoundsExportSentEmailsResponse = CallRoundsExportSentEmailsResponses[keyof CallRoundsExportSentEmailsResponses];
+
 export type CallRoundsListUsersListData = {
     body?: never;
     path: {
@@ -62703,6 +62993,46 @@ export type CallRoundsReviewersListResponses = {
 };
 
 export type CallRoundsReviewersListResponse = CallRoundsReviewersListResponses[keyof CallRoundsReviewersListResponses];
+
+export type CallRoundsSentEmailsListData = {
+    body?: never;
+    path: {
+        uuid: string;
+    };
+    query?: {
+        /**
+         * A page number within the paginated result set.
+         */
+        page?: number;
+        /**
+         * Number of results to return per page.
+         */
+        page_size?: number;
+        /**
+         * Only the mail of this proposal of the round.
+         */
+        proposal_uuid?: string;
+        /**
+         * Only copies in these states.
+         */
+        status?: Array<NotificationDeliveryStatusEnum>;
+        /**
+         * Only mail of these templates, such as proposal_state_changed (the results mail) or workflow_step_event.
+         */
+        template?: Array<string>;
+        /**
+         * Only mail sent on these: a step trigger (step_started, deadline_approaching, ...) or the proposal state it announced (submitted, accepted, rejected, ...). The results mail is sent on accepted or rejected.
+         */
+        trigger?: Array<string>;
+    };
+    url: '/api/call-rounds/{uuid}/sent-emails/';
+};
+
+export type CallRoundsSentEmailsListResponses = {
+    200: Array<RoundSentMail>;
+};
+
+export type CallRoundsSentEmailsListResponse = CallRoundsSentEmailsListResponses[keyof CallRoundsSentEmailsListResponses];
 
 export type CallRoundsSetPanelChairsData = {
     body?: RoundPanelChairsRequest;
@@ -89618,6 +89948,17 @@ export type MarketplaceProviderOfferingsRemoveSoftwareCatalogData = {
     url: '/api/marketplace-provider-offerings/{uuid}/remove_software_catalog/';
 };
 
+export type MarketplaceProviderOfferingsRemoveSoftwareCatalogErrors = {
+    /**
+     * Software catalog association not found.
+     */
+    404: unknown;
+    /**
+     * The association moved to another catalog during the call; retry.
+     */
+    409: unknown;
+};
+
 export type MarketplaceProviderOfferingsRemoveSoftwareCatalogResponses = {
     /**
      * No response body
@@ -89704,6 +90045,36 @@ export type MarketplaceProviderOfferingsSetProfileResponses = {
      */
     200: unknown;
 };
+
+export type MarketplaceProviderOfferingsSetSoftwareAvailabilityData = {
+    body: SetSoftwareAvailabilityRequest;
+    path: {
+        uuid: string;
+    };
+    query?: never;
+    url: '/api/marketplace-provider-offerings/{uuid}/set_software_availability/';
+};
+
+export type MarketplaceProviderOfferingsSetSoftwareAvailabilityErrors = {
+    /**
+     * Invalid items, or the link does not track installation and the call does not switch tracking on.
+     */
+    400: unknown;
+    /**
+     * Software catalog association not found.
+     */
+    404: unknown;
+    /**
+     * The association moved to another catalog during the call; retry.
+     */
+    409: unknown;
+};
+
+export type MarketplaceProviderOfferingsSetSoftwareAvailabilityResponses = {
+    200: SoftwareAvailabilityResult;
+};
+
+export type MarketplaceProviderOfferingsSetSoftwareAvailabilityResponse = MarketplaceProviderOfferingsSetSoftwareAvailabilityResponses[keyof MarketplaceProviderOfferingsSetSoftwareAvailabilityResponses];
 
 export type MarketplaceProviderOfferingsSiteAgentConfigRetrieveData = {
     body?: never;
@@ -90143,6 +90514,17 @@ export type MarketplaceProviderOfferingsUpdateSoftwareCatalogPartialUpdateData =
     };
     query?: never;
     url: '/api/marketplace-provider-offerings/{uuid}/update_software_catalog/';
+};
+
+export type MarketplaceProviderOfferingsUpdateSoftwareCatalogPartialUpdateErrors = {
+    /**
+     * Software catalog association not found.
+     */
+    404: unknown;
+    /**
+     * The association moved to another catalog during the call; retry.
+     */
+    409: unknown;
 };
 
 export type MarketplaceProviderOfferingsUpdateSoftwareCatalogPartialUpdateResponses = {
@@ -103333,6 +103715,10 @@ export type MarketplaceSoftwareCatalogsListData = {
          * Filter catalogs by description (case-insensitive partial match)
          */
         description?: string;
+        /**
+         * Filter catalogs an organization's offerings may link: those loaded from an upstream source, and those pushed for that organization
+         */
+        linkable_by_customer_uuid?: string;
         name?: string;
         /**
          * Ordering
@@ -103341,6 +103727,10 @@ export type MarketplaceSoftwareCatalogsListData = {
          */
         o?: Array<SoftwareCatalogOEnum>;
         /**
+         * Filter pushed catalogs owned by an organization
+         */
+        owner_customer_uuid?: string;
+        /**
          * A page number within the paginated result set.
          */
         page?: number;
@@ -103348,6 +103738,10 @@ export type MarketplaceSoftwareCatalogsListData = {
          * Number of results to return per page.
          */
         page_size?: number;
+        /**
+         * Filter catalogs created by push_catalog (true) or loaded from an upstream source (false)
+         */
+        pushed?: boolean;
         version?: string;
     };
     url: '/api/marketplace-software-catalogs/';
@@ -103377,6 +103771,10 @@ export type MarketplaceSoftwareCatalogsCountData = {
          * Filter catalogs by description (case-insensitive partial match)
          */
         description?: string;
+        /**
+         * Filter catalogs an organization's offerings may link: those loaded from an upstream source, and those pushed for that organization
+         */
+        linkable_by_customer_uuid?: string;
         name?: string;
         /**
          * Ordering
@@ -103385,6 +103783,10 @@ export type MarketplaceSoftwareCatalogsCountData = {
          */
         o?: Array<SoftwareCatalogOEnum>;
         /**
+         * Filter pushed catalogs owned by an organization
+         */
+        owner_customer_uuid?: string;
+        /**
          * A page number within the paginated result set.
          */
         page?: number;
@@ -103392,6 +103794,10 @@ export type MarketplaceSoftwareCatalogsCountData = {
          * Number of results to return per page.
          */
         page_size?: number;
+        /**
+         * Filter catalogs created by push_catalog (true) or loaded from an upstream source (false)
+         */
+        pushed?: boolean;
         version?: string;
     };
     url: '/api/marketplace-software-catalogs/';
@@ -103529,6 +103935,10 @@ export type MarketplaceSoftwareCatalogsDiscoverListData = {
          * Filter catalogs by description (case-insensitive partial match)
          */
         description?: string;
+        /**
+         * Filter catalogs an organization's offerings may link: those loaded from an upstream source, and those pushed for that organization
+         */
+        linkable_by_customer_uuid?: string;
         name?: string;
         /**
          * Ordering
@@ -103537,6 +103947,10 @@ export type MarketplaceSoftwareCatalogsDiscoverListData = {
          */
         o?: Array<SoftwareCatalogOEnum>;
         /**
+         * Filter pushed catalogs owned by an organization
+         */
+        owner_customer_uuid?: string;
+        /**
          * A page number within the paginated result set.
          */
         page?: number;
@@ -103544,6 +103958,10 @@ export type MarketplaceSoftwareCatalogsDiscoverListData = {
          * Number of results to return per page.
          */
         page_size?: number;
+        /**
+         * Filter catalogs created by push_catalog (true) or loaded from an upstream source (false)
+         */
+        pushed?: boolean;
         version?: string;
     };
     url: '/api/marketplace-software-catalogs/discover/';
@@ -103573,6 +103991,10 @@ export type MarketplaceSoftwareCatalogsDiscoverCountData = {
          * Filter catalogs by description (case-insensitive partial match)
          */
         description?: string;
+        /**
+         * Filter catalogs an organization's offerings may link: those loaded from an upstream source, and those pushed for that organization
+         */
+        linkable_by_customer_uuid?: string;
         name?: string;
         /**
          * Ordering
@@ -103581,6 +104003,10 @@ export type MarketplaceSoftwareCatalogsDiscoverCountData = {
          */
         o?: Array<SoftwareCatalogOEnum>;
         /**
+         * Filter pushed catalogs owned by an organization
+         */
+        owner_customer_uuid?: string;
+        /**
          * A page number within the paginated result set.
          */
         page?: number;
@@ -103588,6 +104014,10 @@ export type MarketplaceSoftwareCatalogsDiscoverCountData = {
          * Number of results to return per page.
          */
         page_size?: number;
+        /**
+         * Filter catalogs created by push_catalog (true) or loaded from an upstream source (false)
+         */
+        pushed?: boolean;
         version?: string;
     };
     url: '/api/marketplace-software-catalogs/discover/';
@@ -103613,6 +104043,19 @@ export type MarketplaceSoftwareCatalogsImportCatalogResponses = {
      */
     202: unknown;
 };
+
+export type MarketplaceSoftwareCatalogsPushCatalogData = {
+    body: SoftwareCatalogPushRequest;
+    path?: never;
+    query?: never;
+    url: '/api/marketplace-software-catalogs/push_catalog/';
+};
+
+export type MarketplaceSoftwareCatalogsPushCatalogResponses = {
+    202: SoftwareCatalogPushResponse;
+};
+
+export type MarketplaceSoftwareCatalogsPushCatalogResponse = MarketplaceSoftwareCatalogsPushCatalogResponses[keyof MarketplaceSoftwareCatalogsPushCatalogResponses];
 
 export type MarketplaceSoftwarePackagesListData = {
     body?: never;
@@ -103649,11 +104092,11 @@ export type MarketplaceSoftwarePackagesListData = {
          */
         category?: string;
         /**
-         * Filter packages available for any of the given CPU families (e.g., x86_64, aarch64)
+         * Filter packages available for any of the given CPU families (e.g., x86_64, aarch64). Versions of pushed catalogs without CPU targets count as available on every CPU.
          */
         cpu_family?: Array<string>;
         /**
-         * Filter packages available for any of the given CPU microarchitectures (e.g., generic, amd/zen3, intel/sapphirerapids)
+         * Filter packages available for any of the given CPU microarchitectures (e.g., generic, amd/zen3, intel/sapphirerapids). Versions of pushed catalogs without CPU targets count as available on every CPU.
          */
         cpu_microarchitecture?: Array<string>;
         /**
@@ -103681,6 +104124,10 @@ export type MarketplaceSoftwarePackagesListData = {
          */
         has_version?: string;
         /**
+         * Filter packages with any version installed for offering_uuid (true), or with none installed (false). Requires offering_uuid; extension packages and packages of catalogs whose link does not track installation match neither, and an offering the caller can neither order nor manage matches nothing.
+         */
+        installed?: boolean;
+        /**
          * Filter packages that are extensions of other packages
          */
         is_extension?: boolean;
@@ -103703,7 +104150,7 @@ export type MarketplaceSoftwarePackagesListData = {
          */
         o?: Array<SoftwarePackageOEnum>;
         /**
-         * Filter packages available for a specific offering
+         * Filter packages available for a specific offering. An offering the caller can neither order nor manage matches no packages.
          */
         offering_uuid?: string;
         /**
@@ -103775,11 +104222,11 @@ export type MarketplaceSoftwarePackagesCountData = {
          */
         category?: string;
         /**
-         * Filter packages available for any of the given CPU families (e.g., x86_64, aarch64)
+         * Filter packages available for any of the given CPU families (e.g., x86_64, aarch64). Versions of pushed catalogs without CPU targets count as available on every CPU.
          */
         cpu_family?: Array<string>;
         /**
-         * Filter packages available for any of the given CPU microarchitectures (e.g., generic, amd/zen3, intel/sapphirerapids)
+         * Filter packages available for any of the given CPU microarchitectures (e.g., generic, amd/zen3, intel/sapphirerapids). Versions of pushed catalogs without CPU targets count as available on every CPU.
          */
         cpu_microarchitecture?: Array<string>;
         /**
@@ -103807,6 +104254,10 @@ export type MarketplaceSoftwarePackagesCountData = {
          */
         has_version?: string;
         /**
+         * Filter packages with any version installed for offering_uuid (true), or with none installed (false). Requires offering_uuid; extension packages and packages of catalogs whose link does not track installation match neither, and an offering the caller can neither order nor manage matches nothing.
+         */
+        installed?: boolean;
+        /**
          * Filter packages that are extensions of other packages
          */
         is_extension?: boolean;
@@ -103829,7 +104280,7 @@ export type MarketplaceSoftwarePackagesCountData = {
          */
         o?: Array<SoftwarePackageOEnum>;
         /**
-         * Filter packages available for a specific offering
+         * Filter packages available for a specific offering. An offering the caller can neither order nor manage matches no packages.
          */
         offering_uuid?: string;
         /**
@@ -103978,11 +104429,11 @@ export type MarketplaceSoftwarePackagesFacetsListData = {
          */
         category?: string;
         /**
-         * Filter packages available for any of the given CPU families (e.g., x86_64, aarch64)
+         * Filter packages available for any of the given CPU families (e.g., x86_64, aarch64). Versions of pushed catalogs without CPU targets count as available on every CPU.
          */
         cpu_family?: Array<string>;
         /**
-         * Filter packages available for any of the given CPU microarchitectures (e.g., generic, amd/zen3, intel/sapphirerapids)
+         * Filter packages available for any of the given CPU microarchitectures (e.g., generic, amd/zen3, intel/sapphirerapids). Versions of pushed catalogs without CPU targets count as available on every CPU.
          */
         cpu_microarchitecture?: Array<string>;
         /**
@@ -104022,6 +104473,10 @@ export type MarketplaceSoftwarePackagesFacetsListData = {
          */
         has_version?: string;
         /**
+         * Filter packages with any version installed for offering_uuid (true), or with none installed (false). Requires offering_uuid; extension packages and packages of catalogs whose link does not track installation match neither, and an offering the caller can neither order nor manage matches nothing.
+         */
+        installed?: boolean;
+        /**
          * Filter packages that are extensions of other packages
          */
         is_extension?: boolean;
@@ -104044,7 +104499,7 @@ export type MarketplaceSoftwarePackagesFacetsListData = {
          */
         o?: Array<SoftwarePackageOEnum>;
         /**
-         * Filter packages available for a specific offering
+         * Filter packages available for a specific offering. An offering the caller can neither order nor manage matches no packages.
          */
         offering_uuid?: string;
         /**
@@ -104288,6 +104743,10 @@ export type MarketplaceSoftwareVersionsListData = {
          */
         has_gpu?: boolean;
         /**
+         * Filter versions installed (true) or not installed (false) for offering_uuid. Requires offering_uuid; versions of extension packages and of catalogs whose link does not track installation match neither, and an offering the caller can neither order nor manage matches nothing.
+         */
+        installed?: boolean;
+        /**
          * Ordering
          *
          *
@@ -104360,6 +104819,10 @@ export type MarketplaceSoftwareVersionsCountData = {
          * Filter versions that have GPU-enabled builds
          */
         has_gpu?: boolean;
+        /**
+         * Filter versions installed (true) or not installed (false) for offering_uuid. Requires offering_uuid; versions of extension packages and of catalogs whose link does not track installation match neither, and an offering the caller can neither order nor manage matches nothing.
+         */
+        installed?: boolean;
         /**
          * Ordering
          *
