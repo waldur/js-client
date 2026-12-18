@@ -331,6 +331,44 @@ export type AdministrativeAccess = {
     users?: Array<AdminUser>;
 };
 
+export type AdministrativeCheckCatalog = {
+    key: string;
+    name: string;
+    description: string;
+    /**
+     * The parameters the check takes: name, type, required, help_text.
+     */
+    params: Array<{
+        [key: string]: unknown;
+    }>;
+};
+
+export type AdministrativeCheckConfig = {
+    /**
+     * Key of the check, one of administrative_check_catalog.
+     */
+    key: string;
+    /**
+     * The check's parameters, as its params_schema describes them.
+     */
+    params?: {
+        [key: string]: unknown;
+    };
+};
+
+export type AdministrativeCheckConfigRequest = {
+    /**
+     * Key of the check, one of administrative_check_catalog.
+     */
+    key: string;
+    /**
+     * The check's parameters, as its params_schema describes them.
+     */
+    params?: {
+        [key: string]: unknown;
+    };
+};
+
 export type AdoptProviderAccountsRequest = {
     /**
      * User UUID (hex) to the username that survives adoption. Only needed for users reported by the 'username_conflicts' action.
@@ -32948,6 +32986,10 @@ export type PatchedProtectedCallRequest = {
      */
     reviewer_eligibility?: CallReviewerEligibilityRequest | null;
     /**
+     * The automatic administrative checks run on the call's proposals once submitted, in order. They inform the administrative check and never refuse a submission.
+     */
+    administrative_checks?: Array<AdministrativeCheckConfigRequest>;
+    /**
      * Whose name the orders for resources granted by this call carry.
      */
     order_author?: OrderAuthorEnum;
@@ -33098,6 +33140,18 @@ export type PatchedProviderSupportUserRequest = {
 
 export type PatchedQuestionAdminRequest = {
     required?: boolean;
+    /**
+     * Question whose answer makes this one required, while it meets required_when_operator and required_when_value. Null when no answer does. The question is shown either way.
+     */
+    required_when_question?: string | null;
+    /**
+     * Operator comparing the answer to required_when_question with required_when_value.
+     */
+    required_when_operator?: ChecklistOperators | BlankEnum;
+    /**
+     * Answer value(s) to required_when_question that make this question required. Not used by the not_empty operator.
+     */
+    required_when_value?: unknown;
     description?: string;
     /**
      * Additional guidance text visible to users when answering and reviewing
@@ -33140,6 +33194,18 @@ export type PatchedQuestionAdminRequest = {
      * Maximum value allowed for NUMBER, YEAR, and RATING type questions
      */
     max_value?: string | null;
+    /**
+     * Accept only whole numbers as answers to a NUMBER question.
+     */
+    integer_only?: boolean;
+    /**
+     * Fewest characters an answer to a TEXT_INPUT or TEXT_AREA question may have. A blank answer is no answer, so it is not held to it.
+     */
+    min_length?: number | null;
+    /**
+     * Most characters an answer to a TEXT_INPUT or TEXT_AREA question may have.
+     */
+    max_length?: number | null;
     allowed_file_types?: Array<string>;
     allowed_mime_types?: Array<string>;
     /**
@@ -36254,6 +36320,28 @@ export type Proposal = {
     readonly final_report_openable: boolean;
 };
 
+export type ProposalAdministrativeCheckResult = {
+    /**
+     * Key of the check in the registry.
+     */
+    readonly check_key: string;
+    /**
+     * Name of the check; its key when no longer registered.
+     */
+    readonly name: string;
+    status: ProposalAdministrativeCheckResultStatusEnum;
+    readonly detail: string;
+    /**
+     * What the result was worked out from, e.g. per team member.
+     */
+    readonly data: {
+        [key: string]: unknown;
+    };
+    readonly checked_at: string;
+};
+
+export type ProposalAdministrativeCheckResultStatusEnum = 'pass' | 'warning' | 'fail';
+
 export type ProposalAwardedDuration = {
     /**
      * The project length the award grants, in months: one of the call's allowed_duration_months.
@@ -37059,6 +37147,10 @@ export type ProposalWorkflowStepInstance = {
      * The step's discussion, for a step that has one, as the viewer sees it: on a step run once per round the round's discussion of the proposal's panel. Null when the step has none, or the viewer neither takes part in it nor oversees the call.
      */
     discussion: StepDiscussionViewer | null;
+    /**
+     * On an eligibility (administrative check) step of the evaluation: the latest results of the automatic administrative checks the call runs, for whoever does the check to weigh. They decide nothing. Null on other steps, and for readers outside the call team -- never the applicant team.
+     */
+    readonly administrative_checks: Array<ProposalAdministrativeCheckResult> | null;
 };
 
 export type ProposalWorkflowStepInstanceStatusEnum = 'pending' | 'active' | 'completed' | 'expired' | 'skipped' | 'withdrawn';
@@ -37226,6 +37318,10 @@ export type ProtectedCall = {
      * Who may review for the call: checked when a reviewer is invited, accepts, is suggested or is given the call's reviewer role. Kept apart from the restrictions on applicants.
      */
     reviewer_eligibility?: CallReviewerEligibility | null;
+    /**
+     * The automatic administrative checks run on the call's proposals once submitted, in order. They inform the administrative check and never refuse a submission.
+     */
+    administrative_checks?: Array<AdministrativeCheckConfig>;
     /**
      * Per-field state, permitted transitions and downstream consumers for the Project details step.
      */
@@ -37413,6 +37509,10 @@ export type ProtectedCallRequest = {
      * Who may review for the call: checked when a reviewer is invited, accepts, is suggested or is given the call's reviewer role. Kept apart from the restrictions on applicants.
      */
     reviewer_eligibility?: CallReviewerEligibilityRequest | null;
+    /**
+     * The automatic administrative checks run on the call's proposals once submitted, in order. They inform the administrative check and never refuse a submission.
+     */
+    administrative_checks?: Array<AdministrativeCheckConfigRequest>;
     /**
      * Whose name the orders for resources granted by this call carry.
      */
@@ -38999,6 +39099,18 @@ export type QueryRequest = {
 export type Question = {
     readonly uuid: string;
     required?: boolean;
+    /**
+     * Question whose answer makes this one required, while it meets required_when_operator and required_when_value. Null when no answer does. The question is shown either way.
+     */
+    required_when_question?: string | null;
+    /**
+     * Operator comparing the answer to required_when_question with required_when_value.
+     */
+    required_when_operator?: ChecklistOperators | BlankEnum;
+    /**
+     * Answer value(s) to required_when_question that make this question required. Not used by the not_empty operator.
+     */
+    required_when_value?: unknown;
     description?: string;
     /**
      * Additional guidance text visible to users when answering and reviewing
@@ -39042,6 +39154,18 @@ export type Question = {
      * Maximum value allowed for NUMBER, YEAR, and RATING type questions
      */
     max_value?: string | null;
+    /**
+     * Accept only whole numbers as answers to a NUMBER question.
+     */
+    integer_only?: boolean;
+    /**
+     * Fewest characters an answer to a TEXT_INPUT or TEXT_AREA question may have. A blank answer is no answer, so it is not held to it.
+     */
+    min_length?: number | null;
+    /**
+     * Most characters an answer to a TEXT_INPUT or TEXT_AREA question may have.
+     */
+    max_length?: number | null;
     allowed_file_types?: Array<string>;
     allowed_mime_types?: Array<string>;
     /**
@@ -39133,6 +39257,18 @@ export type Question = {
 export type QuestionAdmin = {
     readonly uuid: string;
     required?: boolean;
+    /**
+     * Question whose answer makes this one required, while it meets required_when_operator and required_when_value. Null when no answer does. The question is shown either way.
+     */
+    required_when_question?: string | null;
+    /**
+     * Operator comparing the answer to required_when_question with required_when_value.
+     */
+    required_when_operator?: ChecklistOperators | BlankEnum;
+    /**
+     * Answer value(s) to required_when_question that make this question required. Not used by the not_empty operator.
+     */
+    required_when_value?: unknown;
     description?: string;
     /**
      * Additional guidance text visible to users when answering and reviewing
@@ -39176,6 +39312,18 @@ export type QuestionAdmin = {
      * Maximum value allowed for NUMBER, YEAR, and RATING type questions
      */
     max_value?: string | null;
+    /**
+     * Accept only whole numbers as answers to a NUMBER question.
+     */
+    integer_only?: boolean;
+    /**
+     * Fewest characters an answer to a TEXT_INPUT or TEXT_AREA question may have. A blank answer is no answer, so it is not held to it.
+     */
+    min_length?: number | null;
+    /**
+     * Most characters an answer to a TEXT_INPUT or TEXT_AREA question may have.
+     */
+    max_length?: number | null;
     allowed_file_types?: Array<string>;
     allowed_mime_types?: Array<string>;
     /**
@@ -39275,6 +39423,18 @@ export type QuestionAdmin = {
 
 export type QuestionAdminRequest = {
     required?: boolean;
+    /**
+     * Question whose answer makes this one required, while it meets required_when_operator and required_when_value. Null when no answer does. The question is shown either way.
+     */
+    required_when_question?: string | null;
+    /**
+     * Operator comparing the answer to required_when_question with required_when_value.
+     */
+    required_when_operator?: ChecklistOperators | BlankEnum;
+    /**
+     * Answer value(s) to required_when_question that make this question required. Not used by the not_empty operator.
+     */
+    required_when_value?: unknown;
     description?: string;
     /**
      * Additional guidance text visible to users when answering and reviewing
@@ -39317,6 +39477,18 @@ export type QuestionAdminRequest = {
      * Maximum value allowed for NUMBER, YEAR, and RATING type questions
      */
     max_value?: string | null;
+    /**
+     * Accept only whole numbers as answers to a NUMBER question.
+     */
+    integer_only?: boolean;
+    /**
+     * Fewest characters an answer to a TEXT_INPUT or TEXT_AREA question may have. A blank answer is no answer, so it is not held to it.
+     */
+    min_length?: number | null;
+    /**
+     * Most characters an answer to a TEXT_INPUT or TEXT_AREA question may have.
+     */
+    max_length?: number | null;
     allowed_file_types?: Array<string>;
     allowed_mime_types?: Array<string>;
     /**
@@ -39512,6 +39684,15 @@ export type QuestionWithAnswer = {
      */
     question_type: QuestionTypeEnum;
     readonly required: boolean;
+    /**
+     * Question whose answer makes this one required, while it meets required_when_operator and required_when_value. Null when no answer does. The question is shown either way.
+     */
+    readonly required_when_question: string | null;
+    /**
+     * Operator comparing the answer to required_when_question with required_when_value.
+     */
+    required_when_operator: ChecklistOperators;
+    readonly required_when_value: unknown;
     readonly order: number;
     existing_answer: Answer | null;
     readonly question_options: Array<unknown> | null;
@@ -39547,6 +39728,18 @@ export type QuestionWithAnswer = {
      * Maximum value allowed for NUMBER, YEAR, and RATING type questions
      */
     readonly max_value: string | null;
+    /**
+     * Accept only whole numbers as answers to a NUMBER question.
+     */
+    readonly integer_only: boolean;
+    /**
+     * Fewest characters an answer to a TEXT_INPUT or TEXT_AREA question may have. A blank answer is no answer, so it is not held to it.
+     */
+    readonly min_length: number | null;
+    /**
+     * Most characters an answer to a TEXT_INPUT or TEXT_AREA question may have.
+     */
+    readonly max_length: number | null;
     /**
      * List of allowed file extensions (e.g., ['.pdf', '.doc', '.docx']). If empty, all file types are allowed.
      */
@@ -39635,6 +39828,15 @@ export type QuestionWithAnswerReviewer = {
      */
     question_type: QuestionTypeEnum;
     readonly required: boolean;
+    /**
+     * Question whose answer makes this one required, while it meets required_when_operator and required_when_value. Null when no answer does. The question is shown either way.
+     */
+    readonly required_when_question: string | null;
+    /**
+     * Operator comparing the answer to required_when_question with required_when_value.
+     */
+    required_when_operator: ChecklistOperators;
+    readonly required_when_value: unknown;
     readonly order: number;
     existing_answer: Answer | null;
     readonly question_options: Array<unknown> | null;
@@ -39670,6 +39872,18 @@ export type QuestionWithAnswerReviewer = {
      * Maximum value allowed for NUMBER, YEAR, and RATING type questions
      */
     readonly max_value: string | null;
+    /**
+     * Accept only whole numbers as answers to a NUMBER question.
+     */
+    readonly integer_only: boolean;
+    /**
+     * Fewest characters an answer to a TEXT_INPUT or TEXT_AREA question may have. A blank answer is no answer, so it is not held to it.
+     */
+    readonly min_length: number | null;
+    /**
+     * Most characters an answer to a TEXT_INPUT or TEXT_AREA question may have.
+     */
+    readonly max_length: number | null;
     /**
      * List of allowed file extensions (e.g., ['.pdf', '.doc', '.docx']). If empty, all file types are allowed.
      */
@@ -41418,6 +41632,15 @@ export type RepeatingGroupChild = {
      */
     question_type: QuestionTypeEnum;
     readonly required: boolean;
+    /**
+     * Question whose answer makes this one required, while it meets required_when_operator and required_when_value. Null when no answer does. The question is shown either way. One of the same group is read in each row, a top-level one for every row.
+     */
+    readonly required_when_question: string | null;
+    /**
+     * Operator comparing the answer to required_when_question with required_when_value.
+     */
+    required_when_operator: ChecklistOperators;
+    readonly required_when_value: unknown;
     readonly order: number;
     readonly question_options: Array<QuestionOptions>;
     /**
@@ -41428,6 +41651,18 @@ export type RepeatingGroupChild = {
      * Maximum value allowed for NUMBER, YEAR, and RATING type questions
      */
     readonly max_value: string | null;
+    /**
+     * Accept only whole numbers as answers to a NUMBER question.
+     */
+    readonly integer_only: boolean;
+    /**
+     * Fewest characters an answer to a TEXT_INPUT or TEXT_AREA question may have. A blank answer is no answer, so it is not held to it.
+     */
+    readonly min_length: number | null;
+    /**
+     * Most characters an answer to a TEXT_INPUT or TEXT_AREA question may have.
+     */
+    readonly max_length: number | null;
     /**
      * Fewest options a required MULTI_SELECT question needs to count as answered. Fewer may be saved while the form is a draft.
      */
@@ -45328,6 +45563,13 @@ export type RuleTestMatchResponse = {
     project_action: ProjectActionEnum | NullEnum | null;
 };
 
+export type RunAdministrativeChecksResponse = {
+    /**
+     * The stored results; null for a caller who runs the checks but does not read their results (as for the administrative-checks endpoint).
+     */
+    results: Array<ProposalAdministrativeCheckResult> | null;
+};
+
 export type RuntimeStateEnum = 'Active' | 'Pending account linking' | 'Pending additional validation';
 
 export type RuntimeStates = {
@@ -48654,6 +48896,9 @@ export type SurveyQuestion = {
     user_guidance?: string;
     min_value?: string | null;
     max_value?: string | null;
+    integer_only?: boolean;
+    min_length?: number | null;
+    max_length?: number | null;
     likert_scale_length?: LikertScaleLengthEnum | NullEnum | null;
     likert_low_label?: string;
     likert_high_label?: string;
@@ -48707,6 +48952,9 @@ export type SurveyQuestionRequest = {
     user_guidance?: string;
     min_value?: string | null;
     max_value?: string | null;
+    integer_only?: boolean;
+    min_length?: number | null;
+    max_length?: number | null;
     likert_scale_length?: LikertScaleLengthEnum | NullEnum | null;
     likert_low_label?: string;
     likert_high_label?: string;
@@ -54818,6 +55066,10 @@ export type ProtectedCallRequestForm = {
      */
     reviewer_eligibility?: CallReviewerEligibilityRequest | null;
     /**
+     * The automatic administrative checks run on the call's proposals once submitted, in order. They inform the administrative check and never refuse a submission.
+     */
+    administrative_checks?: Array<AdministrativeCheckConfigRequest>;
+    /**
      * Whose name the orders for resources granted by this call carry.
      */
     order_author?: OrderAuthorEnum;
@@ -54977,6 +55229,10 @@ export type ProtectedCallRequestMultipart = {
      */
     reviewer_eligibility?: CallReviewerEligibilityRequest | null;
     /**
+     * The automatic administrative checks run on the call's proposals once submitted, in order. They inform the administrative check and never refuse a submission.
+     */
+    administrative_checks?: Array<AdministrativeCheckConfigRequest>;
+    /**
      * Whose name the orders for resources granted by this call carry.
      */
     order_author?: OrderAuthorEnum;
@@ -55135,6 +55391,10 @@ export type PatchedProtectedCallRequestForm = {
      */
     reviewer_eligibility?: CallReviewerEligibilityRequest | null;
     /**
+     * The automatic administrative checks run on the call's proposals once submitted, in order. They inform the administrative check and never refuse a submission.
+     */
+    administrative_checks?: Array<AdministrativeCheckConfigRequest>;
+    /**
      * Whose name the orders for resources granted by this call carry.
      */
     order_author?: OrderAuthorEnum;
@@ -55292,6 +55552,10 @@ export type PatchedProtectedCallRequestMultipart = {
      * Who may review for the call: checked when a reviewer is invited, accepts, is suggested or is given the call's reviewer role. Kept apart from the restrictions on applicants.
      */
     reviewer_eligibility?: CallReviewerEligibilityRequest | null;
+    /**
+     * The automatic administrative checks run on the call's proposals once submitted, in order. They inform the administrative check and never refuse a submission.
+     */
+    administrative_checks?: Array<AdministrativeCheckConfigRequest>;
     /**
      * Whose name the orders for resources granted by this call carry.
      */
@@ -56122,7 +56386,7 @@ export type ProposalOEnum = '-created' | '-round__call__name' | '-round__cutoff_
 
 export type ProposalRunPhaseEnum = 'closing' | 'extension';
 
-export type ProtectedCallFieldEnum = 'adoption_required' | 'allowed_duration_months' | 'applicant_cc_roles' | 'applicant_visibility_config' | 'backend_id' | 'budget_enforcement' | 'carry_over_drafts' | 'coi_declaration_text' | 'compliance_checklist' | 'compliance_checklist_name' | 'compliance_checklist_shared' | 'component_rules' | 'created' | 'created_by' | 'customer_name' | 'customer_uuid' | 'description' | 'documents' | 'end_date' | 'evaluation_start' | 'external_url' | 'extra_non_working_days' | 'fixed_duration_in_days' | 'has_eligibility_restrictions' | 'has_proposals' | 'has_scored_reviews' | 'image' | 'manager' | 'manager_uuid' | 'max_prepaid_duration_months' | 'name' | 'offerings' | 'order_author' | 'order_author_user' | 'order_author_user_name' | 'order_author_user_uuid' | 'panel_chair' | 'panel_chair_name' | 'panel_chair_uuid' | 'panel_reads' | 'panel_vice_chair' | 'panel_vice_chair_name' | 'panel_vice_chair_uuid' | 'project_description_template' | 'project_name_template' | 'proposal_field_config' | 'proposal_field_metadata' | 'proposal_slug_template' | 'publish_results' | 'reference_code' | 'requires_expert_contract' | 'resource_template_selection_mode' | 'resource_templates' | 'review_score_max' | 'review_score_min' | 'review_score_step' | 'reviewer_eligibility' | 'reviewer_identity_visible_to_submitters' | 'reviews_visible_to_submitters' | 'rounds' | 'slug' | 'start_date' | 'state' | 'target_decision_days' | 'team_rounds' | 'team_scope' | 'team_scope_locked' | 'template_latest_version' | 'template_name' | 'template_uuid' | 'template_version' | 'undecided_at_round_completion' | 'url' | 'user_affiliations' | 'user_assurance_levels' | 'user_email_patterns' | 'user_identity_sources' | 'user_nationalities' | 'user_organization_types' | 'uuid';
+export type ProtectedCallFieldEnum = 'administrative_checks' | 'adoption_required' | 'allowed_duration_months' | 'applicant_cc_roles' | 'applicant_visibility_config' | 'backend_id' | 'budget_enforcement' | 'carry_over_drafts' | 'coi_declaration_text' | 'compliance_checklist' | 'compliance_checklist_name' | 'compliance_checklist_shared' | 'component_rules' | 'created' | 'created_by' | 'customer_name' | 'customer_uuid' | 'description' | 'documents' | 'end_date' | 'evaluation_start' | 'external_url' | 'extra_non_working_days' | 'fixed_duration_in_days' | 'has_eligibility_restrictions' | 'has_proposals' | 'has_scored_reviews' | 'image' | 'manager' | 'manager_uuid' | 'max_prepaid_duration_months' | 'name' | 'offerings' | 'order_author' | 'order_author_user' | 'order_author_user_name' | 'order_author_user_uuid' | 'panel_chair' | 'panel_chair_name' | 'panel_chair_uuid' | 'panel_reads' | 'panel_vice_chair' | 'panel_vice_chair_name' | 'panel_vice_chair_uuid' | 'project_description_template' | 'project_name_template' | 'proposal_field_config' | 'proposal_field_metadata' | 'proposal_slug_template' | 'publish_results' | 'reference_code' | 'requires_expert_contract' | 'resource_template_selection_mode' | 'resource_templates' | 'review_score_max' | 'review_score_min' | 'review_score_step' | 'reviewer_eligibility' | 'reviewer_identity_visible_to_submitters' | 'reviews_visible_to_submitters' | 'rounds' | 'slug' | 'start_date' | 'state' | 'target_decision_days' | 'team_rounds' | 'team_scope' | 'team_scope_locked' | 'template_latest_version' | 'template_name' | 'template_uuid' | 'template_version' | 'undecided_at_round_completion' | 'url' | 'user_affiliations' | 'user_assurance_levels' | 'user_email_patterns' | 'user_identity_sources' | 'user_nationalities' | 'user_organization_types' | 'uuid';
 
 export type ProtectedCallOEnum = '-created' | '-manager__customer__name' | '-name' | 'created' | 'manager__customer__name' | 'name';
 
@@ -125756,6 +126020,104 @@ export type ProposalProposalsAddUserResponses = {
 
 export type ProposalProposalsAddUserResponse = ProposalProposalsAddUserResponses[keyof ProposalProposalsAddUserResponses];
 
+export type ProposalProposalsAdministrativeChecksListData = {
+    body?: never;
+    path: {
+        uuid: string;
+    };
+    query?: {
+        /**
+         * Only proposals the current user holds this role on
+         *
+         *
+         */
+        as_role?: ResponsibleRoleEnum;
+        call_uuid?: string;
+        /**
+         * Only proposals waiting on changes asked of their applicant
+         */
+        changes_requested?: boolean;
+        created_by_uuid?: string;
+        /**
+         * Only proposals whose final report is past its due date
+         */
+        final_report_overdue?: boolean;
+        /**
+         * Only proposals the current user takes part in, leaving out those read only through staff or support access
+         */
+        involved?: boolean;
+        my_proposals?: boolean;
+        name?: string;
+        /**
+         * Ordering
+         *
+         *
+         */
+        o?: Array<ProposalOEnum>;
+        organization_uuid?: string;
+        /**
+         * A page number within the paginated result set.
+         */
+        page?: number;
+        /**
+         * Number of results to return per page.
+         */
+        page_size?: number;
+        /**
+         * Panel UUID
+         */
+        panel_uuid?: string;
+        /**
+         * Where an accepted proposal's extension or final report stands
+         *
+         *
+         */
+        post_award_status?: Array<PostAwardStatusEnum>;
+        /**
+         * Part of the proposal's name or of its ID
+         */
+        query?: string;
+        round?: string;
+        round_uuid?: string;
+        /**
+         * Only proposals with a run of this phase
+         *
+         *
+         */
+        run_phase?: ProposalRunPhaseEnum;
+        /**
+         * Only proposals with a run in this state
+         *
+         *
+         */
+        run_state?: ProposalRunStateEnum;
+        /**
+         * Only proposals naming a science field in this domain
+         */
+        science_domain_uuid?: string;
+        /**
+         * Only proposals naming this science sub-domain as one of their fields
+         */
+        science_sub_domain_uuid?: string;
+        /**
+         * Slug
+         */
+        slug?: string;
+        state?: Array<ProposalStates>;
+        /**
+         * Multiple values may be separated by commas.
+         */
+        workflow_step?: Array<string>;
+    };
+    url: '/api/proposal-proposals/{uuid}/administrative_checks/';
+};
+
+export type ProposalProposalsAdministrativeChecksListResponses = {
+    200: Array<ProposalAdministrativeCheckResult>;
+};
+
+export type ProposalProposalsAdministrativeChecksListResponse = ProposalProposalsAdministrativeChecksListResponses[keyof ProposalProposalsAdministrativeChecksListResponses];
+
 export type ProposalProposalsAdvanceWorkflowStepData = {
     body?: never;
     path: {
@@ -127333,6 +127695,21 @@ export type ProposalProposalsRoleAssignmentsSetResponses = {
 };
 
 export type ProposalProposalsRoleAssignmentsSetResponse = ProposalProposalsRoleAssignmentsSetResponses[keyof ProposalProposalsRoleAssignmentsSetResponses];
+
+export type ProposalProposalsRunAdministrativeChecksData = {
+    body?: never;
+    path: {
+        uuid: string;
+    };
+    query?: never;
+    url: '/api/proposal-proposals/{uuid}/run_administrative_checks/';
+};
+
+export type ProposalProposalsRunAdministrativeChecksResponses = {
+    200: RunAdministrativeChecksResponse;
+};
+
+export type ProposalProposalsRunAdministrativeChecksResponse = ProposalProposalsRunAdministrativeChecksResponses[keyof ProposalProposalsRunAdministrativeChecksResponses];
 
 export type ProposalProposalsRunsListData = {
     body?: never;
@@ -131490,6 +131867,103 @@ export type ProposalProtectedCallsWorkflowStepsStartFormResponses = {
 };
 
 export type ProposalProtectedCallsWorkflowStepsStartFormResponse = ProposalProtectedCallsWorkflowStepsStartFormResponses[keyof ProposalProtectedCallsWorkflowStepsStartFormResponses];
+
+export type ProposalProtectedCallsAdministrativeCheckCatalogListData = {
+    body?: never;
+    path?: never;
+    query?: {
+        customer?: string;
+        customer_keyword?: string;
+        customer_uuid?: string;
+        has_active_round?: boolean;
+        name?: string;
+        /**
+         * Ordering
+         *
+         *
+         */
+        o?: Array<ProtectedCallOEnum>;
+        offering_uuid?: string;
+        offerings_provider_uuid?: string;
+        /**
+         * Calls the offering can be requested through right now
+         */
+        open_for_offering_uuid?: string;
+        /**
+         * A page number within the paginated result set.
+         */
+        page?: number;
+        /**
+         * Number of results to return per page.
+         */
+        page_size?: number;
+        /**
+         * Part of the call's name, its slug or one of its rounds' slugs
+         */
+        query?: string;
+        /**
+         * Slug
+         */
+        slug?: string;
+        state?: Array<CallStates>;
+    };
+    url: '/api/proposal-protected-calls/administrative_check_catalog/';
+};
+
+export type ProposalProtectedCallsAdministrativeCheckCatalogListResponses = {
+    200: Array<AdministrativeCheckCatalog>;
+};
+
+export type ProposalProtectedCallsAdministrativeCheckCatalogListResponse = ProposalProtectedCallsAdministrativeCheckCatalogListResponses[keyof ProposalProtectedCallsAdministrativeCheckCatalogListResponses];
+
+export type ProposalProtectedCallsAdministrativeCheckCatalogCountData = {
+    body?: never;
+    path?: never;
+    query?: {
+        customer?: string;
+        customer_keyword?: string;
+        customer_uuid?: string;
+        has_active_round?: boolean;
+        name?: string;
+        /**
+         * Ordering
+         *
+         *
+         */
+        o?: Array<ProtectedCallOEnum>;
+        offering_uuid?: string;
+        offerings_provider_uuid?: string;
+        /**
+         * Calls the offering can be requested through right now
+         */
+        open_for_offering_uuid?: string;
+        /**
+         * A page number within the paginated result set.
+         */
+        page?: number;
+        /**
+         * Number of results to return per page.
+         */
+        page_size?: number;
+        /**
+         * Part of the call's name, its slug or one of its rounds' slugs
+         */
+        query?: string;
+        /**
+         * Slug
+         */
+        slug?: string;
+        state?: Array<CallStates>;
+    };
+    url: '/api/proposal-protected-calls/administrative_check_catalog/';
+};
+
+export type ProposalProtectedCallsAdministrativeCheckCatalogCountResponses = {
+    /**
+     * No response body
+     */
+    200: unknown;
+};
 
 export type ProposalProtectedCallsAvailableComplianceChecklistsListData = {
     body?: never;
