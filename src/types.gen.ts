@@ -104511,7 +104511,7 @@ export type MarketplaceSoftwarePackagesListData = {
          */
         o?: Array<SoftwarePackageOEnum>;
         /**
-         * Filter packages available for a specific offering. An offering the caller can neither order nor manage matches no packages.
+         * Filter packages available for a specific offering. A link to a catalog without CPU target restrictions, or with none set, lists every package of the catalog; a restricted link lists those with a version it allows by CPU family and microarchitecture, and narrows the versions listed. Each link's restriction applies to its own catalog only. An offering the caller can neither order nor manage matches no packages.
          */
         offering_uuid?: string;
         /**
@@ -104641,7 +104641,7 @@ export type MarketplaceSoftwarePackagesCountData = {
          */
         o?: Array<SoftwarePackageOEnum>;
         /**
-         * Filter packages available for a specific offering. An offering the caller can neither order nor manage matches no packages.
+         * Filter packages available for a specific offering. A link to a catalog without CPU target restrictions, or with none set, lists every package of the catalog; a restricted link lists those with a version it allows by CPU family and microarchitecture, and narrows the versions listed. Each link's restriction applies to its own catalog only. An offering the caller can neither order nor manage matches no packages.
          */
         offering_uuid?: string;
         /**
@@ -104860,7 +104860,7 @@ export type MarketplaceSoftwarePackagesFacetsListData = {
          */
         o?: Array<SoftwarePackageOEnum>;
         /**
-         * Filter packages available for a specific offering. An offering the caller can neither order nor manage matches no packages.
+         * Filter packages available for a specific offering. A link to a catalog without CPU target restrictions, or with none set, lists every package of the catalog; a restricted link lists those with a version it allows by CPU family and microarchitecture, and narrows the versions listed. Each link's restriction applies to its own catalog only. An offering the caller can neither order nor manage matches no packages.
          */
         offering_uuid?: string;
         /**
@@ -105113,6 +105113,9 @@ export type MarketplaceSoftwareVersionsListData = {
          *
          */
         o?: Array<SoftwareVersionOEnum>;
+        /**
+         * Filter versions available for a specific offering: those the offering's link to their catalog allows by CPU family and microarchitecture. A link to a catalog without CPU target restrictions, or with none set, allows every version. An offering the caller can neither order nor manage matches no versions.
+         */
         offering_uuid?: string;
         package_name?: string;
         package_uuid?: string;
@@ -105190,6 +105193,9 @@ export type MarketplaceSoftwareVersionsCountData = {
          *
          */
         o?: Array<SoftwareVersionOEnum>;
+        /**
+         * Filter versions available for a specific offering: those the offering's link to their catalog allows by CPU family and microarchitecture. A link to a catalog without CPU target restrictions, or with none set, allows every version. An offering the caller can neither order nor manage matches no versions.
+         */
         offering_uuid?: string;
         package_name?: string;
         package_uuid?: string;
