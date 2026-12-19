@@ -846,6 +846,16 @@ export type AgentEventSubscriptionWithConnection = {
     rmq_connection: AgentRmqConnection | null;
 };
 
+export type AgentHealth = {
+    uuid: string;
+    name: string;
+    version: string;
+    last_run: string | null;
+    problems: Array<AgentHealthProblemEnum>;
+};
+
+export type AgentHealthProblemEnum = 'outdated' | 'silent' | 'unknown_version';
+
 export type AgentIdentity = {
     readonly uuid: string;
     readonly url: string;
@@ -4320,6 +4330,7 @@ export type BookingResource = {
     readonly consumer_reviewed_by_username: string;
     readonly consumer_reviewed_by_full_name: string;
     readonly slots: Array<BookingSlot>;
+    readonly delivery_problems: Array<DeliveryProblem> | null;
 };
 
 export type BookingSlot = {
@@ -12586,7 +12597,29 @@ export type DeleteAttachmentsRequest = {
     attachment_ids: Array<string>;
 };
 
+export type DeliveryAffectedResource = {
+    resource_uuid: string;
+    resource_name: string;
+    backend_id: string;
+    project_uuid: string;
+    project_name: string;
+    customer_uuid: string;
+    customer_name: string;
+    offering_uuid: string;
+    offering_name: string;
+    problem: DeliveryProblemEnum;
+    reason: string;
+    last_sync: string;
+};
+
 export type DeliveryEnum = 'rmq' | 'webhook';
+
+export type DeliveryProblem = {
+    problem: DeliveryProblemEnum;
+    reason: string;
+};
+
+export type DeliveryProblemEnum = 'flags_not_applied' | 'never_confirmed';
 
 export type DemoPreset = {
     readonly name: string;
@@ -24166,6 +24199,34 @@ export type OfferingDefaultAccessSubnetRow = {
     offering_name: string;
 };
 
+export type OfferingDeliveryHealth = {
+    offering_uuid: string;
+    offering_name: string;
+    customer_name: string;
+    /**
+     * Resources whose reported QoS disagrees with paused or downscaled.
+     */
+    flags_not_applied: number;
+    /**
+     * Resources asked to sync again whose last sync is over a day old.
+     */
+    never_confirmed: number;
+    /**
+     * Paused or downscaled resources whose QoS the offering does not set, so whether it was applied cannot be told.
+     */
+    not_verifiable: number;
+    agents: Array<AgentHealth>;
+    has_problems: boolean;
+    /**
+     * Whether a site agent of the offering is on a queue that resource messages reach, so that a pull of one of its resources is heard.
+     */
+    takes_resource_messages: boolean;
+    /**
+     * Whether a site agent of the offering receives requests to synchronize all of its resources.
+     */
+    takes_sync_requests: boolean;
+};
+
 export type OfferingDemand = {
     offering_uuid: string;
     offering_name: string;
@@ -33460,6 +33521,10 @@ export type PatchedRequestedOfferingRequest = {
      * The form asked on each resource request for this offering, a resource_request checklist; null asks nothing. Set or changed only while no proposal has a request on the offering.
      */
     request_checklist?: string | null;
+    /**
+     * The rounds whose proposals may request the offering, by UUID. Empty: every round of the call, as for an offering added before rounds could be chosen.
+     */
+    rounds?: Array<string>;
     description?: string;
 };
 
@@ -41928,6 +41993,10 @@ export type RequestedOffering = {
     readonly request_checklist_name: string | null;
     readonly created: string;
     readonly url: string;
+    /**
+     * The rounds whose proposals may request the offering, by UUID. Empty: every round of the call, as for an offering added before rounds could be chosen.
+     */
+    rounds?: Array<string>;
     readonly approved_by: string | null;
     readonly created_by: string | null;
     readonly created_by_name: string;
@@ -41957,7 +42026,18 @@ export type RequestedOfferingRequest = {
      * The form asked on each resource request for this offering, a resource_request checklist; null asks nothing. Set or changed only while no proposal has a request on the offering.
      */
     request_checklist?: string | null;
+    /**
+     * The rounds whose proposals may request the offering, by UUID. Empty: every round of the call, as for an offering added before rounds could be chosen.
+     */
+    rounds?: Array<string>;
     description?: string;
+};
+
+export type RequestedOfferingRoundsRequest = {
+    /**
+     * The rounds whose proposals may request the offering, by UUID. Empty: every round of the call, as for an offering added before rounds could be chosen.
+     */
+    rounds: Array<string>;
 };
 
 export type RequestedOfferingStates = 'requested' | 'accepted' | 'canceled';
@@ -42276,6 +42356,7 @@ export type Resource = {
         [key: string]: ResourceOptionSecretStatus;
     };
     offering_release_settings: ResourceReleaseSettings;
+    readonly delivery_problems: Array<DeliveryProblem> | null;
 };
 
 export type ResourceApiKey = {
@@ -43412,6 +43493,8 @@ export type ResourcesLimits = {
 };
 
 export type ResponsibleRoleEnum = 'call_manager' | 'offering_manager' | 'reviewer' | 'panel_member' | 'panel_chair' | 'applicant' | 'proposal_role';
+
+export type ResultNoticeEnum = 'decision' | 'award_response';
 
 export type RetentionPolicy = {
     readonly uuid: string;
@@ -45150,6 +45233,27 @@ export type RoundMeetingNoteRequest = {
     removed_documents?: Array<string>;
 };
 
+export type RoundMissingResultNotice = {
+    proposal_uuid: string;
+    proposal_name: string;
+    proposal_slug: string;
+    proposal_state: ProposalStates;
+    /**
+     * The notice due: decision, the results mail telling the proposal was accepted or rejected (a decision still held is due as one); award_response, the mail asking the applicant to accept or decline the award.
+     */
+    notice: ResultNoticeEnum;
+    /**
+     * Why it was not sent, when known. failed: the mail server could not be reached or refused it; disabled: the notification is switched off on this site; opted_out: the recipient switched it off; no_rule: no notification or rule sends it (the notification is not registered, or the award response step has no enabled rule telling the applicant it started); no_recipient: the applicant has no email address; decision_held: the decision could not be released when the results were published -- publish them again. Null when unknown, as while the mail is still queued.
+     */
+    reason: RoundMissingResultNoticeReasonEnum | NullEnum | null;
+    /**
+     * When the last copy of the notice was recorded, failed or not sent; null when none was.
+     */
+    last_attempt_at: string | null;
+};
+
+export type RoundMissingResultNoticeReasonEnum = 'failed' | 'disabled' | 'opted_out' | 'no_rule' | 'no_recipient' | 'decision_held';
+
 export type RoundPanelChairsRequest = {
     panel_chair?: string | null;
     panel_vice_chair?: string | null;
@@ -45365,6 +45469,10 @@ export type RoundSentMail = {
      * The mail as sent, readable through the proposal's workflow-mails; null when it was not sent.
      */
     email_log_uuid?: string | null;
+    /**
+     * When the recipient read it in the portal: opened it, or marked every notification as read. Null while unread, and for a copy no portal user is shown.
+     */
+    readonly seen_at: string | null;
 };
 
 export type RoundStatus = 'scheduled' | 'open' | 'ended';
@@ -56122,7 +56230,7 @@ export type BackendResourceReqOEnum = '-created' | 'created';
 
 export type OfferingFieldEnum = 'access_url' | 'account_settings' | 'agent_configuration' | 'aggregated_offering_count' | 'attributes' | 'backend_id' | 'backend_metadata' | 'billable' | 'billing_mode_components' | 'billing_period_applies' | 'billing_type_classification' | 'can_update_integration' | 'can_update_options' | 'category' | 'category_title' | 'category_uuid' | 'citation_count' | 'compliance_checklist' | 'compliance_checklist_details' | 'components' | 'country' | 'created' | 'customer' | 'customer_name' | 'customer_uuid' | 'datacite_doi' | 'default_access_subnets' | 'description' | 'documentation_url' | 'effective_available_limits' | 'endpoints' | 'files' | 'full_description' | 'getting_started' | 'has_compliance_requirements' | 'helpdesk_url' | 'image' | 'integration_guide' | 'is_accessible' | 'latitude' | 'longitude' | 'name' | 'offering_group' | 'offering_group_title' | 'offering_group_uuid' | 'open_for_proposals' | 'options' | 'order_count' | 'organization_groups' | 'parent_description' | 'parent_name' | 'parent_uuid' | 'partitions' | 'paused_reason' | 'plans' | 'plugin_options' | 'privacy_policy_link' | 'profile_name' | 'profile_uuid' | 'project' | 'project_name' | 'project_uuid' | 'qos_profiles' | 'quotas' | 'resource_options' | 'scope' | 'scope_error_message' | 'scope_name' | 'scope_resource' | 'scope_resource_name' | 'scope_resource_uuid' | 'scope_state' | 'scope_uuid' | 'screenshots' | 'secret_options' | 'service_attributes' | 'shared' | 'slug' | 'software_catalogs' | 'state' | 'supplier_details' | 'tags' | 'thumbnail' | 'total_cost' | 'total_cost_estimated' | 'total_customers' | 'type' | 'url' | 'user_has_consent' | 'user_has_offering_user' | 'user_uses_offering' | 'uuid' | 'vendor_details';
 
-export type BookingResourceFieldEnum = 'api_key_counts' | 'attributes' | 'available_actions' | 'backend_id' | 'backend_metadata' | 'can_terminate' | 'category_icon' | 'category_title' | 'category_uuid' | 'consumer_reviewed_by' | 'consumer_reviewed_by_full_name' | 'consumer_reviewed_by_username' | 'created' | 'created_by' | 'created_by_full_name' | 'created_by_username' | 'creation_order' | 'current_usages' | 'customer_abbreviation' | 'customer_name' | 'customer_slug' | 'customer_uuid' | 'description' | 'display_limits' | 'downscaled' | 'effective_id' | 'end_date' | 'end_date_requested_by' | 'end_date_updated_at' | 'endpoints' | 'error_message' | 'error_traceback' | 'grace_period_end_date' | 'has_api_keys' | 'is_in_grace_period' | 'is_limit_based' | 'is_usage_based' | 'last_sync' | 'limit_usage' | 'limits' | 'modified' | 'name' | 'offering' | 'offering_account_settings' | 'offering_backend_id' | 'offering_billable' | 'offering_components' | 'offering_description' | 'offering_image' | 'offering_name' | 'offering_plugin_options' | 'offering_release_settings' | 'offering_shared' | 'offering_slug' | 'offering_state' | 'offering_thumbnail' | 'offering_type' | 'offering_uuid' | 'option_secrets' | 'options' | 'order_in_progress' | 'parent_name' | 'parent_offering_name' | 'parent_offering_slug' | 'parent_offering_uuid' | 'parent_uuid' | 'paused' | 'plan' | 'plan_description' | 'plan_name' | 'plan_unit' | 'plan_uuid' | 'prepaid_total_component_types' | 'project' | 'project_description' | 'project_effective_end_date' | 'project_end_date' | 'project_end_date_requested_by' | 'project_is_in_grace_period' | 'project_name' | 'project_slug' | 'project_start_date' | 'project_uuid' | 'provider_description' | 'provider_name' | 'provider_slug' | 'provider_uuid' | 'renewal_date' | 'report' | 'resource_effective_end_date' | 'resource_type' | 'resource_uuid' | 'restrict_member_access' | 'scope' | 'service_settings_uuid' | 'slots' | 'slug' | 'spending_limit_status' | 'spending_limits' | 'state' | 'terminated_at' | 'url' | 'usage_limit_restriction' | 'usage_limit_resumes_at' | 'user_requires_reconsent' | 'username' | 'uuid';
+export type BookingResourceFieldEnum = 'api_key_counts' | 'attributes' | 'available_actions' | 'backend_id' | 'backend_metadata' | 'can_terminate' | 'category_icon' | 'category_title' | 'category_uuid' | 'consumer_reviewed_by' | 'consumer_reviewed_by_full_name' | 'consumer_reviewed_by_username' | 'created' | 'created_by' | 'created_by_full_name' | 'created_by_username' | 'creation_order' | 'current_usages' | 'customer_abbreviation' | 'customer_name' | 'customer_slug' | 'customer_uuid' | 'delivery_problems' | 'description' | 'display_limits' | 'downscaled' | 'effective_id' | 'end_date' | 'end_date_requested_by' | 'end_date_updated_at' | 'endpoints' | 'error_message' | 'error_traceback' | 'grace_period_end_date' | 'has_api_keys' | 'is_in_grace_period' | 'is_limit_based' | 'is_usage_based' | 'last_sync' | 'limit_usage' | 'limits' | 'modified' | 'name' | 'offering' | 'offering_account_settings' | 'offering_backend_id' | 'offering_billable' | 'offering_components' | 'offering_description' | 'offering_image' | 'offering_name' | 'offering_plugin_options' | 'offering_release_settings' | 'offering_shared' | 'offering_slug' | 'offering_state' | 'offering_thumbnail' | 'offering_type' | 'offering_uuid' | 'option_secrets' | 'options' | 'order_in_progress' | 'parent_name' | 'parent_offering_name' | 'parent_offering_slug' | 'parent_offering_uuid' | 'parent_uuid' | 'paused' | 'plan' | 'plan_description' | 'plan_name' | 'plan_unit' | 'plan_uuid' | 'prepaid_total_component_types' | 'project' | 'project_description' | 'project_effective_end_date' | 'project_end_date' | 'project_end_date_requested_by' | 'project_is_in_grace_period' | 'project_name' | 'project_slug' | 'project_start_date' | 'project_uuid' | 'provider_description' | 'provider_name' | 'provider_slug' | 'provider_uuid' | 'renewal_date' | 'report' | 'resource_effective_end_date' | 'resource_type' | 'resource_uuid' | 'restrict_member_access' | 'scope' | 'service_settings_uuid' | 'slots' | 'slug' | 'spending_limit_status' | 'spending_limits' | 'state' | 'terminated_at' | 'url' | 'usage_limit_restriction' | 'usage_limit_resumes_at' | 'user_requires_reconsent' | 'username' | 'uuid';
 
 export type BookingResourceOEnum = '-created' | '-name' | '-schedules' | '-type' | 'created' | 'name' | 'schedules' | 'type';
 
@@ -56226,7 +56334,7 @@ export type MaintenanceAnnouncementOEnum = '-created' | '-name' | '-overrun_minu
 
 export type MaintenanceAnnouncementTemplateOEnum = '-created' | '-name' | 'created' | 'name';
 
-export type ResourceFieldEnum = 'api_key_counts' | 'attributes' | 'available_actions' | 'backend_id' | 'backend_metadata' | 'can_terminate' | 'category_icon' | 'category_title' | 'category_uuid' | 'created' | 'creation_order' | 'current_usages' | 'customer_abbreviation' | 'customer_name' | 'customer_slug' | 'customer_uuid' | 'description' | 'display_limits' | 'downscaled' | 'effective_id' | 'end_date' | 'end_date_requested_by' | 'end_date_updated_at' | 'endpoints' | 'error_message' | 'error_traceback' | 'grace_period_end_date' | 'has_api_keys' | 'is_in_grace_period' | 'is_limit_based' | 'is_usage_based' | 'last_sync' | 'limit_usage' | 'limits' | 'modified' | 'name' | 'offering' | 'offering_account_settings' | 'offering_backend_id' | 'offering_billable' | 'offering_components' | 'offering_description' | 'offering_image' | 'offering_name' | 'offering_plugin_options' | 'offering_release_settings' | 'offering_shared' | 'offering_slug' | 'offering_state' | 'offering_thumbnail' | 'offering_type' | 'offering_uuid' | 'option_secrets' | 'options' | 'order_in_progress' | 'parent_name' | 'parent_offering_name' | 'parent_offering_slug' | 'parent_offering_uuid' | 'parent_uuid' | 'paused' | 'plan' | 'plan_description' | 'plan_name' | 'plan_unit' | 'plan_uuid' | 'prepaid_total_component_types' | 'project' | 'project_description' | 'project_effective_end_date' | 'project_end_date' | 'project_end_date_requested_by' | 'project_is_in_grace_period' | 'project_name' | 'project_slug' | 'project_start_date' | 'project_uuid' | 'provider_description' | 'provider_name' | 'provider_slug' | 'provider_uuid' | 'renewal_date' | 'report' | 'resource_effective_end_date' | 'resource_type' | 'resource_uuid' | 'restrict_member_access' | 'scope' | 'service_settings_uuid' | 'slug' | 'spending_limit_status' | 'spending_limits' | 'state' | 'terminated_at' | 'url' | 'usage_limit_restriction' | 'usage_limit_resumes_at' | 'user_requires_reconsent' | 'username' | 'uuid';
+export type ResourceFieldEnum = 'api_key_counts' | 'attributes' | 'available_actions' | 'backend_id' | 'backend_metadata' | 'can_terminate' | 'category_icon' | 'category_title' | 'category_uuid' | 'created' | 'creation_order' | 'current_usages' | 'customer_abbreviation' | 'customer_name' | 'customer_slug' | 'customer_uuid' | 'delivery_problems' | 'description' | 'display_limits' | 'downscaled' | 'effective_id' | 'end_date' | 'end_date_requested_by' | 'end_date_updated_at' | 'endpoints' | 'error_message' | 'error_traceback' | 'grace_period_end_date' | 'has_api_keys' | 'is_in_grace_period' | 'is_limit_based' | 'is_usage_based' | 'last_sync' | 'limit_usage' | 'limits' | 'modified' | 'name' | 'offering' | 'offering_account_settings' | 'offering_backend_id' | 'offering_billable' | 'offering_components' | 'offering_description' | 'offering_image' | 'offering_name' | 'offering_plugin_options' | 'offering_release_settings' | 'offering_shared' | 'offering_slug' | 'offering_state' | 'offering_thumbnail' | 'offering_type' | 'offering_uuid' | 'option_secrets' | 'options' | 'order_in_progress' | 'parent_name' | 'parent_offering_name' | 'parent_offering_slug' | 'parent_offering_uuid' | 'parent_uuid' | 'paused' | 'plan' | 'plan_description' | 'plan_name' | 'plan_unit' | 'plan_uuid' | 'prepaid_total_component_types' | 'project' | 'project_description' | 'project_effective_end_date' | 'project_end_date' | 'project_end_date_requested_by' | 'project_is_in_grace_period' | 'project_name' | 'project_slug' | 'project_start_date' | 'project_uuid' | 'provider_description' | 'provider_name' | 'provider_slug' | 'provider_uuid' | 'renewal_date' | 'report' | 'resource_effective_end_date' | 'resource_type' | 'resource_uuid' | 'restrict_member_access' | 'scope' | 'service_settings_uuid' | 'slug' | 'spending_limit_status' | 'spending_limits' | 'state' | 'terminated_at' | 'url' | 'usage_limit_restriction' | 'usage_limit_resumes_at' | 'user_requires_reconsent' | 'username' | 'uuid';
 
 export type MarketplaceCategoryFieldEnum = 'articles' | 'available_offerings_count' | 'columns' | 'components' | 'default_vm_category' | 'default_volume_category' | 'description' | 'group' | 'icon' | 'offering_count' | 'sections' | 'title' | 'url' | 'uuid';
 
@@ -63130,6 +63238,10 @@ export type CallRoundsExportSentEmailsData = {
          */
         proposal_uuid?: string;
         /**
+         * Only copies read in the portal (true), or not (false).
+         */
+        seen?: boolean;
+        /**
          * Only copies in these states.
          */
         status?: Array<NotificationDeliveryStatusEnum>;
@@ -63288,6 +63400,30 @@ export type CallRoundsListUsersCountResponses = {
     200: unknown;
 };
 
+export type CallRoundsMissingResultNoticesListData = {
+    body?: never;
+    path: {
+        uuid: string;
+    };
+    query?: {
+        /**
+         * A page number within the paginated result set.
+         */
+        page?: number;
+        /**
+         * Number of results to return per page.
+         */
+        page_size?: number;
+    };
+    url: '/api/call-rounds/{uuid}/missing-result-notices/';
+};
+
+export type CallRoundsMissingResultNoticesListResponses = {
+    200: Array<RoundMissingResultNotice>;
+};
+
+export type CallRoundsMissingResultNoticesListResponse = CallRoundsMissingResultNoticesListResponses[keyof CallRoundsMissingResultNoticesListResponses];
+
 export type CallRoundsReviewersListData = {
     body?: never;
     path: {
@@ -63330,6 +63466,10 @@ export type CallRoundsSentEmailsListData = {
          * Only the mail of this proposal of the round.
          */
         proposal_uuid?: string;
+        /**
+         * Only copies read in the portal (true), or not (false).
+         */
+        seen?: boolean;
         /**
          * Only copies in these states.
          */
@@ -103175,6 +103315,54 @@ export type MarketplaceSiteAgentConnectionStatsRetrieveResponses = {
 
 export type MarketplaceSiteAgentConnectionStatsRetrieveResponse = MarketplaceSiteAgentConnectionStatsRetrieveResponses[keyof MarketplaceSiteAgentConnectionStatsRetrieveResponses];
 
+export type MarketplaceSiteAgentDeliveryHealthListData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Only this offering.
+         */
+        offering_uuid?: string;
+    };
+    url: '/api/marketplace-site-agent-delivery-health/';
+};
+
+export type MarketplaceSiteAgentDeliveryHealthListResponses = {
+    200: Array<OfferingDeliveryHealth>;
+};
+
+export type MarketplaceSiteAgentDeliveryHealthListResponse = MarketplaceSiteAgentDeliveryHealthListResponses[keyof MarketplaceSiteAgentDeliveryHealthListResponses];
+
+export type MarketplaceSiteAgentDeliveryHealthResourcesListData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Only this offering.
+         */
+        offering_uuid?: string;
+        /**
+         * A page number within the paginated result set.
+         */
+        page?: number;
+        /**
+         * Number of results to return per page.
+         */
+        page_size?: number;
+        /**
+         * Only this problem.
+         */
+        problem?: DeliveryProblemEnum;
+    };
+    url: '/api/marketplace-site-agent-delivery-health/resources/';
+};
+
+export type MarketplaceSiteAgentDeliveryHealthResourcesListResponses = {
+    200: Array<DeliveryAffectedResource>;
+};
+
+export type MarketplaceSiteAgentDeliveryHealthResourcesListResponse = MarketplaceSiteAgentDeliveryHealthResourcesListResponses[keyof MarketplaceSiteAgentDeliveryHealthResourcesListResponses];
+
 export type MarketplaceSiteAgentIdentitiesListData = {
     body?: never;
     path?: never;
@@ -130221,6 +130409,22 @@ export type ProposalProtectedCallsOfferingRequestChecklistResponses = {
 
 export type ProposalProtectedCallsOfferingRequestChecklistResponse = ProposalProtectedCallsOfferingRequestChecklistResponses[keyof ProposalProtectedCallsOfferingRequestChecklistResponses];
 
+export type ProposalProtectedCallsOfferingRoundsData = {
+    body: RequestedOfferingRoundsRequest;
+    path: {
+        obj_uuid: string;
+        uuid: string;
+    };
+    query?: never;
+    url: '/api/proposal-protected-calls/{uuid}/offerings/{obj_uuid}/rounds/';
+};
+
+export type ProposalProtectedCallsOfferingRoundsResponses = {
+    200: RequestedOffering;
+};
+
+export type ProposalProtectedCallsOfferingRoundsResponse = ProposalProtectedCallsOfferingRoundsResponses[keyof ProposalProtectedCallsOfferingRoundsResponses];
+
 export type ProposalProtectedCallsPanelsListData = {
     body?: never;
     path: {
@@ -132526,6 +132730,10 @@ export type ProposalPublicCallsRetrieveData = {
     };
     query?: {
         field?: Array<PublicCallFieldEnum>;
+        /**
+         * Only the offerings and resource templates a proposal of this round may request: those the call limits to no round, and those it offers in this one.
+         */
+        round_uuid?: string;
     };
     url: '/api/proposal-public-calls/{uuid}/';
 };
