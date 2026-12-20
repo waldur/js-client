@@ -35957,7 +35957,7 @@ export const proposalProposalsSetRoleLead = <ThrowOnError extends boolean = true
 });
 
 /**
- * Get a workflow step's checklist with questions and answers.
+ * Get a workflow step's checklist with questions and answers. A rating question that sets no min_value, max_value or step_value of its own is returned with the call's review score scale (review_score_min, review_score_max, review_score_step), which its answers are held to.
  */
 export const proposalProposalsStepChecklistRetrieve = <ThrowOnError extends boolean = true>(options: Options<ProposalProposalsStepChecklistRetrieveData, ThrowOnError>) => (options.client ?? client).get<ProposalProposalsStepChecklistRetrieveResponses, ProposalProposalsStepChecklistRetrieveErrors, ThrowOnError>({
     security: [
@@ -36005,7 +36005,7 @@ export const proposalProposalsSubmit = <ThrowOnError extends boolean = true>(opt
 });
 
 /**
- * Submit answers to a workflow step's checklist.
+ * Submit answers to a workflow step's checklist. A rating question that sets no range of its own takes the call's review score scale.
  */
 export const proposalProposalsSubmitStepChecklistAnswers = <ThrowOnError extends boolean = true>(options: Options<ProposalProposalsSubmitStepChecklistAnswersData, ThrowOnError>) => (options.client ?? client).post<ProposalProposalsSubmitStepChecklistAnswersResponses, ProposalProposalsSubmitStepChecklistAnswersErrors, ThrowOnError>({
     security: [

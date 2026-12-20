@@ -33293,15 +33293,15 @@ export type PatchedProtectedCallRequest = {
      */
     extra_non_working_days?: Array<NonWorkingPeriodRequest>;
     /**
-     * The lowest score of the call's review scale. Cannot be changed once a review of the call is scored.
+     * The lowest score of the call's review scale. Cannot be changed once the call has a score on it: a scored review, or a rating on a step's form that takes the call's scale.
      */
     review_score_min?: number;
     /**
-     * The highest score of the call's review scale. Cannot be changed once a review of the call is scored.
+     * The highest score of the call's review scale. Cannot be changed once the call has a score on it: a scored review, or a rating on a step's form that takes the call's scale.
      */
     review_score_max?: number;
     /**
-     * The step between two scores of the call's review scale: 1 for whole points, 0.5 for half points. It divides the range from the lowest to the highest score. Cannot be changed once a review of the call is scored.
+     * The step between two scores of the call's review scale: 1 for whole points, 0.5 for half points. It divides the range from the lowest to the highest score. Cannot be changed once the call has a score on it: a scored review, or a rating on a step's form that takes the call's scale.
      */
     review_score_step?: number;
 };
@@ -33457,6 +33457,10 @@ export type PatchedQuestionAdminRequest = {
      * Maximum value allowed for NUMBER, YEAR, and RATING type questions
      */
     max_value?: string | null;
+    /**
+     * Step between the answers a NUMBER or RATING question takes: an answer less min_value (0 without one) is a whole number of steps. 0.5 takes half points.
+     */
+    step_value?: string | null;
     /**
      * Accept only whole numbers as answers to a NUMBER question.
      */
@@ -37704,19 +37708,19 @@ export type ProtectedCall = {
      */
     extra_non_working_days?: Array<NonWorkingPeriod>;
     /**
-     * The lowest score of the call's review scale. Cannot be changed once a review of the call is scored.
+     * The lowest score of the call's review scale. Cannot be changed once the call has a score on it: a scored review, or a rating on a step's form that takes the call's scale.
      */
     review_score_min?: number;
     /**
-     * The highest score of the call's review scale. Cannot be changed once a review of the call is scored.
+     * The highest score of the call's review scale. Cannot be changed once the call has a score on it: a scored review, or a rating on a step's form that takes the call's scale.
      */
     review_score_max?: number;
     /**
-     * The step between two scores of the call's review scale: 1 for whole points, 0.5 for half points. It divides the range from the lowest to the highest score. Cannot be changed once a review of the call is scored.
+     * The step between two scores of the call's review scale: 1 for whole points, 0.5 for half points. It divides the range from the lowest to the highest score. Cannot be changed once the call has a score on it: a scored review, or a rating on a step's form that takes the call's scale.
      */
     review_score_step?: number;
     /**
-     * Whether a review of the call is scored: the review scale can no longer be changed.
+     * Whether the call has a score on its review scale -- a scored review, or a rating on a step's form that takes the call's scale: the scale can no longer be changed.
      */
     readonly has_scored_reviews: boolean;
     /**
@@ -37897,15 +37901,15 @@ export type ProtectedCallRequest = {
      */
     extra_non_working_days?: Array<NonWorkingPeriodRequest>;
     /**
-     * The lowest score of the call's review scale. Cannot be changed once a review of the call is scored.
+     * The lowest score of the call's review scale. Cannot be changed once the call has a score on it: a scored review, or a rating on a step's form that takes the call's scale.
      */
     review_score_min?: number;
     /**
-     * The highest score of the call's review scale. Cannot be changed once a review of the call is scored.
+     * The highest score of the call's review scale. Cannot be changed once the call has a score on it: a scored review, or a rating on a step's form that takes the call's scale.
      */
     review_score_max?: number;
     /**
-     * The step between two scores of the call's review scale: 1 for whole points, 0.5 for half points. It divides the range from the lowest to the highest score. Cannot be changed once a review of the call is scored.
+     * The step between two scores of the call's review scale: 1 for whole points, 0.5 for half points. It divides the range from the lowest to the highest score. Cannot be changed once the call has a score on it: a scored review, or a rating on a step's form that takes the call's scale.
      */
     review_score_step?: number;
 };
@@ -39498,6 +39502,10 @@ export type Question = {
      */
     max_value?: string | null;
     /**
+     * Step between the answers a NUMBER or RATING question takes: an answer less min_value (0 without one) is a whole number of steps. 0.5 takes half points.
+     */
+    step_value?: string | null;
+    /**
      * Accept only whole numbers as answers to a NUMBER question.
      */
     integer_only?: boolean;
@@ -39655,6 +39663,10 @@ export type QuestionAdmin = {
      * Maximum value allowed for NUMBER, YEAR, and RATING type questions
      */
     max_value?: string | null;
+    /**
+     * Step between the answers a NUMBER or RATING question takes: an answer less min_value (0 without one) is a whole number of steps. 0.5 takes half points.
+     */
+    step_value?: string | null;
     /**
      * Accept only whole numbers as answers to a NUMBER question.
      */
@@ -39820,6 +39832,10 @@ export type QuestionAdminRequest = {
      * Maximum value allowed for NUMBER, YEAR, and RATING type questions
      */
     max_value?: string | null;
+    /**
+     * Step between the answers a NUMBER or RATING question takes: an answer less min_value (0 without one) is a whole number of steps. 0.5 takes half points.
+     */
+    step_value?: string | null;
     /**
      * Accept only whole numbers as answers to a NUMBER question.
      */
@@ -40072,6 +40088,10 @@ export type QuestionWithAnswer = {
      */
     readonly max_value: string | null;
     /**
+     * Step between the answers a NUMBER or RATING question takes: an answer less min_value (0 without one) is a whole number of steps. 0.5 takes half points.
+     */
+    readonly step_value: string | null;
+    /**
      * Accept only whole numbers as answers to a NUMBER question.
      */
     readonly integer_only: boolean;
@@ -40215,6 +40235,10 @@ export type QuestionWithAnswerReviewer = {
      * Maximum value allowed for NUMBER, YEAR, and RATING type questions
      */
     readonly max_value: string | null;
+    /**
+     * Step between the answers a NUMBER or RATING question takes: an answer less min_value (0 without one) is a whole number of steps. 0.5 takes half points.
+     */
+    readonly step_value: string | null;
     /**
      * Accept only whole numbers as answers to a NUMBER question.
      */
@@ -41994,6 +42018,10 @@ export type RepeatingGroupChild = {
      * Maximum value allowed for NUMBER, YEAR, and RATING type questions
      */
     readonly max_value: string | null;
+    /**
+     * Step between the answers a NUMBER or RATING question takes: an answer less min_value (0 without one) is a whole number of steps. 0.5 takes half points.
+     */
+    readonly step_value: string | null;
     /**
      * Accept only whole numbers as answers to a NUMBER question.
      */
@@ -49282,6 +49310,7 @@ export type SurveyQuestion = {
     user_guidance?: string;
     min_value?: string | null;
     max_value?: string | null;
+    step_value?: string | null;
     integer_only?: boolean;
     min_length?: number | null;
     max_length?: number | null;
@@ -49338,6 +49367,7 @@ export type SurveyQuestionRequest = {
     user_guidance?: string;
     min_value?: string | null;
     max_value?: string | null;
+    step_value?: string | null;
     integer_only?: boolean;
     min_length?: number | null;
     max_length?: number | null;
@@ -55508,15 +55538,15 @@ export type ProtectedCallRequestForm = {
      */
     extra_non_working_days?: Array<NonWorkingPeriodRequest>;
     /**
-     * The lowest score of the call's review scale. Cannot be changed once a review of the call is scored.
+     * The lowest score of the call's review scale. Cannot be changed once the call has a score on it: a scored review, or a rating on a step's form that takes the call's scale.
      */
     review_score_min?: number;
     /**
-     * The highest score of the call's review scale. Cannot be changed once a review of the call is scored.
+     * The highest score of the call's review scale. Cannot be changed once the call has a score on it: a scored review, or a rating on a step's form that takes the call's scale.
      */
     review_score_max?: number;
     /**
-     * The step between two scores of the call's review scale: 1 for whole points, 0.5 for half points. It divides the range from the lowest to the highest score. Cannot be changed once a review of the call is scored.
+     * The step between two scores of the call's review scale: 1 for whole points, 0.5 for half points. It divides the range from the lowest to the highest score. Cannot be changed once the call has a score on it: a scored review, or a rating on a step's form that takes the call's scale.
      */
     review_score_step?: number;
 };
@@ -55683,15 +55713,15 @@ export type ProtectedCallRequestMultipart = {
      */
     extra_non_working_days?: Array<NonWorkingPeriodRequest>;
     /**
-     * The lowest score of the call's review scale. Cannot be changed once a review of the call is scored.
+     * The lowest score of the call's review scale. Cannot be changed once the call has a score on it: a scored review, or a rating on a step's form that takes the call's scale.
      */
     review_score_min?: number;
     /**
-     * The highest score of the call's review scale. Cannot be changed once a review of the call is scored.
+     * The highest score of the call's review scale. Cannot be changed once the call has a score on it: a scored review, or a rating on a step's form that takes the call's scale.
      */
     review_score_max?: number;
     /**
-     * The step between two scores of the call's review scale: 1 for whole points, 0.5 for half points. It divides the range from the lowest to the highest score. Cannot be changed once a review of the call is scored.
+     * The step between two scores of the call's review scale: 1 for whole points, 0.5 for half points. It divides the range from the lowest to the highest score. Cannot be changed once the call has a score on it: a scored review, or a rating on a step's form that takes the call's scale.
      */
     review_score_step?: number;
 };
@@ -55857,15 +55887,15 @@ export type PatchedProtectedCallRequestForm = {
      */
     extra_non_working_days?: Array<NonWorkingPeriodRequest>;
     /**
-     * The lowest score of the call's review scale. Cannot be changed once a review of the call is scored.
+     * The lowest score of the call's review scale. Cannot be changed once the call has a score on it: a scored review, or a rating on a step's form that takes the call's scale.
      */
     review_score_min?: number;
     /**
-     * The highest score of the call's review scale. Cannot be changed once a review of the call is scored.
+     * The highest score of the call's review scale. Cannot be changed once the call has a score on it: a scored review, or a rating on a step's form that takes the call's scale.
      */
     review_score_max?: number;
     /**
-     * The step between two scores of the call's review scale: 1 for whole points, 0.5 for half points. It divides the range from the lowest to the highest score. Cannot be changed once a review of the call is scored.
+     * The step between two scores of the call's review scale: 1 for whole points, 0.5 for half points. It divides the range from the lowest to the highest score. Cannot be changed once the call has a score on it: a scored review, or a rating on a step's form that takes the call's scale.
      */
     review_score_step?: number;
 };
@@ -56031,15 +56061,15 @@ export type PatchedProtectedCallRequestMultipart = {
      */
     extra_non_working_days?: Array<NonWorkingPeriodRequest>;
     /**
-     * The lowest score of the call's review scale. Cannot be changed once a review of the call is scored.
+     * The lowest score of the call's review scale. Cannot be changed once the call has a score on it: a scored review, or a rating on a step's form that takes the call's scale.
      */
     review_score_min?: number;
     /**
-     * The highest score of the call's review scale. Cannot be changed once a review of the call is scored.
+     * The highest score of the call's review scale. Cannot be changed once the call has a score on it: a scored review, or a rating on a step's form that takes the call's scale.
      */
     review_score_max?: number;
     /**
-     * The step between two scores of the call's review scale: 1 for whole points, 0.5 for half points. It divides the range from the lowest to the highest score. Cannot be changed once a review of the call is scored.
+     * The step between two scores of the call's review scale: 1 for whole points, 0.5 for half points. It divides the range from the lowest to the highest score. Cannot be changed once the call has a score on it: a scored review, or a rating on a step's form that takes the call's scale.
      */
     review_score_step?: number;
 };
