@@ -5461,6 +5461,7 @@ export type CallProposalFieldConfig = {
     field_description?: ProposalFieldStateEnum;
     field_science_fields?: ProposalFieldStateEnum;
     field_supporting_documentation?: ProposalFieldStateEnum;
+    field_contact_emails?: ProposalFieldStateEnum;
     /**
      * How many supporting documents a proposal needs before it can be submitted, while supporting documentation is required. Ignored when it is optional or hidden.
      */
@@ -5480,6 +5481,7 @@ export type CallProposalFieldConfigRequest = {
     field_description?: ProposalFieldStateEnum;
     field_science_fields?: ProposalFieldStateEnum;
     field_supporting_documentation?: ProposalFieldStateEnum;
+    field_contact_emails?: ProposalFieldStateEnum;
     /**
      * How many supporting documents a proposal needs before it can be submitted, while supporting documentation is required. Ignored when it is optional or hidden.
      */
@@ -6316,6 +6318,10 @@ export type CallWorkflowStepNotificationRule = {
      */
     proposal_role?: string | null;
     readonly proposal_role_name: string | null;
+    /**
+     * Comma-separated email addresses copied on every mail the rule sends, whatever its audience: a mailbox that does not change from one proposal to the next.
+     */
+    extra_emails?: string;
 };
 
 export type CallWorkflowStepNotificationRuleNested = {
@@ -6330,6 +6336,10 @@ export type CallWorkflowStepNotificationRuleNested = {
     readonly notified_proposal_roles: Array<string>;
     readonly proposal_role: string | null;
     readonly proposal_role_name: string | null;
+    /**
+     * Comma-separated email addresses copied on every mail the rule sends, whatever its audience: a mailbox that does not change from one proposal to the next.
+     */
+    readonly extra_emails: string;
 };
 
 export type CallWorkflowStepNotificationRuleRequest = {
@@ -6349,6 +6359,10 @@ export type CallWorkflowStepNotificationRuleRequest = {
      * Only for the proposal_role audience: the call's evaluator role whose holders are notified.
      */
     proposal_role?: string | null;
+    /**
+     * Comma-separated email addresses copied on every mail the rule sends, whatever its audience: a mailbox that does not change from one proposal to the next.
+     */
+    extra_emails?: string;
 };
 
 export type CallWorkflowStepRequest = {
@@ -10574,16 +10588,16 @@ export type Customer = {
      * Template for project slugs. Supports: {customer_slug}, {project_name}, {year}, {month}, {counter}, {counter_padded}. Default: slugified project name
      */
     project_slug_template?: string | null;
+    billing_price_estimate: NestedPriceEstimate;
     readonly is_service_provider: boolean;
-    readonly service_provider: string | null;
     readonly service_provider_uuid: string | null;
-    readonly payment_profiles: Array<PaymentProfile>;
+    readonly service_provider: string | null;
+    readonly has_affiliate_links: boolean;
     readonly customer_credit: string | null;
     readonly customer_unallocated_credit: string | null;
-    readonly has_affiliate_links: boolean;
-    billing_price_estimate: NestedPriceEstimate;
-    readonly has_active_helpdesk: boolean;
+    readonly payment_profiles: Array<PaymentProfile> | null;
     readonly call_managing_organization_uuid: string | null;
+    readonly has_active_helpdesk: boolean;
 };
 
 export type CustomerAffiliate = {
@@ -16177,8 +16191,8 @@ export type FinancialReport = {
     accounting_start_date?: string;
     registration_code?: string;
     agreement_number?: string;
-    readonly payment_profiles: Array<PaymentProfile>;
     billing_price_estimate: NestedPriceEstimate;
+    readonly payment_profiles: Array<PaymentProfile> | null;
 };
 
 export type FinancialReportEmailRequest = {
@@ -19904,7 +19918,7 @@ export type MarketplaceProviderCustomer = {
     readonly projects: Array<ProviderProject>;
     readonly users: Array<ProviderUser>;
     billing_price_estimate: NestedPriceEstimate;
-    readonly payment_profiles: Array<PaymentProfile>;
+    readonly payment_profiles: Array<PaymentProfile> | null;
 };
 
 export type MarketplaceProviderCustomerProject = {
@@ -27293,9 +27307,6 @@ export type OpenStackFloatingIp = {
      */
     external_address: string | string | null;
     readonly port_fixed_ips: Array<OpenStackFixedIp>;
-    readonly instance_uuid: string | null;
-    readonly instance_name: string | null;
-    readonly instance_url: string | null;
     readonly marketplace_offering_uuid: string | null;
     readonly marketplace_offering_name: string | null;
     readonly marketplace_offering_type: string | null;
@@ -27309,6 +27320,9 @@ export type OpenStackFloatingIp = {
     readonly marketplace_resource_state: string | null;
     readonly is_usage_based: boolean | null;
     readonly is_limit_based: boolean | null;
+    readonly instance_uuid: string | null;
+    readonly instance_name: string | null;
+    readonly instance_url: string | null;
 };
 
 export type OpenStackFloatingIpAttachRequest = {
@@ -27543,7 +27557,6 @@ export type OpenStackInstance = {
     metadata?: {
         [key: string]: string;
     };
-    rancher_cluster: RancherClusterReference | null;
     readonly marketplace_offering_uuid: string | null;
     readonly marketplace_offering_name: string | null;
     readonly marketplace_offering_type: string | null;
@@ -27557,6 +27570,7 @@ export type OpenStackInstance = {
     readonly marketplace_resource_state: string | null;
     readonly is_usage_based: boolean | null;
     readonly is_limit_based: boolean | null;
+    rancher_cluster: RancherClusterReference | null;
 };
 
 export type OpenStackInstanceAggregate = {
@@ -31198,6 +31212,10 @@ export type PatchedCallWorkflowStepNotificationRuleRequest = {
      * Only for the proposal_role audience: the call's evaluator role whose holders are notified.
      */
     proposal_role?: string | null;
+    /**
+     * Comma-separated email addresses copied on every mail the rule sends, whatever its audience: a mailbox that does not change from one proposal to the next.
+     */
+    extra_emails?: string;
 };
 
 export type PatchedCallWorkflowStepRequest = {
@@ -35416,10 +35434,6 @@ export type Project = {
     is_industry?: boolean;
     image?: string | null;
     /**
-     * Number of active resources in this project
-     */
-    readonly resources_count: number;
-    /**
      * Answers to the customer's project-metadata checklist (read-only): the latest answer per question.
      */
     readonly project_metadata: Array<ProjectMetadataAnswer>;
@@ -35492,11 +35506,15 @@ export type Project = {
      * Domain code (e.g. '1'). Auto-derived if left blank.
      */
     readonly science_domain_code: string;
+    billing_price_estimate: NestedPriceEstimate;
     readonly project_credit: number | null;
     readonly marketplace_resource_count: {
         [key: string]: number;
     };
-    billing_price_estimate: NestedPriceEstimate;
+    /**
+     * Number of active resources in this project
+     */
+    readonly resources_count: number;
     readonly has_metrics: boolean;
     awarded_proposal: AwardedProposal | null;
 };
@@ -36438,6 +36456,10 @@ export type Proposal = {
     description?: string;
     readonly project_name: string;
     project_summary?: string;
+    /**
+     * Comma-separated email addresses copied on every mail to the applicant about the proposal, while its call asks for them (field_contact_emails).
+     */
+    contact_emails?: string;
     readonly supporting_documentation: Array<ProposalDocumentation>;
     state: ProposalStates;
     readonly approved_by: string | null;
@@ -36721,7 +36743,7 @@ export type ProposalComplianceStatus = {
     unanswered_required_count?: number;
 };
 
-export type ProposalConfigurableFieldEnum = 'project_summary' | 'description' | 'science_fields' | 'supporting_documentation';
+export type ProposalConfigurableFieldEnum = 'project_summary' | 'description' | 'science_fields' | 'supporting_documentation' | 'contact_emails';
 
 export type ProposalDetachDocumentsRequest = {
     documents: Array<string>;
@@ -36863,6 +36885,10 @@ export type ProposalRequest = {
     name: string;
     description?: string;
     project_summary?: string;
+    /**
+     * Comma-separated email addresses copied on every mail to the applicant about the proposal, while its call asks for them (field_contact_emails).
+     */
+    contact_emails?: string;
     round_uuid: string;
     oecd_fos_2007_code?: OecdFos2007CodeEnum | BlankEnum | NullEnum | null;
     /**
@@ -37305,6 +37331,10 @@ export type ProposalUpdateProjectDetailsRequest = {
      * The project length, in months: one of the call's allowed_duration_months.
      */
     requested_duration_months?: number | null;
+    /**
+     * Comma-separated email addresses copied on every mail to the applicant about the proposal, while its call asks for them (field_contact_emails).
+     */
+    contact_emails?: string;
 };
 
 export type ProposalWithdrawRequest = {
@@ -38547,6 +38577,10 @@ export type ProviderRequestedOffering = {
      * The call's round that matters now: the open one, else the next to open, else the one that ended last.
      */
     current_round: NestedRound | null;
+    /**
+     * The rounds whose proposals may request the offering. Empty: every round of the call.
+     */
+    readonly rounds: Array<NestedRound>;
     /**
      * Proposals, past their draft, requesting the offering in this call.
      */
@@ -56845,7 +56879,7 @@ export type UserRequestedResourceOEnum = '-call__name' | '-created' | '-offering
 
 export type MyTaskDueEnum = 'due_soon' | 'overdue';
 
-export type ProposalFieldEnum = 'allocation_comment' | 'applicant_active_isds' | 'applicant_address' | 'applicant_affiliations' | 'applicant_birth_date' | 'applicant_civil_number' | 'applicant_country_of_residence' | 'applicant_eduperson_assurance' | 'applicant_email' | 'applicant_first_name' | 'applicant_full_name' | 'applicant_gender' | 'applicant_identity_source' | 'applicant_job_title' | 'applicant_last_name' | 'applicant_nationalities' | 'applicant_nationality' | 'applicant_organization' | 'applicant_organization_address' | 'applicant_organization_country' | 'applicant_organization_registry_code' | 'applicant_organization_type' | 'applicant_organization_vat_code' | 'applicant_personal_title' | 'applicant_phone_number' | 'applicant_place_of_birth' | 'applicant_registration_method' | 'applicant_username' | 'approved_by' | 'awaiting_manual_advance' | 'awarded_duration_months' | 'call_adoption_required' | 'call_managing_organisation_uuid' | 'call_name' | 'call_state' | 'call_uuid' | 'can_submit' | 'completed_at' | 'compliance_status' | 'created' | 'created_by' | 'created_by_name' | 'created_by_uuid' | 'decision_held' | 'description' | 'extension_requestable_until' | 'final_report_openable' | 'name' | 'oecd_fos_2007_code' | 'oecd_fos_2007_label' | 'offering_team_providers' | 'open_change_requests' | 'open_run_phase' | 'open_run_uuid' | 'panel_name' | 'panel_uuid' | 'post_award_status' | 'project' | 'project_name' | 'project_summary' | 'reads_own_offerings_only' | 'requested_duration_months' | 'round' | 'round_uuid' | 'science_fields' | 'slug' | 'state' | 'status_labels' | 'submitted_at' | 'supporting_documentation' | 'url' | 'uuid' | 'workflow_step';
+export type ProposalFieldEnum = 'allocation_comment' | 'applicant_active_isds' | 'applicant_address' | 'applicant_affiliations' | 'applicant_birth_date' | 'applicant_civil_number' | 'applicant_country_of_residence' | 'applicant_eduperson_assurance' | 'applicant_email' | 'applicant_first_name' | 'applicant_full_name' | 'applicant_gender' | 'applicant_identity_source' | 'applicant_job_title' | 'applicant_last_name' | 'applicant_nationalities' | 'applicant_nationality' | 'applicant_organization' | 'applicant_organization_address' | 'applicant_organization_country' | 'applicant_organization_registry_code' | 'applicant_organization_type' | 'applicant_organization_vat_code' | 'applicant_personal_title' | 'applicant_phone_number' | 'applicant_place_of_birth' | 'applicant_registration_method' | 'applicant_username' | 'approved_by' | 'awaiting_manual_advance' | 'awarded_duration_months' | 'call_adoption_required' | 'call_managing_organisation_uuid' | 'call_name' | 'call_state' | 'call_uuid' | 'can_submit' | 'completed_at' | 'compliance_status' | 'contact_emails' | 'created' | 'created_by' | 'created_by_name' | 'created_by_uuid' | 'decision_held' | 'description' | 'extension_requestable_until' | 'final_report_openable' | 'name' | 'oecd_fos_2007_code' | 'oecd_fos_2007_label' | 'offering_team_providers' | 'open_change_requests' | 'open_run_phase' | 'open_run_uuid' | 'panel_name' | 'panel_uuid' | 'post_award_status' | 'project' | 'project_name' | 'project_summary' | 'reads_own_offerings_only' | 'requested_duration_months' | 'round' | 'round_uuid' | 'science_fields' | 'slug' | 'state' | 'status_labels' | 'submitted_at' | 'supporting_documentation' | 'url' | 'uuid' | 'workflow_step';
 
 export type ProposalOEnum = '-created' | '-round__call__name' | '-round__cutoff_time' | '-round__start_time' | '-slug' | '-state' | 'created' | 'round__call__name' | 'round__cutoff_time' | 'round__start_time' | 'slug' | 'state';
 
