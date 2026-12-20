@@ -863,6 +863,7 @@ export type AgentIdentity = {
      * UUID of an offering with a site-agent compatible type.
      */
     offering: string;
+    readonly offering_name: string;
     readonly created_by: string | null;
     name: string;
     version?: string | null;
