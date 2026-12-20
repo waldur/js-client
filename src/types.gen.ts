@@ -14973,6 +14973,65 @@ export type ExecutionModeEnum = 'production' | 'emulator';
 
 export type ExecutionStateEnum = 'Scheduled' | 'Processing' | 'OK' | 'Erred';
 
+export type ExpertAvailability = {
+    round_uuid: string;
+    round_name: string;
+    round_cutoff_time: string | null;
+    round_lifecycle_state: string | null;
+    call_uuid: string;
+    call_name: string;
+    user_uuid: string;
+    user_full_name: string;
+    /**
+     * The call's panels the expert chairs or sits on.
+     */
+    panels: Array<ExpertPanelRef>;
+    /**
+     * The expert's own answer; null until they give one.
+     */
+    expert_answer: ExpertAvailabilityEnum | NullEnum | null;
+    expert_note: string;
+    expert_answered_at: string | null;
+    /**
+     * The call managers' decision, which counts over the expert's answer; null while they leave it to the expert.
+     */
+    office_decision: ExpertAvailabilityEnum | NullEnum | null;
+    office_note: string;
+    office_decided_at: string | null;
+    office_decided_by_full_name: string | null;
+    /**
+     * The decision when made, else the answer: available or not.
+     */
+    is_available: boolean;
+};
+
+export type ExpertAvailabilityAnswerRequest = {
+    /**
+     * The round (cut-off) answered for.
+     */
+    round_uuid: string;
+    available: boolean;
+    note?: string;
+};
+
+export type ExpertAvailabilityDecisionRequest = {
+    /**
+     * A round of the call.
+     */
+    round_uuid: string;
+    /**
+     * A panel member of the round.
+     */
+    user_uuid: string;
+    /**
+     * available or unavailable, over the expert's own answer; null or empty leaves it to the expert's answer again.
+     */
+    decision: ExpertAvailabilityEnum | BlankEnum | NullEnum | null;
+    note?: string;
+};
+
+export type ExpertAvailabilityEnum = 'available' | 'unavailable';
+
 export type ExpertContract = {
     readonly uuid: string;
     call: string;
@@ -15017,6 +15076,12 @@ export type ExpertContractRequest = {
     signed_on?: string | null;
     reference?: string;
     notes?: string;
+};
+
+export type ExpertPanelRef = {
+    uuid: string;
+    name: string;
+    is_chair: boolean;
 };
 
 export type ExpertiseCategory = {
@@ -30414,6 +30479,81 @@ export type PaidRequest = {
     proof?: Blob | File;
 };
 
+export type PanelAssignmentSummary = {
+    round_uuid: string;
+    round_name: string;
+    workload_limit: number | null;
+    experts: Array<PanelAssignmentSummaryExpert>;
+    /**
+     * Proposals of the panel short of a role's required holders, or without its lead.
+     */
+    gaps: Array<PanelAssignmentSummaryGap>;
+    /**
+     * Conflicts of interest recorded and not yet reviewed (pending) between the panel's experts and its proposals of the round. Null for a reader not overseeing the call.
+     */
+    pending_conflicts: Array<PanelAssignmentSummaryConflict> | null;
+};
+
+export type PanelAssignmentSummaryConflict = {
+    uuid: string;
+    proposal_uuid: string;
+    proposal_name: string;
+    user_uuid: string;
+    user_full_name: string;
+    coi_type: string;
+    severity: string;
+    detection_method: string;
+    evidence_description: string;
+    created: string;
+};
+
+export type PanelAssignmentSummaryExpert = {
+    user_uuid: string;
+    full_name: string;
+    panel_uuid: string;
+    panel_name: string;
+    is_chair: boolean;
+    availability: ExpertAvailabilityEnum | NullEnum | null;
+    availability_set_by_office: boolean;
+    round_count: number;
+    round_lead_count: number;
+    round_second_count: number;
+    workload_limit: number | null;
+    workload_warning: boolean;
+    holdings: Array<PanelAssignmentSummaryHolding>;
+};
+
+export type PanelAssignmentSummaryGap = {
+    proposal_uuid: string;
+    proposal_name: string;
+    proposal_slug: string;
+    panel_uuid: string;
+    panel_name: string;
+    role_uuid: string;
+    role_name: string;
+    /**
+     * Holders not revoked, picks waiting for approval included.
+     */
+    holders: number;
+    min_holders: number;
+    /**
+     * Picks waiting for approval.
+     */
+    proposed: number;
+    missing_holders: number;
+    missing_lead: boolean;
+};
+
+export type PanelAssignmentSummaryHolding = {
+    proposal_uuid: string;
+    proposal_name: string;
+    proposal_slug: string;
+    role_uuid: string;
+    role_name: string;
+    is_lead: boolean;
+    approval_state: PickApprovalStateEnum | BlankEnum;
+};
+
 export type PanelReadsEnum = 'all' | 'own_panel';
 
 export type PartitionQoSItemRequest = {
@@ -33060,6 +33200,18 @@ export type PatchedProtectedCallRequest = {
      */
     panel_reads?: PanelReadsEnum;
     /**
+     * An evaluator role held through the members of the proposal's panel (a rapporteur, say) is given only to members available for the proposal's round: as the call's managers decided it, else as the expert answered it. Without an answer or a decision a member is not available.
+     */
+    evaluators_need_availability?: boolean;
+    /**
+     * An evaluator picked by anyone but the call's managers (the panel chair completing an assignment step, say) stays proposed, with no access to the proposal, until a call manager approves the pick; a rejected pick goes back to whoever made it with the reason. Off: a pick takes effect at once.
+     */
+    evaluator_picks_need_approval?: boolean;
+    /**
+     * How many proposals of one round an expert may hold an evaluator role on before the picker warns of their workload. Empty: no warning. Nothing is refused.
+     */
+    evaluator_workload_limit?: number | null;
+    /**
      * Template for proposal slugs. Supports: {call_slug}, {round_slug}, {org_slug}, {year}, {month}, {counter}, {counter_padded}. Default: {round_slug}-{counter_padded}
      */
     proposal_slug_template?: string | null;
@@ -34582,6 +34734,8 @@ export type PersonalAccessTokenCreated = {
 export type PersonalAccessTokenNetworkAclRequest = {
     allowed_networks: Array<string>;
 };
+
+export type PickApprovalStateEnum = 'proposed' | 'approved' | 'rejected';
 
 export type PlanBillingMode = 'inherit' | 'limit' | 'usage';
 
@@ -36946,6 +37100,16 @@ export type ProposalRoleAssignment = {
      */
     readonly coi_declaration_text: string | null;
     readonly is_active: boolean;
+    /**
+     * On a call whose picks wait for a call manager's approval: proposed, approved or rejected. Empty for a pick that needed no approval. A proposed pick gives no access yet.
+     */
+    approval_state: PickApprovalStateEnum | BlankEnum;
+    readonly approval_decided_at: string | null;
+    readonly approval_decided_by_full_name: string | null;
+    /**
+     * Why the call's managers rejected the pick, for whoever made it.
+     */
+    readonly approval_reason: string;
     readonly awaits_coi_confirmation: boolean | null;
     /**
      * The call requires a signed expert contract and none of the holder's covers the proposal's round: the role gives no access, and the holder cannot confirm having no conflict of interest, until the call's managers record one as signed.
@@ -36993,6 +37157,42 @@ export type ProposalRoleCandidate = {
      * Without a reviewer profile no conflict can be on record: the user is checked by their own declaration only.
      */
     has_reviewer_profile: boolean;
+    /**
+     * Whether the expert is available for the proposal's round: as the call's managers decided it, else as the expert answered it. Null without either.
+     */
+    availability: ExpertAvailabilityEnum | NullEnum | null;
+    /**
+     * The call's managers decided the availability, not the expert.
+     */
+    availability_set_by_office: boolean;
+    /**
+     * How many proposals of the round the expert holds the role on, picks waiting for approval included.
+     */
+    round_count: number;
+    /**
+     * Of those, how many as the role's lead.
+     */
+    round_lead_count: number;
+    /**
+     * Of those, how many not as the lead.
+     */
+    round_second_count: number;
+    /**
+     * The call's workload limit per round; null for none.
+     */
+    workload_limit: number | null;
+    /**
+     * The expert already holds the role on as many proposals of the round as the call's workload limit: another pick takes them above it. Nothing is refused.
+     */
+    workload_warning: boolean;
+};
+
+export type ProposalRolePickRejectRequest = {
+    assignment_uuid: string;
+    /**
+     * Why the pick is rejected; whoever made it reads it.
+     */
+    reason: string;
 };
 
 export type ProposalRun = {
@@ -37401,6 +37601,18 @@ export type ProtectedCall = {
      */
     panel_reads?: PanelReadsEnum;
     /**
+     * An evaluator role held through the members of the proposal's panel (a rapporteur, say) is given only to members available for the proposal's round: as the call's managers decided it, else as the expert answered it. Without an answer or a decision a member is not available.
+     */
+    evaluators_need_availability?: boolean;
+    /**
+     * An evaluator picked by anyone but the call's managers (the panel chair completing an assignment step, say) stays proposed, with no access to the proposal, until a call manager approves the pick; a rejected pick goes back to whoever made it with the reason. Off: a pick takes effect at once.
+     */
+    evaluator_picks_need_approval?: boolean;
+    /**
+     * How many proposals of one round an expert may hold an evaluator role on before the picker warns of their workload. Empty: no warning. Nothing is refused.
+     */
+    evaluator_workload_limit?: number | null;
+    /**
      * Template for proposal slugs. Supports: {call_slug}, {round_slug}, {org_slug}, {year}, {month}, {counter}, {counter_padded}. Default: {round_slug}-{counter_padded}
      */
     proposal_slug_template?: string | null;
@@ -37591,6 +37803,18 @@ export type ProtectedCallRequest = {
      * Which proposals a panel member reads as the panel: every submitted proposal of the rounds they sit for, or only those routed to a panel they sit on. The panel chair and vice-chair seats read every proposal of their round either way.
      */
     panel_reads?: PanelReadsEnum;
+    /**
+     * An evaluator role held through the members of the proposal's panel (a rapporteur, say) is given only to members available for the proposal's round: as the call's managers decided it, else as the expert answered it. Without an answer or a decision a member is not available.
+     */
+    evaluators_need_availability?: boolean;
+    /**
+     * An evaluator picked by anyone but the call's managers (the panel chair completing an assignment step, say) stays proposed, with no access to the proposal, until a call manager approves the pick; a rejected pick goes back to whoever made it with the reason. Off: a pick takes effect at once.
+     */
+    evaluator_picks_need_approval?: boolean;
+    /**
+     * How many proposals of one round an expert may hold an evaluator role on before the picker warns of their workload. Empty: no warning. Nothing is refused.
+     */
+    evaluator_workload_limit?: number | null;
     /**
      * Template for proposal slugs. Supports: {call_slug}, {round_slug}, {org_slug}, {year}, {month}, {counter}, {counter_padded}. Default: {round_slug}-{counter_padded}
      */
@@ -55191,6 +55415,18 @@ export type ProtectedCallRequestForm = {
      */
     panel_reads?: PanelReadsEnum;
     /**
+     * An evaluator role held through the members of the proposal's panel (a rapporteur, say) is given only to members available for the proposal's round: as the call's managers decided it, else as the expert answered it. Without an answer or a decision a member is not available.
+     */
+    evaluators_need_availability?: boolean;
+    /**
+     * An evaluator picked by anyone but the call's managers (the panel chair completing an assignment step, say) stays proposed, with no access to the proposal, until a call manager approves the pick; a rejected pick goes back to whoever made it with the reason. Off: a pick takes effect at once.
+     */
+    evaluator_picks_need_approval?: boolean;
+    /**
+     * How many proposals of one round an expert may hold an evaluator role on before the picker warns of their workload. Empty: no warning. Nothing is refused.
+     */
+    evaluator_workload_limit?: number | null;
+    /**
      * Template for proposal slugs. Supports: {call_slug}, {round_slug}, {org_slug}, {year}, {month}, {counter}, {counter_padded}. Default: {round_slug}-{counter_padded}
      */
     proposal_slug_template?: string | null;
@@ -55354,6 +55590,18 @@ export type ProtectedCallRequestMultipart = {
      */
     panel_reads?: PanelReadsEnum;
     /**
+     * An evaluator role held through the members of the proposal's panel (a rapporteur, say) is given only to members available for the proposal's round: as the call's managers decided it, else as the expert answered it. Without an answer or a decision a member is not available.
+     */
+    evaluators_need_availability?: boolean;
+    /**
+     * An evaluator picked by anyone but the call's managers (the panel chair completing an assignment step, say) stays proposed, with no access to the proposal, until a call manager approves the pick; a rejected pick goes back to whoever made it with the reason. Off: a pick takes effect at once.
+     */
+    evaluator_picks_need_approval?: boolean;
+    /**
+     * How many proposals of one round an expert may hold an evaluator role on before the picker warns of their workload. Empty: no warning. Nothing is refused.
+     */
+    evaluator_workload_limit?: number | null;
+    /**
      * Template for proposal slugs. Supports: {call_slug}, {round_slug}, {org_slug}, {year}, {month}, {counter}, {counter_padded}. Default: {round_slug}-{counter_padded}
      */
     proposal_slug_template?: string | null;
@@ -55516,6 +55764,18 @@ export type PatchedProtectedCallRequestForm = {
      */
     panel_reads?: PanelReadsEnum;
     /**
+     * An evaluator role held through the members of the proposal's panel (a rapporteur, say) is given only to members available for the proposal's round: as the call's managers decided it, else as the expert answered it. Without an answer or a decision a member is not available.
+     */
+    evaluators_need_availability?: boolean;
+    /**
+     * An evaluator picked by anyone but the call's managers (the panel chair completing an assignment step, say) stays proposed, with no access to the proposal, until a call manager approves the pick; a rejected pick goes back to whoever made it with the reason. Off: a pick takes effect at once.
+     */
+    evaluator_picks_need_approval?: boolean;
+    /**
+     * How many proposals of one round an expert may hold an evaluator role on before the picker warns of their workload. Empty: no warning. Nothing is refused.
+     */
+    evaluator_workload_limit?: number | null;
+    /**
      * Template for proposal slugs. Supports: {call_slug}, {round_slug}, {org_slug}, {year}, {month}, {counter}, {counter_padded}. Default: {round_slug}-{counter_padded}
      */
     proposal_slug_template?: string | null;
@@ -55677,6 +55937,18 @@ export type PatchedProtectedCallRequestMultipart = {
      * Which proposals a panel member reads as the panel: every submitted proposal of the rounds they sit for, or only those routed to a panel they sit on. The panel chair and vice-chair seats read every proposal of their round either way.
      */
     panel_reads?: PanelReadsEnum;
+    /**
+     * An evaluator role held through the members of the proposal's panel (a rapporteur, say) is given only to members available for the proposal's round: as the call's managers decided it, else as the expert answered it. Without an answer or a decision a member is not available.
+     */
+    evaluators_need_availability?: boolean;
+    /**
+     * An evaluator picked by anyone but the call's managers (the panel chair completing an assignment step, say) stays proposed, with no access to the proposal, until a call manager approves the pick; a rejected pick goes back to whoever made it with the reason. Off: a pick takes effect at once.
+     */
+    evaluator_picks_need_approval?: boolean;
+    /**
+     * How many proposals of one round an expert may hold an evaluator role on before the picker warns of their workload. Empty: no warning. Nothing is refused.
+     */
+    evaluator_workload_limit?: number | null;
     /**
      * Template for proposal slugs. Supports: {call_slug}, {round_slug}, {org_slug}, {year}, {month}, {counter}, {counter_padded}. Default: {round_slug}-{counter_padded}
      */
@@ -56548,7 +56820,7 @@ export type ProposalOEnum = '-created' | '-round__call__name' | '-round__cutoff_
 
 export type ProposalRunPhaseEnum = 'closing' | 'extension';
 
-export type ProtectedCallFieldEnum = 'administrative_checks' | 'adoption_required' | 'allowed_duration_months' | 'applicant_cc_roles' | 'applicant_visibility_config' | 'backend_id' | 'budget_enforcement' | 'carry_over_drafts' | 'coi_declaration_text' | 'compliance_checklist' | 'compliance_checklist_name' | 'compliance_checklist_shared' | 'component_rules' | 'created' | 'created_by' | 'customer_name' | 'customer_uuid' | 'description' | 'documents' | 'end_date' | 'evaluation_start' | 'external_url' | 'extra_non_working_days' | 'fixed_duration_in_days' | 'has_eligibility_restrictions' | 'has_proposals' | 'has_scored_reviews' | 'image' | 'manager' | 'manager_uuid' | 'max_prepaid_duration_months' | 'name' | 'offerings' | 'order_author' | 'order_author_user' | 'order_author_user_name' | 'order_author_user_uuid' | 'panel_chair' | 'panel_chair_name' | 'panel_chair_uuid' | 'panel_reads' | 'panel_vice_chair' | 'panel_vice_chair_name' | 'panel_vice_chair_uuid' | 'project_description_template' | 'project_name_template' | 'proposal_field_config' | 'proposal_field_metadata' | 'proposal_slug_template' | 'publish_results' | 'reference_code' | 'requires_expert_contract' | 'resource_template_selection_mode' | 'resource_templates' | 'review_score_max' | 'review_score_min' | 'review_score_step' | 'reviewer_eligibility' | 'reviewer_identity_visible_to_submitters' | 'reviews_visible_to_submitters' | 'rounds' | 'slug' | 'start_date' | 'state' | 'target_decision_days' | 'team_rounds' | 'team_scope' | 'team_scope_locked' | 'template_latest_version' | 'template_name' | 'template_uuid' | 'template_version' | 'undecided_at_round_completion' | 'url' | 'user_affiliations' | 'user_assurance_levels' | 'user_email_patterns' | 'user_identity_sources' | 'user_nationalities' | 'user_organization_types' | 'uuid';
+export type ProtectedCallFieldEnum = 'administrative_checks' | 'adoption_required' | 'allowed_duration_months' | 'applicant_cc_roles' | 'applicant_visibility_config' | 'backend_id' | 'budget_enforcement' | 'carry_over_drafts' | 'coi_declaration_text' | 'compliance_checklist' | 'compliance_checklist_name' | 'compliance_checklist_shared' | 'component_rules' | 'created' | 'created_by' | 'customer_name' | 'customer_uuid' | 'description' | 'documents' | 'end_date' | 'evaluation_start' | 'evaluator_picks_need_approval' | 'evaluator_workload_limit' | 'evaluators_need_availability' | 'external_url' | 'extra_non_working_days' | 'fixed_duration_in_days' | 'has_eligibility_restrictions' | 'has_proposals' | 'has_scored_reviews' | 'image' | 'manager' | 'manager_uuid' | 'max_prepaid_duration_months' | 'name' | 'offerings' | 'order_author' | 'order_author_user' | 'order_author_user_name' | 'order_author_user_uuid' | 'panel_chair' | 'panel_chair_name' | 'panel_chair_uuid' | 'panel_reads' | 'panel_vice_chair' | 'panel_vice_chair_name' | 'panel_vice_chair_uuid' | 'project_description_template' | 'project_name_template' | 'proposal_field_config' | 'proposal_field_metadata' | 'proposal_slug_template' | 'publish_results' | 'reference_code' | 'requires_expert_contract' | 'resource_template_selection_mode' | 'resource_templates' | 'review_score_max' | 'review_score_min' | 'review_score_step' | 'reviewer_eligibility' | 'reviewer_identity_visible_to_submitters' | 'reviews_visible_to_submitters' | 'rounds' | 'slug' | 'start_date' | 'state' | 'target_decision_days' | 'team_rounds' | 'team_scope' | 'team_scope_locked' | 'template_latest_version' | 'template_name' | 'template_uuid' | 'template_version' | 'undecided_at_round_completion' | 'url' | 'user_affiliations' | 'user_assurance_levels' | 'user_email_patterns' | 'user_identity_sources' | 'user_nationalities' | 'user_organization_types' | 'uuid';
 
 export type ProtectedCallOEnum = '-created' | '-manager__customer__name' | '-name' | 'created' | 'manager__customer__name' | 'name';
 
@@ -56565,6 +56837,8 @@ export type ProviderRequestedOfferingOEnum = '-call__name' | '-created' | '-offe
 export type ProposalReviewFieldEnum = 'anonymous_reviewer_name' | 'call_managing_organisation_uuid' | 'call_name' | 'call_slug' | 'call_state' | 'call_uuid' | 'coi_confirmation_required' | 'coi_confirmed' | 'coi_confirmed_at' | 'coi_declaration_text' | 'comment_project_description' | 'comment_project_summary' | 'comment_project_supporting_documentation' | 'comment_project_title' | 'comment_resource_requests' | 'comment_team' | 'created' | 'criteria' | 'criteria_scores' | 'decline_reason' | 'modified' | 'override_workload_limit' | 'proposal' | 'proposal_name' | 'proposal_slug' | 'proposal_uuid' | 'rejection_cause' | 'review_end_date' | 'reviewer' | 'reviewer_email' | 'reviewer_full_name' | 'reviewer_image' | 'reviewer_organization' | 'reviewer_uuid' | 'round_cutoff_time' | 'round_name' | 'round_slug' | 'round_start_time' | 'round_uuid' | 'score_scale' | 'state' | 'submitted_at' | 'summary_private_comment' | 'summary_public_comment' | 'summary_score' | 'url' | 'uuid';
 
 export type ProposalReviewOEnum = '-created' | '-state' | 'created' | 'state';
+
+export type ProposalRoleAssignmentApprovalStateEnum = '' | 'approved' | 'proposed' | 'rejected';
 
 export type StepDiscussionStateEnum1 = 'closed' | 'open';
 
@@ -125528,6 +125802,64 @@ export type ProposalCalendarFeedRevokeResponses = {
 
 export type ProposalCalendarFeedRevokeResponse = ProposalCalendarFeedRevokeResponses[keyof ProposalCalendarFeedRevokeResponses];
 
+export type ProposalExpertAvailabilityListData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * A page number within the paginated result set.
+         */
+        page?: number;
+        /**
+         * Number of results to return per page.
+         */
+        page_size?: number;
+    };
+    url: '/api/proposal-expert-availability/';
+};
+
+export type ProposalExpertAvailabilityListResponses = {
+    200: Array<ExpertAvailability>;
+};
+
+export type ProposalExpertAvailabilityListResponse = ProposalExpertAvailabilityListResponses[keyof ProposalExpertAvailabilityListResponses];
+
+export type ProposalExpertAvailabilityCountData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * A page number within the paginated result set.
+         */
+        page?: number;
+        /**
+         * Number of results to return per page.
+         */
+        page_size?: number;
+    };
+    url: '/api/proposal-expert-availability/';
+};
+
+export type ProposalExpertAvailabilityCountResponses = {
+    /**
+     * No response body
+     */
+    200: unknown;
+};
+
+export type ProposalExpertAvailabilityAnswerData = {
+    body: ExpertAvailabilityAnswerRequest;
+    path?: never;
+    query?: never;
+    url: '/api/proposal-expert-availability/answer/';
+};
+
+export type ProposalExpertAvailabilityAnswerResponses = {
+    200: ExpertAvailability;
+};
+
+export type ProposalExpertAvailabilityAnswerResponse = ProposalExpertAvailabilityAnswerResponses[keyof ProposalExpertAvailabilityAnswerResponses];
+
 export type ProposalExpertContractsListData = {
     body?: never;
     path?: never;
@@ -126423,6 +126755,21 @@ export type ProposalProposalsAdvanceWorkflowStepResponses = {
 };
 
 export type ProposalProposalsAdvanceWorkflowStepResponse = ProposalProposalsAdvanceWorkflowStepResponses[keyof ProposalProposalsAdvanceWorkflowStepResponses];
+
+export type ProposalProposalsApproveRoleAssignmentData = {
+    body: ProposalRoleAssignmentActionRequest;
+    path: {
+        uuid: string;
+    };
+    query?: never;
+    url: '/api/proposal-proposals/{uuid}/approve_role_assignment/';
+};
+
+export type ProposalProposalsApproveRoleAssignmentResponses = {
+    200: ProposalRoleAssignment;
+};
+
+export type ProposalProposalsApproveRoleAssignmentResponse = ProposalProposalsApproveRoleAssignmentResponses[keyof ProposalProposalsApproveRoleAssignmentResponses];
 
 export type ProposalProposalsAttachDocumentData = {
     body: ProposalDocumentationRequest;
@@ -127429,6 +127776,21 @@ export type ProposalProposalsProvisionAwardedItemResponses = {
 };
 
 export type ProposalProposalsProvisionAwardedItemResponse = ProposalProposalsProvisionAwardedItemResponses[keyof ProposalProposalsProvisionAwardedItemResponses];
+
+export type ProposalProposalsRejectRoleAssignmentData = {
+    body: ProposalRolePickRejectRequest;
+    path: {
+        uuid: string;
+    };
+    query?: never;
+    url: '/api/proposal-proposals/{uuid}/reject_role_assignment/';
+};
+
+export type ProposalProposalsRejectRoleAssignmentResponses = {
+    200: ProposalRoleAssignment;
+};
+
+export type ProposalProposalsRejectRoleAssignmentResponse = ProposalProposalsRejectRoleAssignmentResponses[keyof ProposalProposalsRejectRoleAssignmentResponses];
 
 export type ProposalProposalsRejectWorkflowStepData = {
     body: RejectWorkflowStepRequest;
@@ -129267,6 +129629,30 @@ export type ProposalProtectedCallsAssignmentConfigurationPartialUpdateResponses 
 
 export type ProposalProtectedCallsAssignmentConfigurationPartialUpdateResponse = ProposalProtectedCallsAssignmentConfigurationPartialUpdateResponses[keyof ProposalProtectedCallsAssignmentConfigurationPartialUpdateResponses];
 
+export type ProposalProtectedCallsAssignmentSummaryRetrieveData = {
+    body?: never;
+    path: {
+        uuid: string;
+    };
+    query: {
+        /**
+         * Limit the export to the proposals routed to one panel of the call.
+         */
+        panel_uuid?: string;
+        /**
+         * The round (cut-off).
+         */
+        round_uuid: string;
+    };
+    url: '/api/proposal-protected-calls/{uuid}/assignment-summary/';
+};
+
+export type ProposalProtectedCallsAssignmentSummaryRetrieveResponses = {
+    200: PanelAssignmentSummary;
+};
+
+export type ProposalProtectedCallsAssignmentSummaryRetrieveResponse = ProposalProtectedCallsAssignmentSummaryRetrieveResponses[keyof ProposalProtectedCallsAssignmentSummaryRetrieveResponses];
+
 export type ProposalProtectedCallsAttachDocumentsData = {
     body: CallAttachDocumentsRequest;
     path: {
@@ -129578,6 +129964,66 @@ export type ProposalProtectedCallsDuplicateResponses = {
 };
 
 export type ProposalProtectedCallsDuplicateResponse = ProposalProtectedCallsDuplicateResponses[keyof ProposalProtectedCallsDuplicateResponses];
+
+export type ProposalProtectedCallsExpertAvailabilityListData = {
+    body?: never;
+    path: {
+        uuid: string;
+    };
+    query: {
+        /**
+         * A page number within the paginated result set.
+         */
+        page?: number;
+        /**
+         * Number of results to return per page.
+         */
+        page_size?: number;
+        /**
+         * Limit the export to the proposals routed to one panel of the call.
+         */
+        panel_uuid?: string;
+        /**
+         * The round (cut-off).
+         */
+        round_uuid: string;
+    };
+    url: '/api/proposal-protected-calls/{uuid}/expert-availability/';
+};
+
+export type ProposalProtectedCallsExpertAvailabilityListResponses = {
+    200: Array<ExpertAvailability>;
+};
+
+export type ProposalProtectedCallsExpertAvailabilityListResponse = ProposalProtectedCallsExpertAvailabilityListResponses[keyof ProposalProtectedCallsExpertAvailabilityListResponses];
+
+export type ProposalProtectedCallsExportAssignmentSummaryData = {
+    body?: never;
+    path: {
+        uuid: string;
+    };
+    query: {
+        /**
+         * csv (the default) or xlsx, an Excel workbook of the same header and rows. Named file_format because a bare `format` is read by the API itself.
+         */
+        file_format?: QueryFileFormatEnum;
+        /**
+         * Limit the export to the proposals routed to one panel of the call.
+         */
+        panel_uuid?: string;
+        /**
+         * The round (cut-off).
+         */
+        round_uuid: string;
+    };
+    url: '/api/proposal-protected-calls/{uuid}/export-assignment-summary/';
+};
+
+export type ProposalProtectedCallsExportAssignmentSummaryResponses = {
+    200: Blob | File;
+};
+
+export type ProposalProtectedCallsExportAssignmentSummaryResponse = ProposalProtectedCallsExportAssignmentSummaryResponses[keyof ProposalProtectedCallsExportAssignmentSummaryResponses];
 
 export type ProposalProtectedCallsExportEvaluationsData = {
     body?: never;
@@ -131753,6 +132199,21 @@ export type ProposalProtectedCallsSendInvitationsResponses = {
 
 export type ProposalProtectedCallsSendInvitationsResponse = ProposalProtectedCallsSendInvitationsResponses[keyof ProposalProtectedCallsSendInvitationsResponses];
 
+export type ProposalProtectedCallsSetExpertAvailabilityData = {
+    body: ExpertAvailabilityDecisionRequest;
+    path: {
+        uuid: string;
+    };
+    query?: never;
+    url: '/api/proposal-protected-calls/{uuid}/set-expert-availability/';
+};
+
+export type ProposalProtectedCallsSetExpertAvailabilityResponses = {
+    200: ExpertAvailability;
+};
+
+export type ProposalProtectedCallsSetExpertAvailabilityResponse = ProposalProtectedCallsSetExpertAvailabilityResponses[keyof ProposalProtectedCallsSetExpertAvailabilityResponses];
+
 export type ProposalProtectedCallsStartApplicationFormData = {
     body: StartApplicationFormRequest;
     path: {
@@ -133775,6 +134236,12 @@ export type ProposalRoleAssignmentsListData = {
     body?: never;
     path?: never;
     query?: {
+        /**
+         * Where a pick waiting for a call manager's approval stands
+         *
+         *
+         */
+        approval_state?: ProposalRoleAssignmentApprovalStateEnum;
         call_uuid?: string;
         is_active?: boolean;
         /**
@@ -133786,6 +134253,7 @@ export type ProposalRoleAssignmentsListData = {
          */
         page_size?: number;
         proposal_uuid?: string;
+        round_uuid?: string;
         user_uuid?: string;
     };
     url: '/api/proposal-role-assignments/';
@@ -133801,6 +134269,12 @@ export type ProposalRoleAssignmentsCountData = {
     body?: never;
     path?: never;
     query?: {
+        /**
+         * Where a pick waiting for a call manager's approval stands
+         *
+         *
+         */
+        approval_state?: ProposalRoleAssignmentApprovalStateEnum;
         call_uuid?: string;
         is_active?: boolean;
         /**
@@ -133812,6 +134286,7 @@ export type ProposalRoleAssignmentsCountData = {
          */
         page_size?: number;
         proposal_uuid?: string;
+        round_uuid?: string;
         user_uuid?: string;
     };
     url: '/api/proposal-role-assignments/';
