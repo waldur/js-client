@@ -22337,7 +22337,7 @@ export type MyTask = {
      */
     key: string;
     /**
-     * What the task asks of the user.
+     * What the task asks of the user. An upcoming step is contribute, a step the user's evaluator role only completes included.
      */
     needed: NeededEnum;
     needed_label: string;
@@ -22399,7 +22399,48 @@ export type MyTask = {
      * The organization the view is under: the one managing the call for the call team's view, the provider for the offering team's.
      */
     view_customer_uuid?: string | null;
+    /**
+     * The evaluator role the task comes from, such as Rapporteur: a contribution to a step the role contributes to, completing or releasing a step the role completes, confirming no conflict of interest for the role. Null for a task given otherwise.
+     */
+    role_name?: string | null;
+    /**
+     * Whether the user leads that evaluator role on the proposal; null when the task comes from no evaluator role.
+     */
+    is_lead: boolean | null;
+    /**
+     * How far the form of the contribution is, for a contribute task on a step with a form; null for other tasks, for a step without a form and for an upcoming step.
+     */
+    progress: MyTaskProgress | null;
+    /**
+     * A step not started yet that the user's evaluator role will contribute to or complete: listed with include_upcoming only, as needed=contribute even where the role only completes it, with no due date, and never counted in the summary.
+     */
+    is_upcoming: boolean;
+    /**
+     * For an upcoming step, the names of the steps it reads that have not ended yet; empty otherwise.
+     */
+    waits_for: Array<string>;
 };
+
+export type MyTaskProgress = {
+    /**
+     * not_started: no answer saved yet; draft: answers saved and the contribution not submitted.
+     */
+    status: MyTaskProgressStatusEnum;
+    /**
+     * How many of the required questions are answered, as the form counts them.
+     */
+    answered: number;
+    /**
+     * How many required questions the form shows for the answers given so far; answered equals it once the form's required questions let it be submitted.
+     */
+    required: number;
+    /**
+     * When an answer was last saved; null for none.
+     */
+    last_saved_at: string | null;
+};
+
+export type MyTaskProgressStatusEnum = 'not_started' | 'draft';
 
 export type MyTaskSummary = {
     /**
@@ -126278,6 +126319,10 @@ export type ProposalMyTasksListData = {
          */
         due?: MyTaskDueEnum;
         /**
+         * Also list, after the open tasks, the steps not started yet that the user's evaluator roles will contribute to or complete (is_upcoming). Not counted in the summary.
+         */
+        include_upcoming?: boolean;
+        /**
          * Only the tasks about this offering.
          */
         offering_uuid?: string;
@@ -126311,6 +126356,10 @@ export type ProposalMyTasksCountData = {
          * Only the tasks past their deadline (overdue), or due within PROPOSAL_DASHBOARD_REVIEWS_DUE_WITHIN_DAYS days and not yet past it (due_soon).
          */
         due?: MyTaskDueEnum;
+        /**
+         * Also list, after the open tasks, the steps not started yet that the user's evaluator roles will contribute to or complete (is_upcoming). Not counted in the summary.
+         */
+        include_upcoming?: boolean;
         /**
          * Only the tasks about this offering.
          */
