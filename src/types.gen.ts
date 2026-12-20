@@ -37226,6 +37226,14 @@ export type ProposalRoleCandidate = {
      */
     has_recorded_conflict: boolean | null;
     /**
+     * The type of the conflict of interest recorded for the user and the proposal, the latest when several stand. Null without one, and for anyone but staff and those overseeing the call.
+     */
+    conflict_type: CoiTypeEnum | NullEnum | null;
+    /**
+     * The recorded conflict's evidence, as the call's conflict-of-interest list shows it (evidence_description): why the user cannot be assigned. Null as conflict_type is.
+     */
+    conflict_reason: string | null;
+    /**
      * Without a reviewer profile no conflict can be on record: the user is checked by their own declaration only.
      */
     has_reviewer_profile: boolean;
