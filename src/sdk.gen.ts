@@ -41551,6 +41551,9 @@ export const reviewerProfilesCount = <ThrowOnError extends boolean = true>(optio
     ...options
 });
 
+/**
+ * Create the reviewer profile of the current user, as POST to me/ does. A user has one profile; a second is refused.
+ */
 export const reviewerProfilesCreate = <ThrowOnError extends boolean = true>(options?: Options<ReviewerProfilesCreateData, ThrowOnError>) => (options?.client ?? client).post<ReviewerProfilesCreateResponses, unknown, ThrowOnError>({
     security: [
         { name: 'Authorization', type: 'apiKey' },

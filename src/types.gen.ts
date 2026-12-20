@@ -36619,6 +36619,10 @@ export type Proposal = {
      */
     readonly offering_team_providers: Array<OfferingTeamProvider>;
     /**
+     * The providers whose offering team's view of the proposal the caller may open: those of ``offering_team_providers``, and for staff and support, who look into any provider, every provider whose offering the proposal requests. Empty for everyone else.
+     */
+    readonly offering_team_views: Array<OfferingTeamProvider>;
+    /**
      * Key of the call step the proposal stands in.
      */
     readonly workflow_step: string | null;
@@ -56928,7 +56932,7 @@ export type UserRequestedResourceOEnum = '-call__name' | '-created' | '-offering
 
 export type MyTaskDueEnum = 'due_soon' | 'overdue';
 
-export type ProposalFieldEnum = 'allocation_comment' | 'applicant_active_isds' | 'applicant_address' | 'applicant_affiliations' | 'applicant_birth_date' | 'applicant_civil_number' | 'applicant_country_of_residence' | 'applicant_eduperson_assurance' | 'applicant_email' | 'applicant_first_name' | 'applicant_full_name' | 'applicant_gender' | 'applicant_identity_source' | 'applicant_job_title' | 'applicant_last_name' | 'applicant_nationalities' | 'applicant_nationality' | 'applicant_organization' | 'applicant_organization_address' | 'applicant_organization_country' | 'applicant_organization_registry_code' | 'applicant_organization_type' | 'applicant_organization_vat_code' | 'applicant_personal_title' | 'applicant_phone_number' | 'applicant_place_of_birth' | 'applicant_registration_method' | 'applicant_username' | 'approved_by' | 'awaiting_manual_advance' | 'awarded_duration_months' | 'call_adoption_required' | 'call_managing_organisation_uuid' | 'call_name' | 'call_state' | 'call_uuid' | 'can_submit' | 'completed_at' | 'compliance_status' | 'contact_emails' | 'created' | 'created_by' | 'created_by_name' | 'created_by_uuid' | 'decision_held' | 'description' | 'extension_requestable_until' | 'final_report_openable' | 'name' | 'oecd_fos_2007_code' | 'oecd_fos_2007_label' | 'offering_team_providers' | 'open_change_requests' | 'open_run_phase' | 'open_run_uuid' | 'panel_name' | 'panel_uuid' | 'post_award_status' | 'project' | 'project_name' | 'project_summary' | 'reads_own_offerings_only' | 'requested_duration_months' | 'round' | 'round_uuid' | 'science_fields' | 'slug' | 'state' | 'status_labels' | 'submitted_at' | 'supporting_documentation' | 'url' | 'uuid' | 'workflow_step';
+export type ProposalFieldEnum = 'allocation_comment' | 'applicant_active_isds' | 'applicant_address' | 'applicant_affiliations' | 'applicant_birth_date' | 'applicant_civil_number' | 'applicant_country_of_residence' | 'applicant_eduperson_assurance' | 'applicant_email' | 'applicant_first_name' | 'applicant_full_name' | 'applicant_gender' | 'applicant_identity_source' | 'applicant_job_title' | 'applicant_last_name' | 'applicant_nationalities' | 'applicant_nationality' | 'applicant_organization' | 'applicant_organization_address' | 'applicant_organization_country' | 'applicant_organization_registry_code' | 'applicant_organization_type' | 'applicant_organization_vat_code' | 'applicant_personal_title' | 'applicant_phone_number' | 'applicant_place_of_birth' | 'applicant_registration_method' | 'applicant_username' | 'approved_by' | 'awaiting_manual_advance' | 'awarded_duration_months' | 'call_adoption_required' | 'call_managing_organisation_uuid' | 'call_name' | 'call_state' | 'call_uuid' | 'can_submit' | 'completed_at' | 'compliance_status' | 'contact_emails' | 'created' | 'created_by' | 'created_by_name' | 'created_by_uuid' | 'decision_held' | 'description' | 'extension_requestable_until' | 'final_report_openable' | 'name' | 'oecd_fos_2007_code' | 'oecd_fos_2007_label' | 'offering_team_providers' | 'offering_team_views' | 'open_change_requests' | 'open_run_phase' | 'open_run_uuid' | 'panel_name' | 'panel_uuid' | 'post_award_status' | 'project' | 'project_name' | 'project_summary' | 'reads_own_offerings_only' | 'requested_duration_months' | 'round' | 'round_uuid' | 'science_fields' | 'slug' | 'state' | 'status_labels' | 'submitted_at' | 'supporting_documentation' | 'url' | 'uuid' | 'workflow_step';
 
 export type ProposalOEnum = '-created' | '-round__call__name' | '-round__cutoff_time' | '-round__start_time' | '-slug' | '-state' | 'created' | 'round__call__name' | 'round__cutoff_time' | 'round__start_time' | 'slug' | 'state';
 
@@ -139424,7 +139428,7 @@ export type ReviewerProfilesCountResponses = {
 };
 
 export type ReviewerProfilesCreateData = {
-    body?: ReviewerProfileRequest;
+    body?: ReviewerProfileCreateRequest;
     path?: never;
     query?: never;
     url: '/api/reviewer-profiles/';
