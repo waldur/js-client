@@ -1873,6 +1873,8 @@ export type AnswerSubmitResponse = {
     completion: ChecklistCompletion;
 };
 
+export type ApplicantResponseEnum = 'accepted' | 'declined';
+
 export type ApplicantVisibilityTimingEnum = 'on_completion' | 'at_results_publication';
 
 export type ApplyComponentRequest = {
@@ -3495,6 +3497,10 @@ export type AwardedResource = {
      * Why allocation could not order the item -- the offering stopped taking orders, its plan was archived, its limits no longer fit. Empty once it is provisioned.
      */
     readonly provision_error: string;
+    /**
+     * The applicant's answer to the item in the award response, when it is on an offering they may decline. Empty when nobody was asked. A declined item is not provisioned.
+     */
+    applicant_response: ApplicantResponseEnum;
     readonly created_by: string | null;
     readonly created_by_name: string | null;
     /**
@@ -4643,6 +4649,10 @@ export type CoiDisclosureForm = {
      */
     valid_until: string;
     readonly is_current: boolean;
+    /**
+     * When the expert withdrew the disclosure. A withdrawn disclosure is kept on record but no longer current.
+     */
+    readonly withdrawn_at: string | null;
     readonly created: string;
 };
 
@@ -8235,6 +8245,10 @@ export type CompleteWorkflowStepRequest = {
      * Why the budget is overridden; recorded on the proposal's log.
      */
     budget_override_reason?: string;
+    /**
+     * Award response only, in accepting the award: the awarded items the applicant declines. Each must be on a call offering that applicants may decline (optional_to_accept); every other such item is accepted. A declined item is not provisioned.
+     */
+    declined_awarded_resources?: Array<string>;
 };
 
 export type CompleteWorkflowStepResponse = {
@@ -9825,6 +9839,8 @@ export type ContainerResource = {
 };
 
 export type ContentTypeInputEnum = 'resource' | 'resource_project';
+
+export type ContractStateEnum = 'not_required' | 'none' | 'sent' | 'signed';
 
 export type ContributionDelegationCandidate = {
     uuid: string;
@@ -23203,6 +23219,10 @@ export type NestedRequestedOffering = {
      */
     require_purchase_order?: boolean;
     /**
+     * Whether an applicant may decline what is awarded on this offering while accepting the rest of the award, in the award response. A declined item is not provisioned.
+     */
+    optional_to_accept?: boolean;
+    /**
      * The form asked on each resource request for this offering; null when the offering asks no questions of a request.
      */
     readonly request_checklist: string | null;
@@ -23220,6 +23240,10 @@ export type NestedRequestedOfferingRequest = {
      * Whether a purchase order must accompany a resource request for this offering before the proposal can be submitted. Defaults to the offering's require_purchase_order_upload, and stays under the call manager's control afterwards.
      */
     require_purchase_order?: boolean;
+    /**
+     * Whether an applicant may decline what is awarded on this offering while accepting the rest of the award, in the award response. A declined item is not provisioned.
+     */
+    optional_to_accept?: boolean;
 };
 
 export type NestedResourceProjectPermission = {
@@ -29947,9 +29971,9 @@ export type OrcidCallbackRequest = {
      */
     code: string;
     /**
-     * State token for CSRF protection
+     * The state that connect-orcid put into the authorization URL; it binds the code to the caller and the profile.
      */
-    state?: string;
+    state: string;
 };
 
 export type OrcidDisconnectResponse = {
@@ -30600,6 +30624,10 @@ export type PanelAssignmentSummaryExpert = {
     is_chair: boolean;
     availability: ExpertAvailabilityEnum | NullEnum | null;
     availability_set_by_office: boolean;
+    /**
+     * The expert's contract for the round, a contract for the whole call included: not_required on a call that requires none, else none, sent (recorded, not signed) or signed.
+     */
+    contract_state: ContractStateEnum;
     round_count: number;
     round_lead_count: number;
     round_second_count: number;
@@ -30637,6 +30665,14 @@ export type PanelAssignmentSummaryHolding = {
     role_name: string;
     is_lead: boolean;
     approval_state: PickApprovalStateEnum | BlankEnum;
+    /**
+     * The holder's report on the proposal, through this role since it was given to them: due while a contribution of theirs is open, submitted once one is in and none is open. Null before a step of the role starts, and for a holder with no contribution of their own on it (a second, on a step for the lead alone).
+     */
+    report_state: ReportStateEnum | NullEnum | null;
+    /**
+     * When the report is due: the open contribution's due date, else its step's deadline. Null unless the report is due.
+     */
+    report_due_at: string | null;
 };
 
 export type PanelReadsEnum = 'all' | 'own_panel';
@@ -33770,6 +33806,10 @@ export type PatchedRequestedOfferingRequest = {
         [key: string]: unknown;
     };
     plan?: string | null;
+    /**
+     * Whether an applicant may decline what is awarded on this offering while accepting the rest of the award, in the award response. A declined item is not provisioned.
+     */
+    optional_to_accept?: boolean;
     /**
      * The form asked on each resource request for this offering, a resource_request checklist; null asks nothing. Set or changed only while no proposal has a request on the offering.
      */
@@ -37263,7 +37303,7 @@ export type ProposalRoleCandidate = {
      */
     held_role_name: string | null;
     /**
-     * A conflict of interest is recorded for the user and the proposal; they cannot be assigned. Shown to staff and those overseeing the call only, null for anyone else.
+     * A conflict of interest is recorded for the user and the proposal, not dismissed or waived; they cannot be assigned. Shown to whoever may assign the role -- a panel's chair included, without the conflict's type or evidence. For a role any user may hold, null for anyone but staff and those overseeing the call. Recorded conflicts only: detection runs again when the user is assigned.
      */
     has_recorded_conflict: boolean | null;
     /**
@@ -37278,6 +37318,10 @@ export type ProposalRoleCandidate = {
      * Without a reviewer profile no conflict can be on record: the user is checked by their own declaration only.
      */
     has_reviewer_profile: boolean;
+    /**
+     * How well the user's reviewer profile (expertise keywords, recent publications, biography) matches the proposal, from 0 to 1, by the call's matching configuration. Comparable between the candidates of one list only. Null without a reviewer profile, for a profile out of good standing, while reviewer profiles are turned off, and for a role any user may hold.
+     */
+    expertise_match: number | null;
     /**
      * Whether the expert is available for the proposal's round: as the call's managers decided it, else as the expert answered it. Null without either.
      */
@@ -38652,6 +38696,10 @@ export type ProviderRequestedOffering = {
      * Whether a purchase order must accompany a resource request for this offering before the proposal can be submitted. Defaults to the offering's require_purchase_order_upload, and stays under the call manager's control afterwards.
      */
     require_purchase_order?: boolean;
+    /**
+     * Whether an applicant may decline what is awarded on this offering while accepting the rest of the award, in the award response. A declined item is not provisioned.
+     */
+    optional_to_accept?: boolean;
     /**
      * The form asked on each resource request for this offering; null when the offering asks no questions of a request.
      */
@@ -42229,6 +42277,8 @@ export type ReportSectionRequest = {
     body: string;
 };
 
+export type ReportStateEnum = 'due' | 'submitted';
+
 export type RequestChangesRequest = {
     /**
      * UUID of the active workflow step instance the changes are asked at.
@@ -42364,6 +42414,10 @@ export type RequestedOffering = {
      */
     readonly require_purchase_order: boolean;
     /**
+     * Whether an applicant may decline what is awarded on this offering while accepting the rest of the award, in the award response. A declined item is not provisioned.
+     */
+    optional_to_accept?: boolean;
+    /**
      * The form asked on each resource request for this offering, a resource_request checklist; null asks nothing. Set or changed only while no proposal has a request on the offering.
      */
     request_checklist?: string | null;
@@ -42393,12 +42447,23 @@ export type RequestedOffering = {
     readonly rules_locked: boolean;
 };
 
+export type RequestedOfferingOptionalToAcceptRequest = {
+    /**
+     * Whether an applicant may decline what is awarded on this offering while accepting the rest of the award, in the award response. A declined item is not provisioned.
+     */
+    optional_to_accept: boolean;
+};
+
 export type RequestedOfferingRequest = {
     offering: string;
     attributes?: {
         [key: string]: unknown;
     };
     plan?: string | null;
+    /**
+     * Whether an applicant may decline what is awarded on this offering while accepting the rest of the award, in the award response. A declined item is not provisioned.
+     */
+    optional_to_accept?: boolean;
     /**
      * The form asked on each resource request for this offering, a resource_request checklist; null asks nothing. Set or changed only while no proposal has a request on the offering.
      */
@@ -65903,6 +65968,21 @@ export type CoiDisclosuresRetrieveResponses = {
 };
 
 export type CoiDisclosuresRetrieveResponse = CoiDisclosuresRetrieveResponses[keyof CoiDisclosuresRetrieveResponses];
+
+export type CoiDisclosuresWithdrawData = {
+    body?: never;
+    path: {
+        uuid: string;
+    };
+    query?: never;
+    url: '/api/coi-disclosures/{uuid}/withdraw/';
+};
+
+export type CoiDisclosuresWithdrawResponses = {
+    200: CoiDisclosureForm;
+};
+
+export type CoiDisclosuresWithdrawResponse = CoiDisclosuresWithdrawResponses[keyof CoiDisclosuresWithdrawResponses];
 
 export type ComponentUserUsageLimitsListData = {
     body?: never;
@@ -131123,6 +131203,22 @@ export type ProposalProtectedCallsOfferingsUpdateResponses = {
 };
 
 export type ProposalProtectedCallsOfferingsUpdateResponse = ProposalProtectedCallsOfferingsUpdateResponses[keyof ProposalProtectedCallsOfferingsUpdateResponses];
+
+export type ProposalProtectedCallsOfferingOptionalToAcceptData = {
+    body: RequestedOfferingOptionalToAcceptRequest;
+    path: {
+        obj_uuid: string;
+        uuid: string;
+    };
+    query?: never;
+    url: '/api/proposal-protected-calls/{uuid}/offerings/{obj_uuid}/optional_to_accept/';
+};
+
+export type ProposalProtectedCallsOfferingOptionalToAcceptResponses = {
+    200: RequestedOffering;
+};
+
+export type ProposalProtectedCallsOfferingOptionalToAcceptResponse = ProposalProtectedCallsOfferingOptionalToAcceptResponses[keyof ProposalProtectedCallsOfferingOptionalToAcceptResponses];
 
 export type ProposalProtectedCallsOfferingRequestChecklistData = {
     body: RequestChecklistRequest;
