@@ -48,11 +48,11 @@ export type AccessSubnet = {
      * UUIDs of offerings this network may reach. Only offerings the organization consumes and that enable access subnets are accepted.
      */
     offerings?: Array<string>;
-    readonly scoped_offerings: Array<ScopedOffering>;
     /**
      * Set when staff created the entry. Such entries are read-only for everyone else, regardless of mask width.
      */
     readonly is_staff_managed: boolean;
+    readonly scoped_offerings: Array<ScopedOffering>;
 };
 
 export type AccessSubnetImpact = {
@@ -3353,6 +3353,10 @@ export type AvailableChecklist = {
     readonly questions_count: number;
     readonly category_name: string | null;
     readonly category_uuid: string | null;
+    /**
+     * Whether the form belongs to the call named in call_uuid and no other call uses it, so the call's managers edit its questions. False without call_uuid, or for a call the caller does not configure.
+     */
+    readonly owned_by_call: boolean;
 };
 
 export type AvailableChecklistsResponse = {
@@ -3879,6 +3883,7 @@ export type BaseProviderPlan = {
     backend_id?: string;
     readonly organization_groups: Array<OrganizationGroup>;
     readonly components: Array<NestedPlanComponent>;
+    readonly resources_count: number;
     readonly prices: {
         [key: string]: string;
     };
@@ -3888,7 +3893,6 @@ export type BaseProviderPlan = {
     readonly quotas: {
         [key: string]: number;
     };
-    readonly resources_count: number;
     readonly plan_type: string;
     readonly minimal_price: string;
 };
@@ -3936,6 +3940,7 @@ export type BasePublicPlan = {
     backend_id?: string;
     readonly organization_groups: Array<OrganizationGroup>;
     readonly components: Array<NestedPlanComponent>;
+    readonly resources_count: number;
     readonly prices: {
         [key: string]: string;
     };
@@ -3945,7 +3950,6 @@ export type BasePublicPlan = {
     readonly quotas: {
         [key: string]: number;
     };
-    readonly resources_count: number;
     readonly plan_type: string;
     readonly minimal_price: string;
 };
@@ -4312,16 +4316,6 @@ export type BookingResource = {
     } | null;
     offering_state: OfferingState;
     readonly offering_components: Array<OfferingComponent>;
-    /**
-     * Whether the resource owns any API keys, so the portal can offer key management without knowing which backend serves the resource.
-     */
-    readonly has_api_keys: boolean;
-    /**
-     * How many keys the resource has in each state, deleted ones left out, as {state: count}. States with no keys are absent.
-     */
-    readonly api_key_counts: {
-        [key: string]: number;
-    };
     offering_account_settings: OfferingAccountSettings;
     /**
      * Resource option values shown as the limits of usage-based components. Display only: not stored in limits, billed or enforced.
@@ -4349,6 +4343,16 @@ export type BookingResource = {
     readonly consumer_reviewed_by_username: string;
     readonly consumer_reviewed_by_full_name: string;
     readonly slots: Array<BookingSlot>;
+    /**
+     * Whether the resource owns any API keys, so the portal can offer key management without knowing which backend serves the resource.
+     */
+    readonly has_api_keys: boolean;
+    /**
+     * How many keys the resource has in each state, deleted ones left out, as {state: count}. States with no keys are absent.
+     */
+    readonly api_key_counts: {
+        [key: string]: number;
+    };
     readonly delivery_problems: Array<DeliveryProblem> | null;
 };
 
@@ -10606,14 +10610,6 @@ export type Customer = {
      */
     readonly vat_code_verified: boolean;
     /**
-     * VAT percent calculated from EU VAT rules, when VAT taxation is on.
-     */
-    readonly vat_percent: string | null;
-    /**
-     * Which EU VAT rule picked vat_percent, or why it cannot be calculated.
-     */
-    readonly vat_rule: string | null;
-    /**
      * Start date of accounting
      */
     accounting_start_date?: string;
@@ -10734,6 +10730,14 @@ export type Customer = {
     readonly has_affiliate_links: boolean;
     readonly customer_credit: string | null;
     readonly customer_unallocated_credit: string | null;
+    /**
+     * VAT percent calculated from EU VAT rules, when VAT taxation is on.
+     */
+    readonly vat_percent: string | null;
+    /**
+     * Which EU VAT rule picked vat_percent, or why it cannot be calculated.
+     */
+    readonly vat_rule: string | null;
     readonly payment_profiles: Array<PaymentProfile> | null;
     readonly call_managing_organization_uuid: string | null;
     readonly has_active_helpdesk: boolean;
@@ -10975,8 +10979,8 @@ export type CustomerEstimatedCostPolicy = {
      */
     readonly eta_date: string | null;
     trigger_status: PolicyTriggerStatus;
-    readonly customer_credit: string | null;
     billing_price_estimate: NestedPriceEstimate;
+    readonly customer_credit: string | null;
 };
 
 export type CustomerEstimatedCostPolicyRequest = {
@@ -24118,9 +24122,6 @@ export type Offering = {
     readonly scope_name: string | null;
     scope_state: CoreStates | NullEnum | null;
     readonly scope_error_message: string | null;
-    readonly scope_resource: string | null;
-    readonly scope_resource_uuid: string | null;
-    readonly scope_resource_name: string | null;
     readonly files: Array<NestedOfferingFile>;
     readonly quotas: Array<Quota>;
     readonly paused_reason: string;
@@ -24139,9 +24140,6 @@ export type Offering = {
     readonly organization_groups: Array<OrganizationGroup>;
     readonly tags: Array<NestedTag>;
     image?: string | null;
-    readonly total_customers: number | null;
-    readonly total_cost: number | null;
-    readonly total_cost_estimated: number | null;
     readonly parent_description: string | null;
     readonly parent_uuid: string | null;
     readonly parent_name: string | null;
@@ -24174,7 +24172,6 @@ export type Offering = {
      */
     readonly user_uses_offering: boolean;
     readonly is_accessible: boolean;
-    readonly open_for_proposals: boolean;
     /**
      * The provider organization's contact details (name, address, phone, email, VAT and registration numbers, contact details), with only the fields that are set. The service provider chooses to show them to every signed-in user who can see its offerings; null when it does not, and for anonymous visitors.
      */
@@ -24183,6 +24180,13 @@ export type Offering = {
      * For an aggregate in a list with collapse_child_offerings: how many of the child offerings it stands for the caller could order, in the organization and project the list is narrowed to (for example the caller's tenants of an OpenStack cloud). Null otherwise.
      */
     readonly aggregated_offering_count: number | null;
+    /**
+     * Offering can be requested via a proposal in an active call with an open or upcoming round.
+     */
+    readonly open_for_proposals: boolean;
+    readonly scope_resource: string | null;
+    readonly scope_resource_uuid: string | null;
+    readonly scope_resource_name: string | null;
 };
 
 export type OfferingAccessSubnet = {
@@ -26696,34 +26700,25 @@ export type OfferingUser = {
     readonly service_provider_account_uuid: string | null;
     readonly service_provider_account_username: string | null;
     /**
-     * Check if the user has active consent for this offering.
-     */
-    readonly has_consent: boolean;
-    /**
-     * Check if the user needs to re-consent due to ToS changes.
-     */
-    readonly requires_reconsent: boolean;
-    readonly offering_has_active_tos: boolean;
-    /**
-     * Check if the offering user has a connected compliance checklist completion.
-     */
-    readonly has_compliance_checklist: boolean;
-    /**
      * Whether the site agent stored an initial password the user can reveal.
      */
     readonly has_initial_password: boolean;
-    /**
-     * User consent data including uuid, version, and agreement_date
-     */
-    readonly consent_data: {
-        [key: string]: string;
-    } | null;
     readonly is_profile_complete: boolean;
     readonly missing_profile_attributes: Array<string>;
     readonly uidnumber: number | null;
     readonly primarygroup: number | null;
     readonly login_shell: string | null;
     readonly home_directory: string | null;
+    readonly has_consent: boolean;
+    readonly requires_reconsent: boolean;
+    readonly offering_has_active_tos: boolean;
+    /**
+     * User consent data including uuid, version, and agreement_date
+     */
+    readonly consent_data: {
+        [key: string]: string;
+    } | null;
+    readonly has_compliance_checklist: boolean;
 };
 
 export type OfferingUserAttributeConfig = {
@@ -35886,29 +35881,11 @@ export type ProjectAggregationEnum = 'sum' | 'mean';
 export type ProjectAnswer = {
     readonly project_uuid: string;
     readonly project_name: string;
-    /**
-     * Get completion UUID.
-     */
     readonly completion_uuid: string | null;
-    /**
-     * Get completion percentage.
-     */
     readonly completion_percentage: number;
-    /**
-     * Get completion status.
-     */
     readonly is_completed: boolean;
-    /**
-     * Get review requirement status.
-     */
     readonly requires_review: boolean;
-    /**
-     * Get count of answers.
-     */
     readonly answers_count: number;
-    /**
-     * Get count of unanswered required questions shown to the user.
-     */
     readonly unanswered_required_count: number;
 };
 
@@ -36222,12 +36199,12 @@ export type ProjectEstimatedCostPolicy = {
      */
     readonly eta_date: string | null;
     trigger_status: PolicyTriggerStatus;
-    readonly project_credit: string | null;
-    readonly customer_credit: string | null;
     resource?: string | null;
     readonly resource_name: string;
     use_credit?: boolean;
     billing_price_estimate: NestedPriceEstimate;
+    readonly customer_credit: string | null;
+    readonly project_credit: string | null;
 };
 
 export type ProjectEstimatedCostPolicyRequest = {
@@ -38620,7 +38597,6 @@ export type ProviderOffering = {
     readonly category_title: string;
     type: string;
     state: OfferingState;
-    readonly resources_count: number;
     components?: Array<OfferingComponent>;
     plans?: Array<BaseProviderPlan>;
     /**
@@ -38641,6 +38617,7 @@ export type ProviderOffering = {
     readonly offering_group_title: string | null;
     readonly service_provider_can_create_offering_user: boolean;
     billing_price_estimate: NestedPriceEstimate;
+    readonly resources_count: number;
 };
 
 export type ProviderOfferingCosts = {
@@ -38757,9 +38734,6 @@ export type ProviderOfferingDetails = {
     readonly scope_name: string | null;
     scope_state: CoreStates | NullEnum | null;
     readonly scope_error_message: string | null;
-    readonly scope_resource: string | null;
-    readonly scope_resource_uuid: string | null;
-    readonly scope_resource_name: string | null;
     readonly files: Array<NestedOfferingFile>;
     readonly quotas: Array<Quota>;
     readonly paused_reason: string;
@@ -38784,9 +38758,6 @@ export type ProviderOfferingDetails = {
     readonly organization_groups: Array<OrganizationGroup>;
     readonly tags: Array<NestedTag>;
     image?: string | null;
-    readonly total_customers: number | null;
-    readonly total_cost: number | null;
-    readonly total_cost_estimated: number | null;
     readonly parent_description: string | null;
     readonly parent_uuid: string | null;
     readonly parent_name: string | null;
@@ -38810,6 +38781,12 @@ export type ProviderOfferingDetails = {
     readonly template_uuid: string | null;
     readonly template_name: string | null;
     readonly template_version: number | null;
+    readonly total_cost: number | null;
+    readonly total_cost_estimated: number | null;
+    readonly scope_resource: string | null;
+    readonly scope_resource_uuid: string | null;
+    readonly scope_resource_name: string | null;
+    readonly total_customers: number | null;
     readonly integration_status: Array<IntegrationStatus> | null;
 };
 
@@ -38866,6 +38843,7 @@ export type ProviderPlanDetails = {
     readonly organization_groups: Array<OrganizationGroup>;
     readonly components: Array<NestedPlanComponent>;
     offering: string;
+    readonly resources_count: number;
     readonly prices: {
         [key: string]: string;
     };
@@ -38875,7 +38853,6 @@ export type ProviderPlanDetails = {
     readonly quotas: {
         [key: string]: number;
     };
-    readonly resources_count: number;
     readonly plan_type: string;
     readonly minimal_price: string;
 };
@@ -39545,9 +39522,6 @@ export type PublicOfferingDetails = {
     readonly scope_name: string | null;
     scope_state: CoreStates | NullEnum | null;
     readonly scope_error_message: string | null;
-    readonly scope_resource: string | null;
-    readonly scope_resource_uuid: string | null;
-    readonly scope_resource_name: string | null;
     readonly files: Array<NestedOfferingFile>;
     readonly quotas: Array<Quota>;
     readonly paused_reason: string;
@@ -39566,9 +39540,6 @@ export type PublicOfferingDetails = {
     readonly organization_groups: Array<OrganizationGroup>;
     readonly tags: Array<NestedTag>;
     image?: string | null;
-    readonly total_customers: number | null;
-    readonly total_cost: number | null;
-    readonly total_cost_estimated: number | null;
     readonly parent_description: string | null;
     readonly parent_uuid: string | null;
     readonly parent_name: string | null;
@@ -39601,7 +39572,6 @@ export type PublicOfferingDetails = {
      */
     readonly user_uses_offering: boolean;
     readonly is_accessible: boolean;
-    readonly open_for_proposals: boolean;
     /**
      * The provider organization's contact details (name, address, phone, email, VAT and registration numbers, contact details), with only the fields that are set. The service provider chooses to show them to every signed-in user who can see its offerings; null when it does not, and for anonymous visitors.
      */
@@ -39612,6 +39582,13 @@ export type PublicOfferingDetails = {
     readonly aggregated_offering_count: number | null;
     readonly config_drive_default: boolean;
     readonly promotion_campaigns: Array<NestedCampaign>;
+    /**
+     * Offering can be requested via a proposal in an active call with an open or upcoming round.
+     */
+    readonly open_for_proposals: boolean;
+    readonly scope_resource: string | null;
+    readonly scope_resource_uuid: string | null;
+    readonly scope_resource_name: string | null;
 };
 
 export type PublishResultsEnum = 'immediately' | 'with_round';
@@ -40361,20 +40338,14 @@ export type QuestionAnswer = {
     readonly min_value: string | null;
     readonly max_value: string | null;
     /**
-     * Get total projects count.
-     */
-    readonly total_projects: number;
-    /**
-     * Get count of projects that answered this question.
-     */
-    readonly answered_projects_count: number;
-    readonly project_answers: Array<ProjectAnswerDetail>;
-    /**
      * Get question options for select-type questions.
      */
     readonly question_options: Array<{
         [key: string]: unknown;
     }>;
+    readonly total_projects: number;
+    readonly answered_projects_count: number;
+    readonly project_answers: Array<ProjectAnswerDetail>;
 };
 
 export type QuestionCondition = {
@@ -43030,16 +43001,6 @@ export type Resource = {
     } | null;
     offering_state: OfferingState;
     readonly offering_components: Array<OfferingComponent>;
-    /**
-     * Whether the resource owns any API keys, so the portal can offer key management without knowing which backend serves the resource.
-     */
-    readonly has_api_keys: boolean;
-    /**
-     * How many keys the resource has in each state, deleted ones left out, as {state: count}. States with no keys are absent.
-     */
-    readonly api_key_counts: {
-        [key: string]: number;
-    };
     offering_account_settings: OfferingAccountSettings;
     /**
      * Resource option values shown as the limits of usage-based components. Display only: not stored in limits, billed or enforced.
@@ -43054,6 +43015,16 @@ export type Resource = {
         [key: string]: ResourceOptionSecretStatus;
     };
     offering_release_settings: ResourceReleaseSettings;
+    /**
+     * Whether the resource owns any API keys, so the portal can offer key management without knowing which backend serves the resource.
+     */
+    readonly has_api_keys: boolean;
+    /**
+     * How many keys the resource has in each state, deleted ones left out, as {state: count}. States with no keys are absent.
+     */
+    readonly api_key_counts: {
+        [key: string]: number;
+    };
     readonly delivery_problems: Array<DeliveryProblem> | null;
 };
 
@@ -46969,12 +46940,6 @@ export type ScopedOffering = {
     has_live_resources: boolean;
 };
 
-export type ScopedOfferingRequest = {
-    uuid: string;
-    name: string;
-    has_live_resources: boolean;
-};
-
 export type Screenshot = {
     readonly url: string;
     readonly uuid: string;
@@ -49061,6 +49026,17 @@ export type StepAudienceStatusLabelsRequest = {
     };
 };
 
+export type StepChecklist = {
+    uuid: string;
+    name: string;
+    description: string;
+    checklist_type: string;
+    /**
+     * Whether the form belongs to the call named in call_uuid and no other call uses it, so the call's managers edit its questions. False without call_uuid, or for a call the caller does not configure.
+     */
+    readonly owned_by_call: boolean;
+};
+
 export type StepChecklistStatus = {
     has_checklist: boolean;
     checklist_required: boolean;
@@ -51026,8 +51002,6 @@ export type User = {
      */
     cookie_consent?: CookieConsent;
     readonly has_usable_password?: boolean;
-    readonly has_passkey: boolean;
-    readonly passkey_count: number;
     readonly ip_address: string | null;
     /**
      * User's gender (male, female, or unknown)
@@ -51107,6 +51081,8 @@ export type User = {
     readonly details: {
         [key: string]: unknown;
     };
+    readonly has_passkey: boolean;
+    readonly passkey_count: number;
 };
 
 export type UserAction = {
@@ -51527,8 +51503,6 @@ export type UserMe = {
      */
     cookie_consent: CookieConsent;
     readonly has_usable_password?: boolean;
-    readonly has_passkey: boolean;
-    readonly passkey_count: number;
     readonly ip_address: string;
     /**
      * User's gender (male, female, or unknown)
@@ -51635,6 +51609,8 @@ export type UserMe = {
      * The micro-apps this user may open that collect feedback.
      */
     readonly micro_app_feedback: Array<string>;
+    readonly has_passkey: boolean;
+    readonly passkey_count: number;
     /**
      * The kinds of expert position the user holds on a call that is not archived: evaluator_role (an evaluator role on a proposal), panel_chair (a call's or round's chair or vice-chair, or a panel's chair), expert_contract (an expert contract, signed or not) and reviewer_pool (an accepted place in a reviewer pool).
      */
@@ -57031,7 +57007,7 @@ export type AwsVolumeFieldEnum = 'access_url' | 'backend_id' | 'created' | 'cust
 
 export type BackendResourceReqOEnum = '-created' | 'created';
 
-export type OfferingFieldEnum = 'access_url' | 'account_settings' | 'agent_configuration' | 'aggregated_offering_count' | 'attributes' | 'backend_id' | 'backend_metadata' | 'billable' | 'billing_mode_components' | 'billing_period_applies' | 'billing_type_classification' | 'can_update_integration' | 'can_update_options' | 'category' | 'category_title' | 'category_uuid' | 'citation_count' | 'compliance_checklist' | 'compliance_checklist_details' | 'components' | 'country' | 'created' | 'customer' | 'customer_name' | 'customer_uuid' | 'datacite_doi' | 'default_access_subnets' | 'description' | 'documentation_url' | 'effective_available_limits' | 'endpoints' | 'files' | 'full_description' | 'getting_started' | 'has_compliance_requirements' | 'helpdesk_url' | 'image' | 'integration_guide' | 'is_accessible' | 'latitude' | 'longitude' | 'name' | 'offering_group' | 'offering_group_title' | 'offering_group_uuid' | 'open_for_proposals' | 'options' | 'order_count' | 'organization_groups' | 'parent_description' | 'parent_name' | 'parent_uuid' | 'partitions' | 'paused_reason' | 'plans' | 'plugin_options' | 'privacy_policy_link' | 'profile_name' | 'profile_uuid' | 'project' | 'project_name' | 'project_uuid' | 'qos_profiles' | 'quotas' | 'resource_options' | 'scope' | 'scope_error_message' | 'scope_name' | 'scope_resource' | 'scope_resource_name' | 'scope_resource_uuid' | 'scope_state' | 'scope_uuid' | 'screenshots' | 'secret_options' | 'service_attributes' | 'shared' | 'slug' | 'software_catalogs' | 'state' | 'supplier_details' | 'tags' | 'thumbnail' | 'total_cost' | 'total_cost_estimated' | 'total_customers' | 'type' | 'url' | 'user_has_consent' | 'user_has_offering_user' | 'user_uses_offering' | 'uuid' | 'vendor_details';
+export type OfferingFieldEnum = 'access_url' | 'account_settings' | 'agent_configuration' | 'aggregated_offering_count' | 'attributes' | 'backend_id' | 'backend_metadata' | 'billable' | 'billing_mode_components' | 'billing_period_applies' | 'billing_type_classification' | 'can_update_integration' | 'can_update_options' | 'category' | 'category_title' | 'category_uuid' | 'citation_count' | 'compliance_checklist' | 'compliance_checklist_details' | 'components' | 'country' | 'created' | 'customer' | 'customer_name' | 'customer_uuid' | 'datacite_doi' | 'default_access_subnets' | 'description' | 'documentation_url' | 'effective_available_limits' | 'endpoints' | 'files' | 'full_description' | 'getting_started' | 'has_compliance_requirements' | 'helpdesk_url' | 'image' | 'integration_guide' | 'is_accessible' | 'latitude' | 'longitude' | 'name' | 'offering_group' | 'offering_group_title' | 'offering_group_uuid' | 'open_for_proposals' | 'options' | 'order_count' | 'organization_groups' | 'parent_description' | 'parent_name' | 'parent_uuid' | 'partitions' | 'paused_reason' | 'plans' | 'plugin_options' | 'privacy_policy_link' | 'profile_name' | 'profile_uuid' | 'project' | 'project_name' | 'project_uuid' | 'qos_profiles' | 'quotas' | 'resource_options' | 'scope' | 'scope_error_message' | 'scope_name' | 'scope_resource' | 'scope_resource_name' | 'scope_resource_uuid' | 'scope_state' | 'scope_uuid' | 'screenshots' | 'secret_options' | 'service_attributes' | 'shared' | 'slug' | 'software_catalogs' | 'state' | 'supplier_details' | 'tags' | 'thumbnail' | 'type' | 'url' | 'user_has_consent' | 'user_has_offering_user' | 'user_uses_offering' | 'uuid' | 'vendor_details';
 
 export type BookingResourceFieldEnum = 'api_key_counts' | 'attributes' | 'available_actions' | 'backend_id' | 'backend_metadata' | 'can_terminate' | 'category_icon' | 'category_title' | 'category_uuid' | 'consumer_reviewed_by' | 'consumer_reviewed_by_full_name' | 'consumer_reviewed_by_username' | 'created' | 'created_by' | 'created_by_full_name' | 'created_by_username' | 'creation_order' | 'current_usages' | 'customer_abbreviation' | 'customer_name' | 'customer_slug' | 'customer_uuid' | 'delivery_problems' | 'description' | 'display_limits' | 'downscaled' | 'effective_id' | 'end_date' | 'end_date_requested_by' | 'end_date_updated_at' | 'endpoints' | 'error_message' | 'error_traceback' | 'grace_period_end_date' | 'has_api_keys' | 'is_in_grace_period' | 'is_limit_based' | 'is_usage_based' | 'last_sync' | 'limit_usage' | 'limits' | 'modified' | 'name' | 'offering' | 'offering_account_settings' | 'offering_backend_id' | 'offering_billable' | 'offering_components' | 'offering_description' | 'offering_image' | 'offering_name' | 'offering_plugin_options' | 'offering_release_settings' | 'offering_shared' | 'offering_slug' | 'offering_state' | 'offering_thumbnail' | 'offering_type' | 'offering_uuid' | 'option_secrets' | 'options' | 'order_in_progress' | 'parent_name' | 'parent_offering_name' | 'parent_offering_slug' | 'parent_offering_uuid' | 'parent_uuid' | 'paused' | 'plan' | 'plan_description' | 'plan_name' | 'plan_unit' | 'plan_uuid' | 'prepaid_total_component_types' | 'project' | 'project_description' | 'project_effective_end_date' | 'project_end_date' | 'project_end_date_requested_by' | 'project_is_in_grace_period' | 'project_name' | 'project_slug' | 'project_start_date' | 'project_uuid' | 'provider_description' | 'provider_name' | 'provider_slug' | 'provider_uuid' | 'renewal_date' | 'report' | 'resource_effective_end_date' | 'resource_type' | 'resource_uuid' | 'restrict_member_access' | 'scope' | 'service_settings_uuid' | 'slots' | 'slug' | 'spending_limit_status' | 'spending_limits' | 'state' | 'terminated_at' | 'url' | 'usage_limit_restriction' | 'usage_limit_resumes_at' | 'user_requires_reconsent' | 'username' | 'uuid';
 
@@ -57091,7 +57067,7 @@ export type CustomerFieldEnum = 'abbreviation' | 'access_subnets' | 'accounting_
 
 export type CustomerUserFieldEnum = 'email' | 'expiration_time' | 'full_name' | 'image' | 'projects' | 'role_name' | 'url' | 'username' | 'uuid';
 
-export type CustomerUserOEnum = 'concatenated_name' | '-concatenated_name';
+export type CustomerUserOEnum = '-concatenated_name' | 'concatenated_name';
 
 export type ServiceProviderFieldEnum = 'account_options' | 'allowed_domains' | 'created' | 'customer' | 'customer_abbreviation' | 'customer_country' | 'customer_image' | 'customer_name' | 'customer_native_name' | 'customer_slug' | 'customer_uuid' | 'description' | 'enable_notifications' | 'image' | 'offering_count' | 'organization_groups' | 'show_supplier_details' | 'url' | 'uuid';
 
@@ -57114,6 +57090,8 @@ export type FeedbackReportStaffOEnum = '-assignee_full_name' | '-backend_version
 export type FeedbackRequestOEnum = '-answered_at' | '-created' | '-prompt_count' | '-state' | 'answered_at' | 'created' | 'prompt_count' | 'state';
 
 export type FeedbackSurveyOEnum = '-ends_at' | '-name' | '-starts_at' | 'ends_at' | 'name' | 'starts_at';
+
+export type FinancialReportOEnum = '-abbreviation' | '-accounting_start_date' | '-agreement_number' | '-created' | '-estimated_cost' | '-name' | '-native_name' | '-registration_code' | '-total_cost' | 'abbreviation' | 'accounting_start_date' | 'agreement_number' | 'created' | 'estimated_cost' | 'name' | 'native_name' | 'registration_code' | 'total_cost';
 
 export type WebHookContentTypeEnum1 = 1 | 2;
 
@@ -57189,7 +57167,7 @@ export type OrderDetailsFieldEnum = 'accepting_terms_of_service' | 'activation_p
 
 export type OrderDetailsOEnum = '-consumer_reviewed_at' | '-cost' | '-created' | '-state' | 'consumer_reviewed_at' | 'cost' | 'created' | 'state';
 
-export type PublicOfferingDetailsFieldEnum = 'access_url' | 'account_settings' | 'agent_configuration' | 'aggregated_offering_count' | 'attributes' | 'backend_id' | 'backend_metadata' | 'billable' | 'billing_mode_components' | 'billing_period_applies' | 'billing_type_classification' | 'can_update_integration' | 'can_update_options' | 'category' | 'category_title' | 'category_uuid' | 'citation_count' | 'compliance_checklist' | 'compliance_checklist_details' | 'components' | 'config_drive_default' | 'country' | 'created' | 'customer' | 'customer_name' | 'customer_uuid' | 'datacite_doi' | 'default_access_subnets' | 'description' | 'documentation_url' | 'effective_available_limits' | 'endpoints' | 'files' | 'full_description' | 'getting_started' | 'has_compliance_requirements' | 'helpdesk_url' | 'image' | 'integration_guide' | 'is_accessible' | 'latitude' | 'longitude' | 'name' | 'offering_group' | 'offering_group_title' | 'offering_group_uuid' | 'open_for_proposals' | 'options' | 'order_count' | 'organization_groups' | 'parent_description' | 'parent_name' | 'parent_uuid' | 'partitions' | 'paused_reason' | 'plans' | 'plugin_options' | 'privacy_policy_link' | 'profile_name' | 'profile_uuid' | 'project' | 'project_name' | 'project_uuid' | 'promotion_campaigns' | 'qos_profiles' | 'quotas' | 'resource_options' | 'scope' | 'scope_error_message' | 'scope_name' | 'scope_resource' | 'scope_resource_name' | 'scope_resource_uuid' | 'scope_state' | 'scope_uuid' | 'screenshots' | 'secret_options' | 'service_attributes' | 'shared' | 'slug' | 'software_catalogs' | 'state' | 'supplier_details' | 'tags' | 'thumbnail' | 'total_cost' | 'total_cost_estimated' | 'total_customers' | 'type' | 'url' | 'user_has_consent' | 'user_has_offering_user' | 'user_uses_offering' | 'uuid' | 'vendor_details';
+export type PublicOfferingDetailsFieldEnum = 'access_url' | 'account_settings' | 'agent_configuration' | 'aggregated_offering_count' | 'attributes' | 'backend_id' | 'backend_metadata' | 'billable' | 'billing_mode_components' | 'billing_period_applies' | 'billing_type_classification' | 'can_update_integration' | 'can_update_options' | 'category' | 'category_title' | 'category_uuid' | 'citation_count' | 'compliance_checklist' | 'compliance_checklist_details' | 'components' | 'config_drive_default' | 'country' | 'created' | 'customer' | 'customer_name' | 'customer_uuid' | 'datacite_doi' | 'default_access_subnets' | 'description' | 'documentation_url' | 'effective_available_limits' | 'endpoints' | 'files' | 'full_description' | 'getting_started' | 'has_compliance_requirements' | 'helpdesk_url' | 'image' | 'integration_guide' | 'is_accessible' | 'latitude' | 'longitude' | 'name' | 'offering_group' | 'offering_group_title' | 'offering_group_uuid' | 'open_for_proposals' | 'options' | 'order_count' | 'organization_groups' | 'parent_description' | 'parent_name' | 'parent_uuid' | 'partitions' | 'paused_reason' | 'plans' | 'plugin_options' | 'privacy_policy_link' | 'profile_name' | 'profile_uuid' | 'project' | 'project_name' | 'project_uuid' | 'promotion_campaigns' | 'qos_profiles' | 'quotas' | 'resource_options' | 'scope' | 'scope_error_message' | 'scope_name' | 'scope_resource' | 'scope_resource_name' | 'scope_resource_uuid' | 'scope_state' | 'scope_uuid' | 'screenshots' | 'secret_options' | 'service_attributes' | 'shared' | 'slug' | 'software_catalogs' | 'state' | 'supplier_details' | 'tags' | 'thumbnail' | 'type' | 'url' | 'user_has_consent' | 'user_has_offering_user' | 'user_uses_offering' | 'uuid' | 'vendor_details';
 
 export type PosixIdPoolFieldEnum = 'created' | 'customer_name' | 'customer_uuid' | 'description' | 'gid_used' | 'gid_utilization' | 'group_gid_used' | 'group_gid_utilization' | 'max_gid' | 'max_group_gid' | 'max_uid' | 'min_gid' | 'min_group_gid' | 'min_uid' | 'next_gid' | 'next_group_gid' | 'next_uid' | 'offering' | 'scope' | 'service_provider' | 'uid_used' | 'uid_utilization' | 'url' | 'uuid';
 
@@ -67952,9 +67930,11 @@ export type CustomersUsersListData = {
          */
         native_name?: string;
         /**
-         * Ordering. Sort by a combination of first name, last name, and username.
+         * Ordering
+         *
+         *
          */
-        o?: CustomerUserOEnum;
+        o?: Array<CustomerUserOEnum>;
         /**
          * Organization
          */
@@ -68039,9 +68019,11 @@ export type CustomersUsersCountData = {
          */
         native_name?: string;
         /**
-         * Ordering. Sort by a combination of first name, last name, and username.
+         * Ordering
+         *
+         *
          */
-        o?: CustomerUserOEnum;
+        o?: Array<CustomerUserOEnum>;
         /**
          * Organization
          */
@@ -72160,9 +72142,6 @@ export type FinancialReportsListData = {
          * Filter by customers that are service providers.
          */
         is_service_provider?: boolean;
-        /**
-         * Filter by month.
-         */
         month?: number;
         /**
          * Name
@@ -72177,9 +72156,11 @@ export type FinancialReportsListData = {
          */
         native_name?: string;
         /**
-         * Which field to use when ordering the results.
+         * Ordering
+         *
+         *
          */
-        o?: string;
+        o?: Array<FinancialReportOEnum>;
         /**
          * Organization group name
          */
@@ -72213,9 +72194,6 @@ export type FinancialReportsListData = {
          * Slug
          */
         slug?: string;
-        /**
-         * Filter by year.
-         */
         year?: number;
     };
     url: '/api/financial-reports/';
@@ -72270,9 +72248,6 @@ export type FinancialReportsCountData = {
          * Filter by customers that are service providers.
          */
         is_service_provider?: boolean;
-        /**
-         * Filter by month.
-         */
         month?: number;
         /**
          * Name
@@ -72287,9 +72262,11 @@ export type FinancialReportsCountData = {
          */
         native_name?: string;
         /**
-         * Which field to use when ordering the results.
+         * Ordering
+         *
+         *
          */
-        o?: string;
+        o?: Array<FinancialReportOEnum>;
         /**
          * Organization group name
          */
@@ -72323,9 +72300,6 @@ export type FinancialReportsCountData = {
          * Slug
          */
         slug?: string;
-        /**
-         * Filter by year.
-         */
         year?: number;
     };
     url: '/api/financial-reports/';
@@ -125262,9 +125236,11 @@ export type ProjectsOtherUsersListData = {
          */
         native_name?: string;
         /**
-         * Ordering. Sort by a combination of first name, last name, and username.
+         * Ordering
+         *
+         *
          */
-        o?: CustomerUserOEnum;
+        o?: Array<CustomerUserOEnum>;
         /**
          * Organization
          */
@@ -125341,9 +125317,11 @@ export type ProjectsOtherUsersCountData = {
          */
         native_name?: string;
         /**
-         * Ordering. Sort by a combination of first name, last name, and username.
+         * Ordering
+         *
+         *
          */
-        o?: CustomerUserOEnum;
+        o?: Array<CustomerUserOEnum>;
         /**
          * Organization
          */
@@ -133540,7 +133518,7 @@ export type ProposalProtectedCallsAvailableComplianceChecklistsListData = {
     path?: never;
     query: {
         /**
-         * The call the form is picked for: its own forms are listed, other calls' own forms are not. Without it, the own forms of the calls the caller configures are listed.
+         * The call the form is picked for: its own forms are listed, marked owned_by_call, other calls' own forms are not. Without it, the own forms of the calls the caller configures are listed.
          */
         call_uuid?: string;
         /**
@@ -133599,7 +133577,7 @@ export type ProposalProtectedCallsAvailableComplianceChecklistsCountData = {
     path?: never;
     query: {
         /**
-         * The call the form is picked for: its own forms are listed, other calls' own forms are not. Without it, the own forms of the calls the caller configures are listed.
+         * The call the form is picked for: its own forms are listed, marked owned_by_call, other calls' own forms are not. Without it, the own forms of the calls the caller configures are listed.
          */
         call_uuid?: string;
         /**
@@ -133685,7 +133663,7 @@ export type ProposalProtectedCallsStepChecklistsListData = {
     path?: never;
     query?: {
         /**
-         * The call the form is picked for: its own forms are listed, other calls' own forms are not. Without it, the own forms of the calls the caller configures are listed.
+         * The call the form is picked for: its own forms are listed, marked owned_by_call, other calls' own forms are not. Without it, the own forms of the calls the caller configures are listed.
          */
         call_uuid?: string;
         customer?: string;
@@ -133730,7 +133708,7 @@ export type ProposalProtectedCallsStepChecklistsListData = {
 };
 
 export type ProposalProtectedCallsStepChecklistsListResponses = {
-    200: Array<ChecklistShort>;
+    200: Array<StepChecklist>;
 };
 
 export type ProposalProtectedCallsStepChecklistsListResponse = ProposalProtectedCallsStepChecklistsListResponses[keyof ProposalProtectedCallsStepChecklistsListResponses];
@@ -133740,7 +133718,7 @@ export type ProposalProtectedCallsStepChecklistsCountData = {
     path?: never;
     query?: {
         /**
-         * The call the form is picked for: its own forms are listed, other calls' own forms are not. Without it, the own forms of the calls the caller configures are listed.
+         * The call the form is picked for: its own forms are listed, marked owned_by_call, other calls' own forms are not. Without it, the own forms of the calls the caller configures are listed.
          */
         call_uuid?: string;
         customer?: string;
