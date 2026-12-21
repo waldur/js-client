@@ -15204,6 +15204,10 @@ export type ExpertContract = {
     call: string;
     readonly call_name: string;
     /**
+     * The call grants its expert roles only under a signed contract; otherwise the contract is on record and nothing waits for it.
+     */
+    readonly call_requires_contract: boolean;
+    /**
      * The round it covers; null for every round of the call.
      */
     round?: string | null;
