@@ -5340,10 +5340,14 @@ export type CallPanel = {
      */
     order?: number;
     /**
-     * The panel's chair, one of its members.
+     * The panel's chair for every round, one of its members. Empty on a call whose team is per round: see round_chairs.
      */
     chair?: string | null;
     readonly chair_name: string | null;
+    /**
+     * On a call whose team is per round, the panel's chair in each round that names one.
+     */
+    readonly round_chairs: Array<CallPanelRoundChair>;
     /**
      * Panel members of the call who sit on the panel.
      */
@@ -5388,7 +5392,7 @@ export type CallPanelRequest = {
      */
     order?: number;
     /**
-     * The panel's chair, one of its members.
+     * The panel's chair for every round, one of its members. Empty on a call whose team is per round: see round_chairs.
      */
     chair?: string | null;
     /**
@@ -5403,6 +5407,13 @@ export type CallPanelRequest = {
      * Proposals of these science sub-domains go to the panel, whichever panel their domain maps to.
      */
     science_sub_domains?: Array<string>;
+};
+
+export type CallPanelRoundChair = {
+    round_uuid: string;
+    round_name: string;
+    chair_uuid: string;
+    chair_name: string;
 };
 
 export type CallPerson = {
@@ -6155,6 +6166,14 @@ export type CallWorkflowStep = {
      */
     max_contributions?: number | null;
     /**
+     * Complete the step by itself, with its one outcome, once its minimum of contributions is submitted and none is still open.
+     */
+    completes_on_contributions?: boolean;
+    /**
+     * What the step's deadline does while the step is open: lapse moves the proposal on to the next step; hold keeps it at the step, marked overdue, with its contributions still open.
+     */
+    on_deadline?: OnDeadlineEnum;
+    /**
      * Deprecated alias of min_contributions.
      */
     min_reviewers?: number | null;
@@ -6445,6 +6464,14 @@ export type CallWorkflowStepRequest = {
      * Most contributions the step accepts; no limit when empty.
      */
     max_contributions?: number | null;
+    /**
+     * Complete the step by itself, with its one outcome, once its minimum of contributions is submitted and none is still open.
+     */
+    completes_on_contributions?: boolean;
+    /**
+     * What the step's deadline does while the step is open: lapse moves the proposal on to the next step; hold keeps it at the step, marked overdue, with its contributions still open.
+     */
+    on_deadline?: OnDeadlineEnum;
     /**
      * Deprecated alias of min_contributions.
      */
@@ -26713,6 +26740,8 @@ export type OidcEndpoints = {
     jwks_uri?: string | null;
 };
 
+export type OnDeadlineEnum = 'lapse' | 'hold';
+
 export type OnDepletedEnum = 'decline' | 'leave';
 
 export type OnNegativeEnum = 'reject' | 'cancel' | 'continue';
@@ -31137,7 +31166,7 @@ export type PatchedCallPanelRequest = {
      */
     order?: number;
     /**
-     * The panel's chair, one of its members.
+     * The panel's chair for every round, one of its members. Empty on a call whose team is per round: see round_chairs.
      */
     chair?: string | null;
     /**
@@ -31327,6 +31356,14 @@ export type PatchedCallWorkflowStepRequest = {
      * Most contributions the step accepts; no limit when empty.
      */
     max_contributions?: number | null;
+    /**
+     * Complete the step by itself, with its one outcome, once its minimum of contributions is submitted and none is still open.
+     */
+    completes_on_contributions?: boolean;
+    /**
+     * What the step's deadline does while the step is open: lapse moves the proposal on to the next step; hold keeps it at the step, marked overdue, with its contributions still open.
+     */
+    on_deadline?: OnDeadlineEnum;
     /**
      * Deprecated alias of min_contributions.
      */
@@ -37416,7 +37453,7 @@ export type ProposalWorkflowStepInstance = {
     readonly run_uuid: string | null;
     phase: WorkflowPhaseEnum;
     /**
-     * A final report past its due date, still to be submitted. Other steps lapse at their deadline instead.
+     * A step past its due date that still waits for its work: a final report still to be submitted, or a step set to hold the proposal when overdue. Other steps lapse at their deadline instead.
      */
     readonly is_overdue: boolean;
     /**
@@ -45518,6 +45555,17 @@ export type RoundAdoptionRequest = {
     adopted_at: string | null;
     adoption_note?: string;
     adoption_document?: Blob | File | null;
+};
+
+export type RoundDomainPanelChairRequest = {
+    /**
+     * A panel of the round's call.
+     */
+    panel: string;
+    /**
+     * One of the panel's members; null empties the seat.
+     */
+    chair: string | null;
 };
 
 export type RoundMeetingNote = {
@@ -63884,6 +63932,21 @@ export type CallRoundsSentEmailsListResponses = {
 
 export type CallRoundsSentEmailsListResponse = CallRoundsSentEmailsListResponses[keyof CallRoundsSentEmailsListResponses];
 
+export type CallRoundsSetDomainPanelChairData = {
+    body: RoundDomainPanelChairRequest;
+    path: {
+        uuid: string;
+    };
+    query?: never;
+    url: '/api/call-rounds/{uuid}/set_domain_panel_chair/';
+};
+
+export type CallRoundsSetDomainPanelChairResponses = {
+    200: CallPanel;
+};
+
+export type CallRoundsSetDomainPanelChairResponse = CallRoundsSetDomainPanelChairResponses[keyof CallRoundsSetDomainPanelChairResponses];
+
 export type CallRoundsSetPanelChairsData = {
     body?: RoundPanelChairsRequest;
     path: {
@@ -67032,7 +67095,7 @@ export type CustomersListData = {
         /**
          * Filter by customers with resources.
          */
-        has_resources?: string;
+        has_resources?: boolean;
         /**
          * Filter by customers that are call managing organizations.
          */
@@ -67134,7 +67197,7 @@ export type CustomersCountData = {
         /**
          * Filter by customers with resources.
          */
-        has_resources?: string;
+        has_resources?: boolean;
         /**
          * Filter by customers that are call managing organizations.
          */
@@ -67782,7 +67845,7 @@ export type CustomersHistoryListData = {
         /**
          * Filter by customers with resources.
          */
-        has_resources?: string;
+        has_resources?: boolean;
         /**
          * Filter by customers that are call managing organizations.
          */
@@ -68100,7 +68163,7 @@ export type CustomersProvidersListData = {
         /**
          * Filter by customers with resources.
          */
-        has_resources?: string;
+        has_resources?: boolean;
         /**
          * Filter by customers that are call managing organizations.
          */
@@ -68303,7 +68366,7 @@ export type CustomersCountriesListData = {
         /**
          * Filter by customers with resources.
          */
-        has_resources?: string;
+        has_resources?: boolean;
         /**
          * Filter by customers that are call managing organizations.
          */
@@ -68405,7 +68468,7 @@ export type CustomersCountriesCountData = {
         /**
          * Filter by customers with resources.
          */
-        has_resources?: string;
+        has_resources?: boolean;
         /**
          * Filter by customers that are call managing organizations.
          */
@@ -71690,6 +71753,18 @@ export type FinancialReportsListData = {
          */
         customer_uuid?: string;
         /**
+         * Filter by customers with resources.
+         */
+        has_resources?: boolean;
+        /**
+         * Filter by customers that are call managing organizations.
+         */
+        is_call_managing_organization?: boolean;
+        /**
+         * Filter by customers that are service providers.
+         */
+        is_service_provider?: boolean;
+        /**
          * Filter by month.
          */
         month?: number;
@@ -71734,6 +71809,10 @@ export type FinancialReportsListData = {
          */
         query?: string;
         registration_code?: string;
+        /**
+         * Filter by service provider UUID.
+         */
+        service_provider_uuid?: string;
         /**
          * Slug
          */
@@ -71784,6 +71863,18 @@ export type FinancialReportsCountData = {
          */
         customer_uuid?: string;
         /**
+         * Filter by customers with resources.
+         */
+        has_resources?: boolean;
+        /**
+         * Filter by customers that are call managing organizations.
+         */
+        is_call_managing_organization?: boolean;
+        /**
+         * Filter by customers that are service providers.
+         */
+        is_service_provider?: boolean;
+        /**
          * Filter by month.
          */
         month?: number;
@@ -71828,6 +71919,10 @@ export type FinancialReportsCountData = {
          */
         query?: string;
         registration_code?: string;
+        /**
+         * Filter by service provider UUID.
+         */
+        service_provider_uuid?: string;
         /**
          * Slug
          */
@@ -100792,6 +100887,18 @@ export type MarketplaceServiceProvidersCustomersListData = {
         current_user_has_role?: Array<string>;
         field?: Array<MarketplaceProviderCustomerFieldEnum>;
         /**
+         * Filter by customers with resources.
+         */
+        has_resources?: boolean;
+        /**
+         * Filter by customers that are call managing organizations.
+         */
+        is_call_managing_organization?: boolean;
+        /**
+         * Filter by customers that are service providers.
+         */
+        is_service_provider?: boolean;
+        /**
          * Name
          */
         name?: string;
@@ -100828,6 +100935,10 @@ export type MarketplaceServiceProvidersCustomersListData = {
          */
         query?: string;
         registration_code?: string;
+        /**
+         * Filter by service provider UUID.
+         */
+        service_provider_uuid?: string;
         /**
          * Slug
          */
@@ -100868,6 +100979,18 @@ export type MarketplaceServiceProvidersCustomersCountData = {
          */
         current_user_has_role?: Array<string>;
         /**
+         * Filter by customers with resources.
+         */
+        has_resources?: boolean;
+        /**
+         * Filter by customers that are call managing organizations.
+         */
+        is_call_managing_organization?: boolean;
+        /**
+         * Filter by customers that are service providers.
+         */
+        is_service_provider?: boolean;
+        /**
          * Name
          */
         name?: string;
@@ -100904,6 +101027,10 @@ export type MarketplaceServiceProvidersCustomersCountData = {
          */
         query?: string;
         registration_code?: string;
+        /**
+         * Filter by service provider UUID.
+         */
+        service_provider_uuid?: string;
         /**
          * Slug
          */
@@ -102699,6 +102826,18 @@ export type MarketplaceServiceProvidersUserCustomersListData = {
         current_user_has_role?: Array<string>;
         field?: Array<MarketplaceProviderCustomerFieldEnum>;
         /**
+         * Filter by customers with resources.
+         */
+        has_resources?: boolean;
+        /**
+         * Filter by customers that are call managing organizations.
+         */
+        is_call_managing_organization?: boolean;
+        /**
+         * Filter by customers that are service providers.
+         */
+        is_service_provider?: boolean;
+        /**
          * Name
          */
         name?: string;
@@ -102735,6 +102874,10 @@ export type MarketplaceServiceProvidersUserCustomersListData = {
          */
         query?: string;
         registration_code?: string;
+        /**
+         * Filter by service provider UUID.
+         */
+        service_provider_uuid?: string;
         /**
          * Slug
          */
@@ -102779,6 +102922,18 @@ export type MarketplaceServiceProvidersUserCustomersCountData = {
          */
         current_user_has_role?: Array<string>;
         /**
+         * Filter by customers with resources.
+         */
+        has_resources?: boolean;
+        /**
+         * Filter by customers that are call managing organizations.
+         */
+        is_call_managing_organization?: boolean;
+        /**
+         * Filter by customers that are service providers.
+         */
+        is_service_provider?: boolean;
+        /**
          * Name
          */
         name?: string;
@@ -102815,6 +102970,10 @@ export type MarketplaceServiceProvidersUserCustomersCountData = {
          */
         query?: string;
         registration_code?: string;
+        /**
+         * Filter by service provider UUID.
+         */
+        service_provider_uuid?: string;
         /**
          * Slug
          */
