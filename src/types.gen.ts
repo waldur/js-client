@@ -7786,6 +7786,17 @@ export type ChecklistCompletionReviewer = {
     readonly review_trigger_summary: Array<unknown>;
 };
 
+export type ChecklistDuplicateRequest = {
+    /**
+     * Name of the copy; '<name> (copy)' when left out. A name already in use gets the organization's name or a number added.
+     */
+    name?: string;
+    /**
+     * Organization the copy belongs to, empty for one the whole portal shares; the original's when left out.
+     */
+    customer?: string | null;
+};
+
 export type ChecklistInfo = {
     readonly uuid: string;
     readonly name: string;
@@ -65264,6 +65275,10 @@ export type ChecklistsAdminListData = {
          */
         customer_uuid?: string;
         /**
+         * Application and step forms no call owns: the templates a call's forms start from.
+         */
+        is_form_template?: boolean;
+        /**
          * Checklists the whole portal shares (no organization)
          */
         is_shared?: boolean;
@@ -65306,6 +65321,10 @@ export type ChecklistsAdminCountData = {
          * Checklists of this organization
          */
         customer_uuid?: string;
+        /**
+         * Application and step forms no call owns: the templates a call's forms start from.
+         */
+        is_form_template?: boolean;
         /**
          * Checklists the whole portal shares (no organization)
          */
@@ -65813,7 +65832,7 @@ export type ChecklistsAdminUpdateResponses = {
 export type ChecklistsAdminUpdateResponse = ChecklistsAdminUpdateResponses[keyof ChecklistsAdminUpdateResponses];
 
 export type ChecklistsAdminDuplicateData = {
-    body?: never;
+    body?: ChecklistDuplicateRequest;
     path: {
         uuid: string;
     };
@@ -65849,6 +65868,10 @@ export type ChecklistsAdminChecklistQuestionsData = {
          * Checklists of this organization
          */
         customer_uuid?: string;
+        /**
+         * Application and step forms no call owns: the templates a call's forms start from.
+         */
+        is_form_template?: boolean;
         /**
          * Checklists the whole portal shares (no organization)
          */
@@ -65894,6 +65917,10 @@ export type ChecklistsAdminReorderData = {
          * Checklists of this organization
          */
         customer_uuid?: string;
+        /**
+         * Application and step forms no call owns: the templates a call's forms start from.
+         */
+        is_form_template?: boolean;
         /**
          * Checklists the whole portal shares (no organization)
          */

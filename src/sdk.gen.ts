@@ -4727,7 +4727,7 @@ export const checklistsAdminUpdate = <ThrowOnError extends boolean = true>(optio
 });
 
 /**
- * Copy the checklist, with its questions, their options and their conditions, as '<name> (copy)'. Answers are not copied.
+ * Copy the checklist, with its questions, their options and their conditions, as '<name> (copy)' or the name given, for the same organization or the one given. A name already in use gets the organization's name or a number added. Answers are not copied. Only staff can copy one with a condition on another checklist.
  */
 export const checklistsAdminDuplicate = <ThrowOnError extends boolean = true>(options: Options<ChecklistsAdminDuplicateData, ThrowOnError>) => (options.client ?? client).post<ChecklistsAdminDuplicateResponses, unknown, ThrowOnError>({
     security: [
@@ -4735,7 +4735,11 @@ export const checklistsAdminDuplicate = <ThrowOnError extends boolean = true>(op
         { scheme: 'bearer', type: 'http' }
     ],
     url: '/api/checklists-admin/{uuid}/duplicate/',
-    ...options
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
 });
 
 /**
