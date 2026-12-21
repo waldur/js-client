@@ -33770,6 +33770,10 @@ export type PatchedQuestionAdminRequest = {
      * Answer value(s) to required_when_question that make this question required. Not used by the not_empty operator.
      */
     required_when_value?: unknown;
+    /**
+     * Questions of the same checklist whose answers this NUMBER question adds up: NUMBER, RATING, or SINGLE_SELECT questions whose options are all numbers. Its answer is worked out whenever one of them is saved, and cannot be given directly. Empty for a question answered as usual.
+     */
+    sum_of?: Array<string>;
     description?: string;
     /**
      * Additional guidance text visible to users when answering and reviewing
@@ -39857,6 +39861,10 @@ export type Question = {
      * Answer value(s) to required_when_question that make this question required. Not used by the not_empty operator.
      */
     required_when_value?: unknown;
+    /**
+     * Questions of the same checklist whose answers this NUMBER question adds up: NUMBER, RATING, or SINGLE_SELECT questions whose options are all numbers. Its answer is worked out whenever one of them is saved, and cannot be given directly. Empty for a question answered as usual.
+     */
+    sum_of?: Array<string>;
     description?: string;
     /**
      * Additional guidance text visible to users when answering and reviewing
@@ -40019,6 +40027,10 @@ export type QuestionAdmin = {
      * Answer value(s) to required_when_question that make this question required. Not used by the not_empty operator.
      */
     required_when_value?: unknown;
+    /**
+     * Questions of the same checklist whose answers this NUMBER question adds up: NUMBER, RATING, or SINGLE_SELECT questions whose options are all numbers. Its answer is worked out whenever one of them is saved, and cannot be given directly. Empty for a question answered as usual.
+     */
+    sum_of?: Array<string>;
     description?: string;
     /**
      * Additional guidance text visible to users when answering and reviewing
@@ -40189,6 +40201,10 @@ export type QuestionAdminRequest = {
      * Answer value(s) to required_when_question that make this question required. Not used by the not_empty operator.
      */
     required_when_value?: unknown;
+    /**
+     * Questions of the same checklist whose answers this NUMBER question adds up: NUMBER, RATING, or SINGLE_SELECT questions whose options are all numbers. Its answer is worked out whenever one of them is saved, and cannot be given directly. Empty for a question answered as usual.
+     */
+    sum_of?: Array<string>;
     description?: string;
     /**
      * Additional guidance text visible to users when answering and reviewing
@@ -40451,6 +40467,10 @@ export type QuestionWithAnswer = {
      */
     required_when_operator: ChecklistOperators;
     readonly required_when_value: unknown;
+    /**
+     * Questions of the same checklist whose answers this NUMBER question adds up: NUMBER, RATING, or SINGLE_SELECT questions whose options are all numbers. Its answer is worked out whenever one of them is saved, and cannot be given directly. Empty for a question answered as usual.
+     */
+    readonly sum_of: Array<string>;
     readonly order: number;
     existing_answer: Answer | null;
     readonly question_options: Array<unknown> | null;
@@ -40599,6 +40619,10 @@ export type QuestionWithAnswerReviewer = {
      */
     required_when_operator: ChecklistOperators;
     readonly required_when_value: unknown;
+    /**
+     * Questions of the same checklist whose answers this NUMBER question adds up: NUMBER, RATING, or SINGLE_SELECT questions whose options are all numbers. Its answer is worked out whenever one of them is saved, and cannot be given directly. Empty for a question answered as usual.
+     */
+    readonly sum_of: Array<string>;
     readonly order: number;
     existing_answer: Answer | null;
     readonly question_options: Array<unknown> | null;
