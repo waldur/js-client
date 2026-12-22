@@ -1889,6 +1889,36 @@ export type ApplicantResponseEnum = 'accepted' | 'declined';
 
 export type ApplicantVisibilityTimingEnum = 'on_completion' | 'at_results_publication';
 
+export type ApplyCallTemplateRequest = {
+    /**
+     * Published call template to take the workflow from.
+     */
+    template: string;
+    /**
+     * Agree to have the call start evaluation at the cut-off when the template has steps run once per round, which need it. Without it such a template is refused on a call that starts evaluation on submission; other templates never change the setting.
+     */
+    set_evaluation_start?: boolean;
+};
+
+export type ApplyCallTemplateResponse = {
+    template_uuid: string;
+    template_name: string;
+    template_version: number;
+    /**
+     * Whether the call now starts evaluation at the cut-off instead.
+     */
+    evaluation_start_changed: boolean;
+    /**
+     * The call's own settings that differ from the template's, which stayed as they were: old is the template's value, new the call's.
+     */
+    settings: Array<WorkflowFieldChange>;
+    /**
+     * The domain panels that differ from the template's, which stayed as they were: removed is one only the template has.
+     */
+    panels: Array<WorkflowEntityChange>;
+    warnings: Array<string>;
+};
+
 export type ApplyComponentRequest = {
     component: string;
     field: AgentComponentFieldEnum;
@@ -8189,7 +8219,6 @@ export type CompleteRoundResponse = {
      */
     readonly adopted_at: string | null;
     readonly url: string;
-    readonly proposals: Array<ProtectedProposalList>;
     readonly panel_chair_uuid: string | null;
     readonly panel_chair_name: string | null;
     readonly panel_vice_chair_uuid: string | null;
@@ -8203,10 +8232,6 @@ export type CompleteRoundResponse = {
      * Whether the round holds any proposal, in any state. A round with proposals cannot be deleted. Unlike the proposals list, which leaves out what the viewer may not see, this counts every one.
      */
     readonly has_proposals: boolean;
-    /**
-     * The call's enabled steps in this round: the due date of each there, how many proposals stand before, at and parked on it, and for a step run once per round its opening and round reports.
-     */
-    readonly round_steps: Array<RoundStep>;
     /**
      * Why results were published while some proposals of the round still had no decision.
      */
@@ -8225,6 +8250,11 @@ export type CompleteRoundResponse = {
      * Proposals without a decision whose rejection failed. The round stays open; completing it again retries them.
      */
     readonly failed_proposals: Array<PublishRoundResultsFailure>;
+    /**
+     * The call's enabled steps in this round: the due date of each there, how many proposals stand before, at and parked on it, and for a step run once per round its opening and round reports.
+     */
+    readonly round_steps: Array<RoundStep>;
+    readonly proposals: Array<ProtectedProposalList>;
 };
 
 export type CompleteRoundWorkflowStepRequest = {
@@ -10618,10 +10648,6 @@ export type Customer = {
      */
     readonly projects_count: number;
     /**
-     * Number of users with access to this organization
-     */
-    readonly users_count: number;
-    /**
      * External ID of the sponsor covering the costs
      */
     sponsor_number?: number | null;
@@ -10723,6 +10749,10 @@ export type Customer = {
      * Template for project slugs. Supports: {customer_slug}, {project_name}, {year}, {month}, {counter}, {counter_padded}. Default: slugified project name
      */
     project_slug_template?: string | null;
+    /**
+     * Number of users with access to this organization
+     */
+    readonly users_count: number;
     billing_price_estimate: NestedPriceEstimate;
     readonly is_service_provider: boolean;
     readonly service_provider_uuid: string | null;
@@ -22563,16 +22593,6 @@ export type MyNotification = {
     readonly body_html: string;
     readonly seen_at: string | null;
     /**
-     * The type of the object the notification is about, as
-     * ``app_label.model``; null unless the caller may see the object.
-     */
-    readonly scope_type: string | null;
-    /**
-     * The uuid of the object the notification is about; null unless the
-     * caller may see the object.
-     */
-    readonly scope_uuid: string;
-    /**
      * Whether a secret the notification carried (a password, a token, a link with one) was removed from the subject or a body stored here: the mail itself has it.
      */
     readonly redacted: boolean;
@@ -22584,6 +22604,14 @@ export type MyNotification = {
      * Shown because it was sent to the user's address, not recorded for the user: read-only, and its email is the user's own address, whoever else received it.
      */
     readonly matched_by_address: boolean;
+    /**
+     * The type of the object the notification is about, as ``app_label.model``; null unless the caller may see the object.
+     */
+    readonly scope_type: string | null;
+    /**
+     * The uuid of the object the notification is about; null unless the caller may see the object.
+     */
+    readonly scope_uuid: string | null;
 };
 
 export type MyTask = {
@@ -23833,16 +23861,6 @@ export type NotificationDelivery = {
     readonly body_html: string;
     readonly seen_at: string | null;
     /**
-     * The type of the object the notification is about, as
-     * ``app_label.model``; null unless the caller may see the object.
-     */
-    readonly scope_type: string | null;
-    /**
-     * The uuid of the object the notification is about; null unless the
-     * caller may see the object.
-     */
-    readonly scope_uuid: string;
-    /**
      * Whether a secret the notification carried (a password, a token, a link with one) was removed from the subject or a body stored here: the mail itself has it.
      */
     readonly redacted: boolean;
@@ -23850,6 +23868,14 @@ export type NotificationDelivery = {
     readonly user_username: string | null;
     readonly email_log_uuid: string | null;
     readonly message_id: string;
+    /**
+     * The type of the object the notification is about, as ``app_label.model``; null unless the caller may see the object.
+     */
+    readonly scope_type: string | null;
+    /**
+     * The uuid of the object the notification is about; null unless the caller may see the object.
+     */
+    readonly scope_uuid: string | null;
 };
 
 export type NotificationDeliveryStatusEnum = 'sent' | 'failed' | 'disabled' | 'opted_out';
@@ -27370,7 +27396,6 @@ export type OpenStackBackup = {
      */
     readonly instance: string;
     readonly instance_name: string;
-    readonly instance_marketplace_uuid: string;
     readonly restorations: Array<OpenStackBackupRestoration>;
     readonly instance_security_groups: Array<OpenStackNestedSecurityGroup>;
     readonly instance_ports: Array<OpenStackNestedPort>;
@@ -27389,6 +27414,7 @@ export type OpenStackBackup = {
     readonly marketplace_resource_state: string | null;
     readonly is_usage_based: boolean | null;
     readonly is_limit_based: boolean | null;
+    readonly instance_marketplace_uuid: string;
 };
 
 export type OpenStackBackupRequest = {
@@ -29112,7 +29138,6 @@ export type OpenStackSnapshot = {
     };
     readonly runtime_state: string;
     readonly source_volume_name: string;
-    readonly source_volume_marketplace_uuid: string;
     readonly action: string;
     readonly action_details: {
         [key: string]: unknown;
@@ -29136,6 +29161,7 @@ export type OpenStackSnapshot = {
     readonly marketplace_resource_state: string | null;
     readonly is_usage_based: boolean | null;
     readonly is_limit_based: boolean | null;
+    readonly source_volume_marketplace_uuid: string;
 };
 
 export type OpenStackSnapshotBackup = {
@@ -29563,7 +29589,6 @@ export type OpenStackVolume = {
      */
     readonly instance: string | null;
     readonly instance_name: string;
-    readonly instance_marketplace_uuid: string;
     tenant: string;
     readonly tenant_uuid: string;
     readonly extend_enabled: boolean;
@@ -29580,6 +29605,7 @@ export type OpenStackVolume = {
     readonly marketplace_resource_state: string | null;
     readonly is_usage_based: boolean | null;
     readonly is_limit_based: boolean | null;
+    readonly instance_marketplace_uuid: string;
 };
 
 export type OpenStackVolumeAvailabilityZone = {
@@ -35777,10 +35803,6 @@ export type Project = {
     is_industry?: boolean;
     image?: string | null;
     /**
-     * Answers to the customer's project-metadata checklist (read-only): the latest answer per question.
-     */
-    readonly project_metadata: Array<ProjectMetadataAnswer>;
-    /**
      * Maximum number of service accounts allowed
      */
     readonly max_service_accounts: number | null;
@@ -35849,6 +35871,10 @@ export type Project = {
      * Domain code (e.g. '1'). Auto-derived if left blank.
      */
     readonly science_domain_code: string;
+    /**
+     * Answers to the customer's project-metadata checklist (read-only): the latest answer per question.
+     */
+    readonly project_metadata: Array<ProjectMetadataAnswer>;
     billing_price_estimate: NestedPriceEstimate;
     readonly project_credit: number | null;
     readonly marketplace_resource_count: {
@@ -38106,7 +38132,7 @@ export type ProtectedCall = {
     readonly template_uuid: string | null;
     readonly template_name: string | null;
     /**
-     * Version of the template the call was created from.
+     * Version of the template the call was created from, or last given.
      */
     readonly template_version: number | null;
     /**
@@ -38336,7 +38362,6 @@ export type ProtectedRound = {
      */
     readonly adopted_at: string | null;
     readonly url: string;
-    readonly proposals: Array<ProtectedProposalList>;
     readonly panel_chair_uuid: string | null;
     readonly panel_chair_name: string | null;
     readonly panel_vice_chair_uuid: string | null;
@@ -38351,10 +38376,6 @@ export type ProtectedRound = {
      */
     readonly has_proposals: boolean;
     /**
-     * The call's enabled steps in this round: the due date of each there, how many proposals stand before, at and parked on it, and for a step run once per round its opening and round reports.
-     */
-    readonly round_steps: Array<RoundStep>;
-    /**
      * Why results were published while some proposals of the round still had no decision.
      */
     readonly results_forced_reason: string | null;
@@ -38364,6 +38385,11 @@ export type ProtectedRound = {
      * Overrides the call's rule for proposals still without a decision when the round is completed. Empty: the call's rule applies.
      */
     undecided_at_round_completion?: UndecidedAtRoundCompletionEnum | BlankEnum | NullEnum | null;
+    /**
+     * The call's enabled steps in this round: the due date of each there, how many proposals stand before, at and parked on it, and for a step run once per round its opening and round reports.
+     */
+    readonly round_steps: Array<RoundStep>;
+    readonly proposals: Array<ProtectedProposalList>;
 };
 
 export type ProtectedRoundRequest = {
@@ -39649,7 +39675,6 @@ export type PublishRoundResultsResponse = {
      */
     readonly adopted_at: string | null;
     readonly url: string;
-    readonly proposals: Array<ProtectedProposalList>;
     readonly panel_chair_uuid: string | null;
     readonly panel_chair_name: string | null;
     readonly panel_vice_chair_uuid: string | null;
@@ -39664,10 +39689,6 @@ export type PublishRoundResultsResponse = {
      */
     readonly has_proposals: boolean;
     /**
-     * The call's enabled steps in this round: the due date of each there, how many proposals stand before, at and parked on it, and for a step run once per round its opening and round reports.
-     */
-    readonly round_steps: Array<RoundStep>;
-    /**
      * Why results were published while some proposals of the round still had no decision.
      */
     readonly results_forced_reason: string | null;
@@ -39681,6 +39702,11 @@ export type PublishRoundResultsResponse = {
      * Proposals whose held decision could not be carried out. They stay held; publishing the round's results again retries them.
      */
     readonly failed_proposals: Array<PublishRoundResultsFailure>;
+    /**
+     * The call's enabled steps in this round: the due date of each there, how many proposals stand before, at and parked on it, and for a step run once per round its opening and round reports.
+     */
+    readonly round_steps: Array<RoundStep>;
+    readonly proposals: Array<ProtectedProposalList>;
 };
 
 export type PublishingMetrics = {
@@ -41368,7 +41394,6 @@ export type RancherNode = {
     instance: string;
     readonly instance_name: string;
     readonly instance_uuid: string;
-    readonly instance_marketplace_uuid: string;
     role: RancherNodeRoleEnum;
     readonly k8s_version: string;
     readonly docker_version: string;
@@ -41391,6 +41416,7 @@ export type RancherNode = {
         [key: string]: unknown;
     };
     readonly runtime_state: string;
+    readonly instance_marketplace_uuid: string;
 };
 
 export type RancherNodeRoleEnum = 'agent' | 'server';
@@ -41995,7 +42021,6 @@ export type RemoteProject = {
      * Stable remote project identifier, e.g. 'u6ac.brics'.  Uniquely identifies the project on the remote portal and never changes.  Null while the project is pending first approval.
      */
     identifier?: string | null;
-    readonly resource_uuid: string | null;
     readonly resource_name: string | null;
     state?: RemoteProjectStateEnum;
     readonly state_display: string;
@@ -42043,6 +42068,7 @@ export type RemoteProject = {
     last_contact_time?: string | null;
     readonly created: string;
     readonly modified: string;
+    readonly resource_uuid: string | null;
 };
 
 export type RemoteProjectAllocationEntry = {
@@ -46224,6 +46250,37 @@ export type RoundStepProposalResult = {
     detail: string;
     proposal_state?: string;
     current_step_name?: string | null;
+};
+
+export type RoundStepRequest = {
+    /**
+     * The step's record in the round, once it has a due date or was opened there; null before.
+     */
+    round_step_uuid: string | null;
+    has_discussion: boolean;
+    step_uuid: string;
+    step_key: string;
+    step_name: string;
+    step_kind: string;
+    order: number;
+    round_scoped: boolean;
+    has_reports: boolean;
+    due_at: string | null;
+    opened_at: string | null;
+    /**
+     * Proposals of the round standing at the step now.
+     */
+    proposals_at_step: number;
+    /**
+     * Proposals of the round still to reach the step.
+     */
+    proposals_before_step: number;
+    /**
+     * Proposals parked on the step once completed, waiting to be moved on.
+     */
+    proposals_awaiting_advance: number;
+    reports_total: number;
+    reports_submitted: number;
 };
 
 export type RoundTeamCopyRequest = {
@@ -50982,7 +51039,6 @@ export type User = {
      */
     notifications_enabled?: boolean;
     preferred_language?: string;
-    readonly permissions: Array<Permission>;
     readonly requested_email: string | null;
     affiliations?: Array<string>;
     first_name?: string;
@@ -51085,6 +51141,7 @@ export type User = {
     readonly details: {
         [key: string]: unknown;
     };
+    readonly permissions: Array<Permission>;
     readonly has_passkey: boolean;
     readonly passkey_count: number;
 };
@@ -51256,12 +51313,6 @@ export type UserAuthToken = {
 
 export type UserChecklistCompletion = {
     readonly uuid: string;
-    offering_user: UserChecklistCompletionOfferingUser | null;
-    readonly offering_user_uuid: string | null;
-    readonly offering_name: string | null;
-    readonly offering_uuid: string | null;
-    readonly customer_provider_uuid: string | null;
-    readonly customer_provider_name: string | null;
     readonly checklist_uuid: string;
     readonly checklist_name: string;
     readonly checklist_description: string;
@@ -51269,8 +51320,6 @@ export type UserChecklistCompletion = {
      * Whether all required questions have been answered
      */
     readonly is_completed: boolean;
-    readonly completion_percentage: number;
-    readonly unanswered_required_questions: number;
     /**
      * Whether any answers triggered review requirements
      */
@@ -51286,6 +51335,14 @@ export type UserChecklistCompletion = {
     readonly review_notes: string;
     readonly created: string;
     readonly modified: string;
+    offering_user: UserChecklistCompletionOfferingUser | null;
+    readonly offering_user_uuid: string | null;
+    readonly offering_name: string | null;
+    readonly offering_uuid: string | null;
+    readonly customer_provider_uuid: string | null;
+    readonly customer_provider_name: string | null;
+    readonly completion_percentage: number;
+    readonly unanswered_required_questions: number;
 };
 
 export type UserChecklistCompletionOfferingUser = {
@@ -51483,7 +51540,6 @@ export type UserMe = {
      */
     notifications_enabled?: boolean;
     preferred_language?: string;
-    readonly permissions: Array<MePermission>;
     readonly requested_email: string | null;
     affiliations?: Array<string>;
     first_name?: string;
@@ -51613,6 +51669,7 @@ export type UserMe = {
      * The micro-apps this user may open that collect feedback.
      */
     readonly micro_app_feedback: Array<string>;
+    readonly permissions: Array<MePermission>;
     readonly has_passkey: boolean;
     readonly passkey_count: number;
     /**
@@ -51661,11 +51718,11 @@ export type UserOfferingConsent = {
     readonly offering_url: string;
     readonly modified: string;
     readonly has_consent: boolean;
-    readonly requires_reconsent: boolean;
     /**
      * List of user attributes that will be shared with service provider
      */
     readonly collected_attributes: Array<string>;
+    readonly requires_reconsent: boolean;
 };
 
 export type UserOfferingConsentCreate = {
@@ -53001,7 +53058,7 @@ export type WorkflowDiffTemplate = {
     uuid: string;
     name: string;
     /**
-     * The version the call was created from.
+     * The version the call was created from or last given.
      */
     version: number | null;
     latest_version: number;
@@ -53426,7 +53483,7 @@ export type WorkflowVersionDetail = {
     };
 };
 
-export type WorkflowVersionReason = 'created' | 'created_from_template' | 'imported' | 'duplicated' | 'edited' | 'activated';
+export type WorkflowVersionReason = 'created' | 'created_from_template' | 'applied_template' | 'imported' | 'duplicated' | 'edited' | 'activated';
 
 export type WorkflowVersionSummary = {
     behaviour?: number;
@@ -130320,6 +130377,21 @@ export type ProposalProtectedCallsAffinityMatrixRetrieveResponses = {
 };
 
 export type ProposalProtectedCallsAffinityMatrixRetrieveResponse = ProposalProtectedCallsAffinityMatrixRetrieveResponses[keyof ProposalProtectedCallsAffinityMatrixRetrieveResponses];
+
+export type ProposalProtectedCallsApplyTemplateData = {
+    body: ApplyCallTemplateRequest;
+    path: {
+        uuid: string;
+    };
+    query?: never;
+    url: '/api/proposal-protected-calls/{uuid}/apply_template/';
+};
+
+export type ProposalProtectedCallsApplyTemplateResponses = {
+    200: ApplyCallTemplateResponse;
+};
+
+export type ProposalProtectedCallsApplyTemplateResponse = ProposalProtectedCallsApplyTemplateResponses[keyof ProposalProtectedCallsApplyTemplateResponses];
 
 export type ProposalProtectedCallsArchiveData = {
     body?: ArchiveCallRequest;
