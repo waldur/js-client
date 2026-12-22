@@ -16586,7 +16586,7 @@ export type GenerateSuggestionsRequestRequest = {
     /**
      * What content to match reviewers against
      */
-    source?: GenerateSuggestionsRequestSourceEnum;
+    source?: SourceTypeEnum;
     /**
      * Specific proposal UUIDs to match against (for selected_proposals source)
      */
@@ -16604,8 +16604,6 @@ export type GenerateSuggestionsRequestRequest = {
      */
     min_affinity_threshold?: number;
 };
-
-export type GenerateSuggestionsRequestSourceEnum = 'call_description' | 'all_proposals' | 'selected_proposals' | 'custom_keywords';
 
 export type GenerateSuggestionsResponse = {
     suggestions_created: number;
@@ -18551,9 +18549,7 @@ export type Invoice = {
     readonly compensations: number;
     readonly incurred_costs: number;
     /**
-     * What the volume discount lines take off, as a negative amount like
-     * `compensations`. Already part of `price` and `incurred_costs`; on an
-     * open invoice the lines are estimates.
+     * What the volume discount lines take off, as a negative amount like `compensations`. Already part of `price` and `incurred_costs`; on an open invoice the lines are estimates.
      */
     readonly volume_discounts: number;
 };
@@ -24281,6 +24277,14 @@ export type OfferingAssessment = {
     requested_offering_uuid: string;
     offering_uuid: string;
     offering_name: string;
+    /**
+     * Whether this is a further assessment of an offering whose own slot holds another.
+     */
+    is_additional: boolean;
+    /**
+     * Who wrote the assessment. Null while nobody has, and for a reader who may not know who contributed.
+     */
+    readonly contributor_full_name: string | null;
     status: StepContributionStatus;
     outcome: ContributionOutcomeEnum | BlankEnum;
     conditions: string;
@@ -26526,7 +26530,7 @@ export type OfferingThumbnailRequest = {
     thumbnail: Blob | File;
 };
 
-export type OfferingTypeEnum = 'Support.OfferingTemplate' | 'Marketplace.Booking' | 'Marketplace.Basic' | 'OpenStack.Tenant' | 'OpenStack.Instance' | 'OpenStack.Volume' | 'Marketplace.Rancher' | 'VMware.VirtualMachine' | 'Waldur.RemoteOffering' | 'Marketplace.Script' | 'Marketplace.SiteAgent' | 'Marketplace.Slurm';
+export type OfferingTypeEnum = 'Support.OfferingTemplate' | 'Marketplace.Booking' | 'Marketplace.Basic' | 'OpenStack.Tenant' | 'OpenStack.Instance' | 'OpenStack.Volume' | 'Marketplace.Rancher' | 'VMware.VirtualMachine' | 'Waldur.RemoteOffering' | 'Marketplace.Script' | 'Marketplace.SiteAgent' | 'Marketplace.OpenPortal' | 'Marketplace.OpenPortalRemote' | 'LEXIS' | 'Marketplace.Slurm';
 
 export type OfferingTypeUpdateRequest = {
     type: OfferingTypeUpdateTypeEnum;
@@ -37933,10 +37937,6 @@ export type ProtectedCall = {
     readonly rounds: Array<NestedRound>;
     readonly documents: Array<CallDocument>;
     readonly resource_templates: Array<CallResourceTemplate>;
-    /**
-     * What a proposal may request of each component of the call's accepted offerings, in the component's unit and per its limit period.
-     */
-    readonly component_rules: Array<CallOfferingComponentBounds>;
     fixed_duration_in_days?: number | null;
     /**
      * Durations, in months, the applicant chooses the project's length from. Empty offers no choice. Cannot be combined with fixed_duration_in_days. Proposals already submitted keep the length they asked for.
@@ -38139,6 +38139,10 @@ export type ProtectedCall = {
      * The template's current version.
      */
     readonly template_latest_version: number | null;
+    /**
+     * What a proposal may request of each component of the call's accepted offerings, in the component's unit and per its limit period.
+     */
+    readonly component_rules: Array<CallOfferingComponentBounds>;
 };
 
 export type ProtectedCallRequest = {
@@ -39357,10 +39361,6 @@ export type PublicCall = {
     readonly documents: Array<CallDocument>;
     readonly resource_templates: Array<CallResourceTemplate>;
     /**
-     * What a proposal may request of each component of the call's accepted offerings, in the component's unit and per its limit period.
-     */
-    readonly component_rules: Array<CallOfferingComponentBounds>;
-    /**
      * Fixed duration in days that applies to all proposals in this call
      */
     readonly fixed_duration_in_days: number | null;
@@ -39403,6 +39403,10 @@ export type PublicCall = {
      * Name given to the project an accepted proposal creates. Placeholders: {proposal_name}, {proposal_slug}, {call_prefix}, {call_slug}, {call_name}, {round_start}, {round_slug}, {org_slug}, {year}. Empty means {call_prefix} - {round_start} - {proposal_name}.
      */
     readonly project_name_template: string | null;
+    /**
+     * What a proposal may request of each component of the call's accepted offerings, in the component's unit and per its limit period.
+     */
+    readonly component_rules: Array<CallOfferingComponentBounds>;
 };
 
 export type PublicInvitation = {
@@ -49116,6 +49120,10 @@ export type StepContribution = {
     call_step_uuid: string;
     step_name: string;
     is_per_offering: boolean;
+    /**
+     * Whether this is a further assessment of an offering whose own slot holds another: shown with its author, it decides nothing.
+     */
+    is_additional: boolean;
     readonly requested_offering_uuid: string | null;
     readonly offering_uuid: string | null;
     readonly offering_name: string | null;
@@ -49185,6 +49193,10 @@ export type StepContributionWithAnswers = {
     call_step_uuid: string;
     step_name: string;
     is_per_offering: boolean;
+    /**
+     * Whether this is a further assessment of an offering whose own slot holds another: shown with its author, it decides nothing.
+     */
+    is_additional: boolean;
     readonly requested_offering_uuid: string | null;
     readonly offering_uuid: string | null;
     readonly offering_name: string | null;
