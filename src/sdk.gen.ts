@@ -28503,7 +28503,7 @@ export const openportalUnmanagedProjectsMoveProject = <ThrowOnError extends bool
 /**
  * Recover a soft-deleted project
  *
- * Recovers a soft-deleted (terminated) project, making it active again. Provides options to restore previous team members automatically (staff-only) or send them new invitations.
+ * Recovers a soft-deleted (terminated) project, making it active again. A project whose end date, with its grace period, has passed needs a later end_date. Provides options to restore previous team members automatically (staff-only) or send them new invitations.
  */
 export const openportalUnmanagedProjectsRecover = <ThrowOnError extends boolean = true>(options: Options<OpenportalUnmanagedProjectsRecoverData, ThrowOnError>) => (options.client ?? client).post<OpenportalUnmanagedProjectsRecoverResponses, unknown, ThrowOnError>({
     security: [
@@ -34389,7 +34389,7 @@ export const projectsMoveProject = <ThrowOnError extends boolean = true>(options
 /**
  * Recover a soft-deleted project
  *
- * Recovers a soft-deleted (terminated) project, making it active again. Provides options to restore previous team members automatically (staff-only) or send them new invitations.
+ * Recovers a soft-deleted (terminated) project, making it active again. A project whose end date, with its grace period, has passed needs a later end_date. Provides options to restore previous team members automatically (staff-only) or send them new invitations.
  */
 export const projectsRecover = <ThrowOnError extends boolean = true>(options: Options<ProjectsRecoverData, ThrowOnError>) => (options.client ?? client).post<ProjectsRecoverResponses, unknown, ThrowOnError>({
     security: [
