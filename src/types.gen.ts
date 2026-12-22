@@ -49131,6 +49131,10 @@ export type StepContribution = {
     readonly recommended_limits: {
         [key: string]: number;
     } | null;
+    /**
+     * The component types the offering's team may recommend an amount of, sorted: those the offering bills by the limit under the call's plan and the proposal requests an amount of. Null whenever recommended_limits is.
+     */
+    readonly recommendable_components: Array<string> | null;
     comment: string;
     readonly review_uuid: string | null;
     /**
@@ -49141,6 +49145,10 @@ export type StepContribution = {
      * The deadline of its step; due_at later than it is an extension.
      */
     step_deadline: string | null;
+    /**
+     * Whether the call's managers gave the contribution more time: a due date of its own, later than its step's deadline. A date left behind by a step whose deadline moved without it is not an extension.
+     */
+    readonly is_extended: boolean;
     submitted_at: string | null;
     readonly can_fill: boolean;
     readonly checklist_completed: boolean;
@@ -49192,6 +49200,10 @@ export type StepContributionWithAnswers = {
     readonly recommended_limits: {
         [key: string]: number;
     } | null;
+    /**
+     * The component types the offering's team may recommend an amount of, sorted: those the offering bills by the limit under the call's plan and the proposal requests an amount of. Null whenever recommended_limits is.
+     */
+    readonly recommendable_components: Array<string> | null;
     comment: string;
     readonly review_uuid: string | null;
     /**
@@ -49202,6 +49214,10 @@ export type StepContributionWithAnswers = {
      * The deadline of its step; due_at later than it is an extension.
      */
     step_deadline: string | null;
+    /**
+     * Whether the call's managers gave the contribution more time: a due date of its own, later than its step's deadline. A date left behind by a step whose deadline moved without it is not an extension.
+     */
+    readonly is_extended: boolean;
     submitted_at: string | null;
     readonly can_fill: boolean;
     readonly checklist_completed: boolean;
