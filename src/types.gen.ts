@@ -33807,6 +33807,10 @@ export type PatchedQuestionAdminRequest = {
      * Questions of the same checklist whose answers this NUMBER question adds up: NUMBER, RATING, or SINGLE_SELECT questions whose options are all numbers. Its answer is worked out whenever one of them is saved, and cannot be given directly. Empty for a question answered as usual.
      */
     sum_of?: Array<string>;
+    /**
+     * Question of an earlier step's form whose answer this question starts from while it has none. The step must be among the inputs of the step this question is asked at.
+     */
+    prefill_from?: string | null;
     description?: string;
     /**
      * Additional guidance text visible to users when answering and reviewing
@@ -39880,6 +39884,10 @@ export type Question = {
      * Questions of the same checklist whose answers this NUMBER question adds up: NUMBER, RATING, or SINGLE_SELECT questions whose options are all numbers. Its answer is worked out whenever one of them is saved, and cannot be given directly. Empty for a question answered as usual.
      */
     sum_of?: Array<string>;
+    /**
+     * Question of an earlier step's form whose answer this question starts from while it has none. The step must be among the inputs of the step this question is asked at.
+     */
+    prefill_from?: string | null;
     description?: string;
     /**
      * Additional guidance text visible to users when answering and reviewing
@@ -40046,6 +40054,10 @@ export type QuestionAdmin = {
      * Questions of the same checklist whose answers this NUMBER question adds up: NUMBER, RATING, or SINGLE_SELECT questions whose options are all numbers. Its answer is worked out whenever one of them is saved, and cannot be given directly. Empty for a question answered as usual.
      */
     sum_of?: Array<string>;
+    /**
+     * Question of an earlier step's form whose answer this question starts from while it has none. The step must be among the inputs of the step this question is asked at.
+     */
+    prefill_from?: string | null;
     description?: string;
     /**
      * Additional guidance text visible to users when answering and reviewing
@@ -40220,6 +40232,10 @@ export type QuestionAdminRequest = {
      * Questions of the same checklist whose answers this NUMBER question adds up: NUMBER, RATING, or SINGLE_SELECT questions whose options are all numbers. Its answer is worked out whenever one of them is saved, and cannot be given directly. Empty for a question answered as usual.
      */
     sum_of?: Array<string>;
+    /**
+     * Question of an earlier step's form whose answer this question starts from while it has none. The step must be among the inputs of the step this question is asked at.
+     */
+    prefill_from?: string | null;
     description?: string;
     /**
      * Additional guidance text visible to users when answering and reviewing
@@ -40392,13 +40408,23 @@ export type QuestionCondition = {
      */
     question_uuid: string;
     /**
-     * Description of the question this condition depends on, for display.
+     * Description of the question this condition depends on, for display. Empty for a question of another form.
      */
     question_description: string;
+    /**
+     * Empty for a condition on a question of another form.
+     */
     operator: string;
+    /**
+     * Null for a condition on a question of another form.
+     */
     required_value: {
         [key: string]: unknown;
     };
+    /**
+     * Whether a condition on a question of another form, an earlier step's, is met: that form's answers are not in this response. Null for a question of this form, whose answers decide.
+     */
+    is_met: boolean | null;
 };
 
 export type QuestionDependency = {
@@ -40454,6 +40480,19 @@ export type QuestionPlacementRequest = {
      * The section to show it under, or null for none.
      */
     section?: string | null;
+};
+
+export type QuestionPrefill = {
+    /**
+     * The answer to start from, as the question's own answer is stored.
+     */
+    answer_data: {
+        [key: string]: unknown;
+    };
+    /**
+     * Name of the earlier step the answer was given at.
+     */
+    step_name: string;
 };
 
 export type QuestionTypeEnum = 'boolean' | 'single_select' | 'multi_select' | 'text_input' | 'text_area' | 'number' | 'date' | 'file' | 'multiple_files' | 'phone_number' | 'year' | 'email' | 'url' | 'country' | 'rating' | 'datetime' | 'likert' | 'rich_text' | 'repeating_group' | 'title' | 'instructions' | 'section';
@@ -40603,6 +40642,10 @@ export type QuestionWithAnswer = {
      * The requesting user's profile value the question's autofill source names, to suggest as the answer. Null when the question has no autofill source or an answer, or the value is empty.
      */
     readonly autofill_value: string | null;
+    /**
+     * The answer an earlier step gave, to start this question from. Null unless the question is set to be pre-filled, has no answer yet and the requesting user fills in the form.
+     */
+    prefill: QuestionPrefill | null;
     /**
      * Keep the question's answers from the applicant team, such as a confidential note to the call team in an evaluation form. On a section it applies to every question in it.
      */
@@ -40755,6 +40798,10 @@ export type QuestionWithAnswerReviewer = {
      * The requesting user's profile value the question's autofill source names, to suggest as the answer. Null when the question has no autofill source or an answer, or the value is empty.
      */
     readonly autofill_value: string | null;
+    /**
+     * The answer an earlier step gave, to start this question from. Null unless the question is set to be pre-filled, has no answer yet and the requesting user fills in the form.
+     */
+    prefill: QuestionPrefill | null;
     /**
      * Keep the question's answers from the applicant team, such as a confidential note to the call team in an evaluation form. On a section it applies to every question in it.
      */
