@@ -24643,6 +24643,10 @@ export type OfferingDeliveryHealth = {
      * Whether a site agent of the offering receives requests to synchronize all of its resources.
      */
     takes_sync_requests: boolean;
+    /**
+     * Progress of the periodic sync of the offering's resources.
+     */
+    sync: ResourceSyncProgress;
 };
 
 export type OfferingDemand = {
@@ -44039,6 +44043,34 @@ export type ResourceSwitchReleaseRequest = {
     release_version: string;
     request_comment?: string;
 };
+
+export type ResourceSyncProgress = {
+    status: ResourceSyncProgressStatusEnum;
+    /**
+     * Resources kept in sync.
+     */
+    total: number;
+    /**
+     * Resources synced, or created, within the last two hours.
+     */
+    synced: number;
+    /**
+     * Resources the site agent synced within the last hour.
+     */
+    synced_last_hour: number;
+    /**
+     * Resources the site agent was asked to sync and has not confirmed yet.
+     */
+    unconfirmed: number;
+    /**
+     * Resources the next periodic runs will ask about.
+     */
+    due: number;
+    last_requested_at: string | null;
+    last_synced_at: string | null;
+};
+
+export type ResourceSyncProgressStatusEnum = 'up_to_date' | 'behind' | 'stalled' | 'not_served';
 
 export type ResourceTeamMember = {
     readonly url: string;

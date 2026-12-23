@@ -23179,7 +23179,7 @@ export const marketplaceSiteAgentConnectionStatsRetrieve = <ThrowOnError extends
 /**
  * Site agent delivery health per offering
  *
- * For each site agent offering: resources whose reported QoS disagrees with their pause or downscale, resources that never confirm the syncs asked of them, paused or downscaled resources that cannot be checked, and its agents with their version and last run. Read from what agents report; nothing is changed. Staff and support only.
+ * For each site agent offering: resources whose reported QoS disagrees with their pause or downscale, resources that never confirm the syncs asked of them, paused or downscaled resources that cannot be checked, the progress of the periodic resync, and its agents with their version and last run. Read from what agents report; nothing is changed. Staff and support only.
  */
 export const marketplaceSiteAgentDeliveryHealthList = <ThrowOnError extends boolean = true>(options?: Options<MarketplaceSiteAgentDeliveryHealthListData, ThrowOnError>) => (options?.client ?? client).get<MarketplaceSiteAgentDeliveryHealthListResponses, unknown, ThrowOnError>({
     security: [
