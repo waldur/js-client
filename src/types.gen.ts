@@ -4,8 +4,6 @@ export type ClientOptions = {
     baseUrl: `${string}://waldur-typescript-schema.yaml` | (string & {});
 };
 
-export type AiassistantenabledrolesEnum = 'disabled' | 'staff' | 'staff_and_support' | 'all' | 'anonymous';
-
 export type AcceptStepContributionRequest = {
     contribution_uuid: string;
     /**
@@ -1261,6 +1259,8 @@ export type AggregatedUsageTrend = {
 };
 
 export type AgreementTypeEnum = 'TOS' | 'PP';
+
+export type AiAssistantEnabledRolesEnum = 'disabled' | 'staff' | 'staff_and_support' | 'all' | 'anonymous';
 
 export type AllocateInSubmissionOrderRequest = {
     /**
@@ -9144,16 +9144,16 @@ export type ConstanceSettings = {
     ANONYMOUS_USER_CAN_VIEW_OFFERINGS?: boolean;
     SHOW_OFFERING_COVER_IMAGE?: boolean;
     ANONYMOUS_USER_CAN_VIEW_PLANS?: boolean;
-    RESTRICTED_OFFERING_VISIBILITY_MODE?: RestrictedofferingvisibilitymodeEnum;
-    SERVICE_ACCESS_MODE?: ServiceaccessmodeEnum;
-    OPENPORTAL_MEMBERSHIP_SYNC_MODE?: OpenportalmembershipsyncmodeEnum;
+    RESTRICTED_OFFERING_VISIBILITY_MODE?: OfferingVisibilityModeEnum;
+    SERVICE_ACCESS_MODE?: ServiceAccessModeEnum;
+    OPENPORTAL_MEMBERSHIP_SYNC_MODE?: OpenPortalMembershipSyncModeEnum;
     ALLOW_SERVICE_PROVIDER_OFFERING_MANAGEMENT?: boolean;
     NOTIFY_STAFF_ABOUT_APPROVALS?: boolean;
     NOTIFY_ABOUT_RESOURCE_CHANGE?: boolean;
     DISABLE_SENDING_NOTIFICATIONS_ABOUT_RESOURCE_UPDATE?: boolean;
     MARKETPLACE_LANDING_PAGE?: string;
-    MARKETPLACE_LAYOUT_MODE?: MarketplacelayoutmodeEnum;
-    MARKETPLACE_CARD_STYLE?: MarketplacecardstyleEnum;
+    MARKETPLACE_LAYOUT_MODE?: MarketplaceLayoutModeEnum;
+    MARKETPLACE_CARD_STYLE?: MarketplaceCardStyleEnum;
     RESOURCE_ENDING_EMAIL_REMINDERS?: Array<string>;
     ENABLE_STALE_RESOURCE_NOTIFICATIONS?: boolean;
     SEND_INVOICES_ON_FINALIZATION?: boolean;
@@ -9163,7 +9163,7 @@ export type ConstanceSettings = {
     TELEMETRY_DEPLOYMENT_ID?: string;
     CHECK_FOR_UPDATES?: boolean;
     VERSION_UPDATE_NOTIFICATION_EMAILS?: string;
-    SCRIPT_RUN_MODE?: ScriptrunmodeEnum;
+    SCRIPT_RUN_MODE?: ScriptRunModeEnum;
     DOCKER_CLIENT?: string;
     DOCKER_RUN_OPTIONS?: string;
     DOCKER_SCRIPT_DIR?: string;
@@ -9179,7 +9179,7 @@ export type ConstanceSettings = {
     INVITATION_DISABLE_MULTIPLE_ROLES?: boolean;
     INVITATION_REMINDER_HOURS_BEFORE_EXPIRATION?: number;
     ONLY_ONE_PROJECT_MANAGER?: boolean;
-    DEFAULT_IDP?: DefaultidpEnum | BlankEnum;
+    DEFAULT_IDP?: DefaultIdpEnum | BlankEnum;
     DOCS_URL?: string;
     DOCS_SEARCH_ENABLED?: boolean;
     SHORT_PAGE_TITLE?: string;
@@ -9204,14 +9204,14 @@ export type ConstanceSettings = {
     SIDEBAR_LOGO?: string | null;
     SIDEBAR_LOGO_DARK?: string | null;
     SIDEBAR_LOGO_MOBILE?: string | null;
-    SIDEBAR_STYLE?: SidebarstyleEnum;
-    FONT_FAMILY?: FontfamilyEnum;
+    SIDEBAR_STYLE?: SidebarStyleEnum;
+    FONT_FAMILY?: FontFamilyEnum;
     LOGIN_LOGO?: string | null;
     LOGIN_LOGO_DARK?: string | null;
     LOGIN_LOGO_MULTILINGUAL?: {
         [key: string]: string | null;
     };
-    LOGIN_PAGE_LAYOUT?: LoginpagelayoutEnum;
+    LOGIN_PAGE_LAYOUT?: LoginPageLayoutEnum;
     LOGIN_PAGE_VIDEO_URL?: string;
     LOGIN_PAGE_STATS?: Array<unknown>;
     LOGIN_PAGE_CAROUSEL_SLIDES?: Array<unknown>;
@@ -9220,7 +9220,7 @@ export type ConstanceSettings = {
     OFFERING_LOGO_PLACEHOLDER?: string | null;
     DISCLAIMER_AREA_LOGO?: string | null;
     WALDUR_SUPPORT_ENABLED?: boolean;
-    WALDUR_SUPPORT_ACTIVE_BACKEND_TYPE?: WaldursupportactivebackendtypeEnum;
+    WALDUR_SUPPORT_ACTIVE_BACKEND_TYPE?: SupportBackendTypeEnum;
     WALDUR_SUPPORT_DISPLAY_REQUEST_TYPE?: boolean;
     WALDUR_SUPPORT_ISSUE_KEY_PREFIX?: string;
     WALDUR_SUPPORT_PROVIDER_ROUTING_ENABLED?: boolean;
@@ -9266,7 +9266,7 @@ export type ConstanceSettings = {
     ZAMMAD_API_URL?: string;
     ZAMMAD_TOKEN?: string;
     ZAMMAD_GROUP?: string;
-    ZAMMAD_ARTICLE_TYPE?: ZammadarticletypeEnum;
+    ZAMMAD_ARTICLE_TYPE?: ZammadArticleTypeEnum;
     ZAMMAD_COMMENT_MARKER?: string;
     ZAMMAD_COMMENT_PREFIX?: string;
     ZAMMAD_COMMENT_COOLDOWN_DURATION?: number;
@@ -9327,7 +9327,7 @@ export type ConstanceSettings = {
     SCIM_INBOUND_SOURCE_NAME?: string;
     SCIM_INBOUND_ALLOWED_ATTRIBUTES?: Array<UserAttributeEnum | BlankEnum>;
     SCIM_INBOUND_SSH_KEYS_ENABLED?: boolean;
-    SCIM_USER_MATCH_WALDUR_ATTRIBUTE?: ScimusermatchwaldurattributeEnum;
+    SCIM_USER_MATCH_WALDUR_ATTRIBUTE?: ScimUserMatchAttributeEnum;
     SCIM_USER_MATCH_SCIM_ATTRIBUTE?: string;
     SRAM_INTEGRATION_ENABLED?: boolean;
     SRAM_PLACEHOLDER_ROLE_TEMPLATE?: string;
@@ -9372,7 +9372,7 @@ export type ConstanceSettings = {
     ONBOARDING_VALIDATION_METHODS?: Array<OnboardingValidationEnum | BlankEnum>;
     ONBOARDING_VERIFICATION_EXPIRY_HOURS?: number;
     OPERATOR_REPORT_EMAILS?: string;
-    OPERATOR_REPORT_DAY_OF_WEEK?: OperatorreportdayofweekEnum;
+    OPERATOR_REPORT_DAY_OF_WEEK?: OperatorReportDayOfWeekEnum;
     OPERATOR_REPORT_MAX_EMAIL_SIZE_MB?: number;
     ONBOARDING_NOTIFICATION_EMAILS?: string;
     ONBOARDING_ARIREGISTER_BASE_URL?: string;
@@ -9392,7 +9392,7 @@ export type ConstanceSettings = {
     ONBOARDING_DNB_CLIENT_ID?: string;
     ONBOARDING_DNB_CLIENT_SECRET?: string;
     AI_ASSISTANT_ENABLED?: boolean;
-    AI_ASSISTANT_ENABLED_ROLES?: AiassistantenabledrolesEnum;
+    AI_ASSISTANT_ENABLED_ROLES?: AiAssistantEnabledRolesEnum;
     AI_ASSISTANT_BACKEND_TYPE?: string;
     AI_ASSISTANT_API_URL?: string;
     AI_ASSISTANT_API_TOKEN?: string;
@@ -9470,11 +9470,11 @@ export type ConstanceSettings = {
     FEDERATED_IDENTITY_SYNC_ALLOWED_ATTRIBUTES?: Array<UserAttributeEnum | BlankEnum>;
     FEDERATED_IDENTITY_AUTHORITATIVE_ISD?: string;
     FEDERATED_IDENTITY_LOCKED_FIELDS?: Array<UserAttributeEnum | BlankEnum>;
-    FEDERATED_IDENTITY_DEACTIVATION_POLICY?: FederatedidentitydeactivationpolicyEnum;
+    FEDERATED_IDENTITY_DEACTIVATION_POLICY?: IdentityDeactivationPolicyEnum;
     ENABLE_PROJECT_DIGEST?: boolean;
-    SSH_KEY_ALLOWED_TYPES?: Array<SshkeyallowedtypesEnum | BlankEnum>;
+    SSH_KEY_ALLOWED_TYPES?: Array<SshKeyTypeEnum | BlankEnum>;
     SSH_KEY_MIN_RSA_KEY_SIZE?: number;
-    ENABLED_REPORTING_SCREENS?: Array<EnabledreportingscreensEnum | BlankEnum>;
+    ENABLED_REPORTING_SCREENS?: Array<ReportingScreenEnum | BlankEnum>;
     POSIX_ID_POOL_UTILIZATION_THRESHOLD?: number;
     AFFILIATES_ENABLED?: boolean;
     VAT_TAXATION_ENABLED?: boolean;
@@ -9539,16 +9539,16 @@ export type ConstanceSettingsRequest = {
     ANONYMOUS_USER_CAN_VIEW_OFFERINGS?: boolean;
     SHOW_OFFERING_COVER_IMAGE?: boolean;
     ANONYMOUS_USER_CAN_VIEW_PLANS?: boolean;
-    RESTRICTED_OFFERING_VISIBILITY_MODE?: RestrictedofferingvisibilitymodeEnum;
-    SERVICE_ACCESS_MODE?: ServiceaccessmodeEnum;
-    OPENPORTAL_MEMBERSHIP_SYNC_MODE?: OpenportalmembershipsyncmodeEnum;
+    RESTRICTED_OFFERING_VISIBILITY_MODE?: OfferingVisibilityModeEnum;
+    SERVICE_ACCESS_MODE?: ServiceAccessModeEnum;
+    OPENPORTAL_MEMBERSHIP_SYNC_MODE?: OpenPortalMembershipSyncModeEnum;
     ALLOW_SERVICE_PROVIDER_OFFERING_MANAGEMENT?: boolean;
     NOTIFY_STAFF_ABOUT_APPROVALS?: boolean;
     NOTIFY_ABOUT_RESOURCE_CHANGE?: boolean;
     DISABLE_SENDING_NOTIFICATIONS_ABOUT_RESOURCE_UPDATE?: boolean;
     MARKETPLACE_LANDING_PAGE?: string;
-    MARKETPLACE_LAYOUT_MODE?: MarketplacelayoutmodeEnum;
-    MARKETPLACE_CARD_STYLE?: MarketplacecardstyleEnum;
+    MARKETPLACE_LAYOUT_MODE?: MarketplaceLayoutModeEnum;
+    MARKETPLACE_CARD_STYLE?: MarketplaceCardStyleEnum;
     RESOURCE_ENDING_EMAIL_REMINDERS?: Array<string>;
     ENABLE_STALE_RESOURCE_NOTIFICATIONS?: boolean;
     SEND_INVOICES_ON_FINALIZATION?: boolean;
@@ -9558,7 +9558,7 @@ export type ConstanceSettingsRequest = {
     TELEMETRY_DEPLOYMENT_ID?: string;
     CHECK_FOR_UPDATES?: boolean;
     VERSION_UPDATE_NOTIFICATION_EMAILS?: string;
-    SCRIPT_RUN_MODE?: ScriptrunmodeEnum;
+    SCRIPT_RUN_MODE?: ScriptRunModeEnum;
     DOCKER_CLIENT?: string;
     DOCKER_RUN_OPTIONS?: string;
     DOCKER_SCRIPT_DIR?: string;
@@ -9574,7 +9574,7 @@ export type ConstanceSettingsRequest = {
     INVITATION_DISABLE_MULTIPLE_ROLES?: boolean;
     INVITATION_REMINDER_HOURS_BEFORE_EXPIRATION?: number;
     ONLY_ONE_PROJECT_MANAGER?: boolean;
-    DEFAULT_IDP?: DefaultidpEnum | BlankEnum;
+    DEFAULT_IDP?: DefaultIdpEnum | BlankEnum;
     DOCS_URL?: string;
     DOCS_SEARCH_ENABLED?: boolean;
     SHORT_PAGE_TITLE?: string;
@@ -9599,14 +9599,14 @@ export type ConstanceSettingsRequest = {
     SIDEBAR_LOGO?: Blob | File | null;
     SIDEBAR_LOGO_DARK?: Blob | File | null;
     SIDEBAR_LOGO_MOBILE?: Blob | File | null;
-    SIDEBAR_STYLE?: SidebarstyleEnum;
-    FONT_FAMILY?: FontfamilyEnum;
+    SIDEBAR_STYLE?: SidebarStyleEnum;
+    FONT_FAMILY?: FontFamilyEnum;
     LOGIN_LOGO?: Blob | File | null;
     LOGIN_LOGO_DARK?: Blob | File | null;
     LOGIN_LOGO_MULTILINGUAL?: {
         [key: string]: Blob | File | null;
     };
-    LOGIN_PAGE_LAYOUT?: LoginpagelayoutEnum;
+    LOGIN_PAGE_LAYOUT?: LoginPageLayoutEnum;
     LOGIN_PAGE_VIDEO_URL?: string;
     LOGIN_PAGE_STATS?: Array<unknown>;
     LOGIN_PAGE_CAROUSEL_SLIDES?: Array<unknown>;
@@ -9615,7 +9615,7 @@ export type ConstanceSettingsRequest = {
     OFFERING_LOGO_PLACEHOLDER?: Blob | File | null;
     DISCLAIMER_AREA_LOGO?: Blob | File | null;
     WALDUR_SUPPORT_ENABLED?: boolean;
-    WALDUR_SUPPORT_ACTIVE_BACKEND_TYPE?: WaldursupportactivebackendtypeEnum;
+    WALDUR_SUPPORT_ACTIVE_BACKEND_TYPE?: SupportBackendTypeEnum;
     WALDUR_SUPPORT_DISPLAY_REQUEST_TYPE?: boolean;
     WALDUR_SUPPORT_ISSUE_KEY_PREFIX?: string;
     WALDUR_SUPPORT_PROVIDER_ROUTING_ENABLED?: boolean;
@@ -9661,7 +9661,7 @@ export type ConstanceSettingsRequest = {
     ZAMMAD_API_URL?: string;
     ZAMMAD_TOKEN?: string;
     ZAMMAD_GROUP?: string;
-    ZAMMAD_ARTICLE_TYPE?: ZammadarticletypeEnum;
+    ZAMMAD_ARTICLE_TYPE?: ZammadArticleTypeEnum;
     ZAMMAD_COMMENT_MARKER?: string;
     ZAMMAD_COMMENT_PREFIX?: string;
     ZAMMAD_COMMENT_COOLDOWN_DURATION?: number;
@@ -9722,7 +9722,7 @@ export type ConstanceSettingsRequest = {
     SCIM_INBOUND_SOURCE_NAME?: string;
     SCIM_INBOUND_ALLOWED_ATTRIBUTES?: Array<UserAttributeEnum | BlankEnum>;
     SCIM_INBOUND_SSH_KEYS_ENABLED?: boolean;
-    SCIM_USER_MATCH_WALDUR_ATTRIBUTE?: ScimusermatchwaldurattributeEnum;
+    SCIM_USER_MATCH_WALDUR_ATTRIBUTE?: ScimUserMatchAttributeEnum;
     SCIM_USER_MATCH_SCIM_ATTRIBUTE?: string;
     SRAM_INTEGRATION_ENABLED?: boolean;
     SRAM_PLACEHOLDER_ROLE_TEMPLATE?: string;
@@ -9767,7 +9767,7 @@ export type ConstanceSettingsRequest = {
     ONBOARDING_VALIDATION_METHODS?: Array<OnboardingValidationEnum | BlankEnum>;
     ONBOARDING_VERIFICATION_EXPIRY_HOURS?: number;
     OPERATOR_REPORT_EMAILS?: string;
-    OPERATOR_REPORT_DAY_OF_WEEK?: OperatorreportdayofweekEnum;
+    OPERATOR_REPORT_DAY_OF_WEEK?: OperatorReportDayOfWeekEnum;
     OPERATOR_REPORT_MAX_EMAIL_SIZE_MB?: number;
     ONBOARDING_NOTIFICATION_EMAILS?: string;
     ONBOARDING_ARIREGISTER_BASE_URL?: string;
@@ -9787,7 +9787,7 @@ export type ConstanceSettingsRequest = {
     ONBOARDING_DNB_CLIENT_ID?: string;
     ONBOARDING_DNB_CLIENT_SECRET?: string;
     AI_ASSISTANT_ENABLED?: boolean;
-    AI_ASSISTANT_ENABLED_ROLES?: AiassistantenabledrolesEnum;
+    AI_ASSISTANT_ENABLED_ROLES?: AiAssistantEnabledRolesEnum;
     AI_ASSISTANT_BACKEND_TYPE?: string;
     AI_ASSISTANT_API_URL?: string;
     AI_ASSISTANT_API_TOKEN?: string;
@@ -9865,11 +9865,11 @@ export type ConstanceSettingsRequest = {
     FEDERATED_IDENTITY_SYNC_ALLOWED_ATTRIBUTES?: Array<UserAttributeEnum | BlankEnum>;
     FEDERATED_IDENTITY_AUTHORITATIVE_ISD?: string;
     FEDERATED_IDENTITY_LOCKED_FIELDS?: Array<UserAttributeEnum | BlankEnum>;
-    FEDERATED_IDENTITY_DEACTIVATION_POLICY?: FederatedidentitydeactivationpolicyEnum;
+    FEDERATED_IDENTITY_DEACTIVATION_POLICY?: IdentityDeactivationPolicyEnum;
     ENABLE_PROJECT_DIGEST?: boolean;
-    SSH_KEY_ALLOWED_TYPES?: Array<SshkeyallowedtypesEnum | BlankEnum>;
+    SSH_KEY_ALLOWED_TYPES?: Array<SshKeyTypeEnum | BlankEnum>;
     SSH_KEY_MIN_RSA_KEY_SIZE?: number;
-    ENABLED_REPORTING_SCREENS?: Array<EnabledreportingscreensEnum | BlankEnum>;
+    ENABLED_REPORTING_SCREENS?: Array<ReportingScreenEnum | BlankEnum>;
     POSIX_ID_POOL_UTILIZATION_THRESHOLD?: number;
     AFFILIATES_ENABLED?: boolean;
     VAT_TAXATION_ENABLED?: boolean;
@@ -11351,8 +11351,6 @@ export type CustomerUser = {
     image?: string | null;
 };
 
-export type DefaultidpEnum = 'tara' | 'eduteams' | 'keycloak';
-
 export type DlqQueue = {
     /**
      * Virtual host name
@@ -11836,7 +11834,7 @@ export type DrPlan = {
 
 export type DrPlanFinding = {
     code: DrPlanFindingCodeEnum;
-    severity: RoleHygieneFindingSeverityEnum;
+    severity: FindingSeverityEnum;
     message: string;
     /**
      * The uuid of the gate it is about, if any.
@@ -12752,6 +12750,8 @@ export type DedicatedUserTokenCreated = {
 };
 
 export type DefaultExternalNetworkSourceEnum = 'organization' | 'cloud';
+
+export type DefaultIdpEnum = 'tara' | 'eduteams' | 'keycloak';
 
 export type DefaultPermissionEnum = '2770' | '2775' | '2777' | '770' | '775' | '777';
 
@@ -14284,8 +14284,6 @@ export type DuplicateOfferingGroup = {
     candidates: Array<DuplicateOfferingCandidate>;
 };
 
-export type EnabledreportingscreensEnum = 'resource-usage' | 'user-usage' | 'quotas' | 'usage-monitoring' | 'usage-trends' | 'organization-summary' | 'project-detail' | 'resources-geography' | 'project-classification' | 'usage-by-customer' | 'usage-by-org-type' | 'usage-by-creator' | 'projects-by-affiliated-organization' | 'call-reports' | 'capacity' | 'provider-overview' | 'provider-revenue' | 'provider-orders' | 'provider-resources' | 'provider-customers' | 'provider-offerings' | 'openstack-instances' | 'offering-usage' | 'user-analytics' | 'user-demographics' | 'user-organizations' | 'user-affiliations' | 'user-roles' | 'growth' | 'revenue' | 'pricelist' | 'orders' | 'offering-costs' | 'maintenance-overview' | 'provisioning-stats';
-
 export type EarlierInvoiceMonth = {
     /**
      * The month, as its first day.
@@ -15722,10 +15720,6 @@ export type ExternalSubnet = {
     description?: string;
 };
 
-export type FederatedidentitydeactivationpolicyEnum = 'all_isds_removed' | 'any_isd_removed';
-
-export type FontfamilyEnum = 'Inter' | 'Maven Pro';
-
 export type Facet = {
     name: string;
     values: Array<FacetValue>;
@@ -16486,6 +16480,8 @@ export type FinancialReportEmailRequest = {
     month: number;
 };
 
+export type FindingSeverityEnum = 'error' | 'warning' | 'info';
+
 export type Fingerprint = {
     /**
      * MD5 fingerprint of SSH key
@@ -16514,6 +16510,8 @@ export type FlavorResponse = {
      */
     disk: number;
 };
+
+export type FontFamilyEnum = 'Inter' | 'Maven Pro';
 
 export type ForceAcceptPoolRequest = {
     override_reason: string;
@@ -17688,6 +17686,8 @@ export type IdentityBridgeUserStatus = {
     effective_bridge_fields: Array<string>;
     is_federated: boolean;
 };
+
+export type IdentityDeactivationPolicyEnum = 'all_isds_removed' | 'any_isd_removed';
 
 export type IdentityManager = {
     uuid: string;
@@ -19364,8 +19364,6 @@ export type KeycloakUserGroupMembershipState = 'pending' | 'active';
 
 export type KeywordSearchModeEnum = 'expertise_only' | 'full_text';
 
-export type LoginpagelayoutEnum = 'split-screen' | 'centered-card' | 'minimal' | 'full-hero' | 'gradient' | 'stacked' | 'right-split' | 'glassmorphism' | 'neumorphism' | 'animated-gradient' | 'video-background' | 'bottom-sheet' | 'tabbed' | 'wizard' | 'stats' | 'news' | 'carousel' | 'logo-watermark' | 'brand-pattern' | 'duotone' | 'diagonal' | 'time-based' | 'seasonal' | 'weather';
-
 export type LabelKindEnum = 'configured' | 'step_name' | 'awaiting_response' | 'decision' | 'internal_check';
 
 export type LaggingProposalsRefusal = {
@@ -19655,16 +19653,14 @@ export type LockStats = {
     readonly access_exclusive_locks: number;
 };
 
+export type LoginPageLayoutEnum = 'split-screen' | 'centered-card' | 'minimal' | 'full-hero' | 'gradient' | 'stacked' | 'right-split' | 'glassmorphism' | 'neumorphism' | 'animated-gradient' | 'video-background' | 'bottom-sheet' | 'tabbed' | 'wizard' | 'stats' | 'news' | 'carousel' | 'logo-watermark' | 'brand-pattern' | 'duotone' | 'diagonal' | 'time-based' | 'seasonal' | 'weather';
+
 export type Logout = {
     /**
      * URL to redirect to after logout
      */
     readonly logout_url: string;
 };
-
-export type MarketplacecardstyleEnum = 'compact' | 'detailed' | 'list' | 'minimal';
-
-export type MarketplacelayoutmodeEnum = 'classic' | 'sidebar' | 'carousel';
 
 export type MaintenanceActionResponse = {
     /**
@@ -20100,6 +20096,8 @@ export type ManagedRancherCreateNodeRequest = {
     tenant?: string;
 };
 
+export type ManagerMessageRecipientsEnum = 'applicant' | 'team' | 'reviewers';
+
 export type Mapping = {
     volume_types?: Array<VolumeTypeMapping>;
     subnets?: Array<SubNetMapping>;
@@ -20126,6 +20124,8 @@ export type MarkdownImageUploadResponse = {
      */
     url: string;
 };
+
+export type MarketplaceCardStyleEnum = 'compact' | 'detailed' | 'list' | 'minimal';
 
 export type MarketplaceCategory = {
     readonly url: string;
@@ -20183,6 +20183,8 @@ export type MarketplaceCustomerStats = {
      */
     readonly abbreviation: string;
 };
+
+export type MarketplaceLayoutModeEnum = 'classic' | 'sidebar' | 'carousel';
 
 export type MarketplaceProviderCustomer = {
     readonly uuid: string;
@@ -24036,7 +24038,7 @@ export type NotifyProposalsRequest = {
     /**
      * Who receives the message on each proposal
      */
-    recipients?: RecipientsEnum;
+    recipients?: ManagerMessageRecipientsEnum;
     subject: string;
     body: string;
 };
@@ -24052,10 +24054,6 @@ export type NotifyProposalsResponse = {
 export type NotifySystemEnum = 'AdminAnnouncement' | 'BroadcastMessage';
 
 export type NullEnum = never;
-
-export type OpenportalmembershipsyncmodeEnum = 'invitation' | 'direct';
-
-export type OperatorreportdayofweekEnum = 'monday' | 'tuesday' | 'wednesday' | 'thursday' | 'friday' | 'saturday' | 'sunday';
 
 export type ObservableObjectTypeEnum = 'order' | 'user_role' | 'resource' | 'offering_user' | 'importable_resources' | 'service_account' | 'course_account' | 'resource_periodic_limits' | 'offering_resources_sync' | 'resource_api_key_rotation' | 'resource_end_date_change_request' | 'user_profile' | 'user_ssh_key' | 'user_lifecycle' | 'service_provider_account' | 'service_provider_project_group' | 'call' | 'proposal';
 
@@ -26980,6 +26978,8 @@ export type OfferingUserWarnings = {
     resources: Array<ResourceWarning>;
 };
 
+export type OfferingVisibilityModeEnum = 'show_all' | 'show_restricted_disabled' | 'hide_inaccessible' | 'require_membership';
+
 export type OidcEndpoints = {
     /**
      * OIDC authorization endpoint
@@ -27263,6 +27263,8 @@ export type OnboardingVerificationRequest = {
 };
 
 export type OnboardingVerificationStatusEnum = 'pending' | 'verified' | 'failed' | 'escalated' | 'expired';
+
+export type OpenPortalMembershipSyncModeEnum = 'invitation' | 'direct';
 
 export type OpenPortalQuota = {
     /**
@@ -29665,6 +29667,8 @@ export type OpenStepDiscussionRequest = {
 };
 
 export type OperationEnum = 'backup' | 'validate' | 'recover' | 'abort' | 'prune';
+
+export type OperatorReportDayOfWeekEnum = 'monday' | 'tuesday' | 'wednesday' | 'thursday' | 'friday' | 'saturday' | 'sunday';
 
 export type OptionDefaultConfigs = {
     default_controller_vcpus?: number;
@@ -40839,8 +40843,6 @@ export type QuoteComponent = {
     cheapest_monthly: string | null;
 };
 
-export type RestrictedofferingvisibilitymodeEnum = 'show_all' | 'show_restricted_disabled' | 'hide_inaccessible' | 'require_membership';
-
 export type RancherApplication = {
     readonly url: string;
     readonly uuid: string;
@@ -41785,8 +41787,6 @@ export type RecentTicket = {
 
 export type RecipientEnum = 'applicant' | 'responsible_role' | 'assigned_reviewers' | 'call_managers' | 'all_pool_reviewers' | 'panel_chair' | 'proposal_role' | 'proposal_role_lead' | 'offering_teams';
 
-export type RecipientsEnum = 'applicant' | 'team' | 'reviewers';
-
 export type RecommendedComponent = {
     type: string;
     name: string;
@@ -42533,6 +42533,8 @@ export type ReportSectionRequest = {
 };
 
 export type ReportStateEnum = 'due' | 'submitted';
+
+export type ReportingScreenEnum = 'resource-usage' | 'user-usage' | 'quotas' | 'usage-monitoring' | 'usage-trends' | 'organization-summary' | 'project-detail' | 'resources-geography' | 'project-classification' | 'usage-by-customer' | 'usage-by-org-type' | 'usage-by-creator' | 'projects-by-affiliated-organization' | 'call-reports' | 'capacity' | 'provider-overview' | 'provider-revenue' | 'provider-orders' | 'provider-resources' | 'provider-customers' | 'provider-offerings' | 'openstack-instances' | 'offering-usage' | 'user-analytics' | 'user-demographics' | 'user-organizations' | 'user-affiliations' | 'user-roles' | 'growth' | 'revenue' | 'pricelist' | 'orders' | 'offering-costs' | 'maintenance-overview' | 'provisioning-stats';
 
 export type RequestChangesRequest = {
     /**
@@ -45734,7 +45736,7 @@ export type RoleDetails = {
 
 export type RoleHygieneFinding = {
     check: string;
-    severity: RoleHygieneFindingSeverityEnum;
+    severity: FindingSeverityEnum;
     role_uuid: string;
     role_name: string;
     role_description: string;
@@ -45745,8 +45747,6 @@ export type RoleHygieneFinding = {
         [key: string]: unknown;
     };
 };
-
-export type RoleHygieneFindingSeverityEnum = 'error' | 'warning' | 'info';
 
 export type RoleHygieneReport = {
     roles_checked: number;
@@ -46773,16 +46773,6 @@ export type S3Versioning = {
 
 export type S3VersioningStatusEnum = 'Disabled' | 'Enabled' | 'Suspended';
 
-export type ScimusermatchwaldurattributeEnum = 'username' | 'email' | 'civil_number';
-
-export type ScriptrunmodeEnum = 'docker' | 'k8s';
-
-export type ServiceaccessmodeEnum = 'calls' | 'marketplace' | 'both';
-
-export type SidebarstyleEnum = 'primary' | 'accent' | 'accent-light' | 'dark' | 'light' | 'auto';
-
-export type SshkeyallowedtypesEnum = 'ssh-ed25519' | 'ecdsa-sha2-nistp256' | 'ecdsa-sha2-nistp384' | 'ecdsa-sha2-nistp521' | 'ssh-rsa' | 'sk-ssh-ed25519@openssh.com' | 'sk-ecdsa-sha2-nistp256@openssh.com';
-
 export type Saml2Login = {
     idp: string;
 };
@@ -46999,6 +46989,8 @@ export type ScimSyncAllResponse = {
     detail: string;
 };
 
+export type ScimUserMatchAttributeEnum = 'username' | 'email' | 'civil_number';
+
 export type ScopedOffering = {
     uuid: string;
     name: string;
@@ -47041,6 +47033,8 @@ export type ScriptEnvVarRequest = {
     name: string;
     value: string;
 };
+
+export type ScriptRunModeEnum = 'docker' | 'k8s';
 
 export type Secret = {
     name: string;
@@ -47184,6 +47178,8 @@ export type ServerInfo = {
     project_name: string;
     project_id: string;
 };
+
+export type ServiceAccessModeEnum = 'calls' | 'marketplace' | 'both';
 
 export type ServiceAccountState = 'OK' | 'Closed' | 'Erred';
 
@@ -47840,6 +47836,8 @@ export type SeverityByDaySeries = {
     HIGH: Array<number>;
     CRITICAL: Array<number>;
 };
+
+export type SidebarStyleEnum = 'primary' | 'accent' | 'accent-light' | 'dark' | 'light' | 'auto';
 
 export type SilenceActionRequest = {
     /**
@@ -48963,6 +48961,8 @@ export type SshKeyRequest = {
     public_key: string;
 };
 
+export type SshKeyTypeEnum = 'ssh-ed25519' | 'ecdsa-sha2-nistp256' | 'ecdsa-sha2-nistp384' | 'ecdsa-sha2-nistp521' | 'ssh-rsa' | 'sk-ssh-ed25519@openssh.com' | 'sk-ecdsa-sha2-nistp256@openssh.com';
+
 export type StartApplicationFormRequest = {
     /**
      * What the form starts from: a template (a form the call may use), the application form of another call, or nothing.
@@ -49766,6 +49766,8 @@ export type SupplierDetails = {
     registration_code?: string;
     contact_details?: string;
 };
+
+export type SupportBackendTypeEnum = 'basic' | 'atlassian' | 'zammad' | 'smax';
 
 export type SupportEnum = 'faithful' | 'degraded' | 'dropped' | 'unsupported' | 'unknown';
 
@@ -52497,8 +52499,6 @@ export type VolumeTypeResponse = {
     description?: string;
 };
 
-export type WaldursupportactivebackendtypeEnum = 'basic' | 'atlassian' | 'zammad' | 'smax';
-
 export type WaldurCustomerBrief = {
     uuid: string;
     name: string;
@@ -52652,7 +52652,7 @@ export type WorkflowCheckFinding = {
      * The rule's name in a few words, for a list of findings.
      */
     title: string;
-    severity: WorkflowCheckSeverity;
+    severity: FindingSeverityEnum;
     /**
      * Key of the step; null for the call.
      */
@@ -52681,8 +52681,6 @@ export type WorkflowCheckFinding = {
      */
     question_uuid: string | null;
 };
-
-export type WorkflowCheckSeverity = 'error' | 'info' | 'warning';
 
 export type WorkflowCheckSummary = {
     error: number;
@@ -53532,7 +53530,7 @@ export type WorkingCalendar = {
 
 export type YAxisEnum = 'primary' | 'secondary';
 
-export type ZammadarticletypeEnum = 'email' | 'phone' | 'web' | 'note' | 'sms' | 'chat' | 'fax' | 'twitter status' | 'twitter direct-message' | 'facebook feed post' | 'facebook feed comment' | 'telegram personal-message';
+export type ZammadArticleTypeEnum = 'email' | 'phone' | 'web' | 'note' | 'sms' | 'chat' | 'fax' | 'twitter status' | 'twitter direct-message' | 'facebook feed post' | 'facebook feed comment' | 'telegram personal-message';
 
 export type NamedSummary = {
     uuid: string;
@@ -55118,16 +55116,16 @@ export type ConstanceSettingsRequestForm = {
     ANONYMOUS_USER_CAN_VIEW_OFFERINGS?: boolean;
     SHOW_OFFERING_COVER_IMAGE?: boolean;
     ANONYMOUS_USER_CAN_VIEW_PLANS?: boolean;
-    RESTRICTED_OFFERING_VISIBILITY_MODE?: RestrictedofferingvisibilitymodeEnum;
-    SERVICE_ACCESS_MODE?: ServiceaccessmodeEnum;
-    OPENPORTAL_MEMBERSHIP_SYNC_MODE?: OpenportalmembershipsyncmodeEnum;
+    RESTRICTED_OFFERING_VISIBILITY_MODE?: OfferingVisibilityModeEnum;
+    SERVICE_ACCESS_MODE?: ServiceAccessModeEnum;
+    OPENPORTAL_MEMBERSHIP_SYNC_MODE?: OpenPortalMembershipSyncModeEnum;
     ALLOW_SERVICE_PROVIDER_OFFERING_MANAGEMENT?: boolean;
     NOTIFY_STAFF_ABOUT_APPROVALS?: boolean;
     NOTIFY_ABOUT_RESOURCE_CHANGE?: boolean;
     DISABLE_SENDING_NOTIFICATIONS_ABOUT_RESOURCE_UPDATE?: boolean;
     MARKETPLACE_LANDING_PAGE?: string;
-    MARKETPLACE_LAYOUT_MODE?: MarketplacelayoutmodeEnum;
-    MARKETPLACE_CARD_STYLE?: MarketplacecardstyleEnum;
+    MARKETPLACE_LAYOUT_MODE?: MarketplaceLayoutModeEnum;
+    MARKETPLACE_CARD_STYLE?: MarketplaceCardStyleEnum;
     RESOURCE_ENDING_EMAIL_REMINDERS?: Array<string>;
     ENABLE_STALE_RESOURCE_NOTIFICATIONS?: boolean;
     SEND_INVOICES_ON_FINALIZATION?: boolean;
@@ -55137,7 +55135,7 @@ export type ConstanceSettingsRequestForm = {
     TELEMETRY_DEPLOYMENT_ID?: string;
     CHECK_FOR_UPDATES?: boolean;
     VERSION_UPDATE_NOTIFICATION_EMAILS?: string;
-    SCRIPT_RUN_MODE?: ScriptrunmodeEnum;
+    SCRIPT_RUN_MODE?: ScriptRunModeEnum;
     DOCKER_CLIENT?: string;
     DOCKER_RUN_OPTIONS?: string;
     DOCKER_SCRIPT_DIR?: string;
@@ -55153,7 +55151,7 @@ export type ConstanceSettingsRequestForm = {
     INVITATION_DISABLE_MULTIPLE_ROLES?: boolean;
     INVITATION_REMINDER_HOURS_BEFORE_EXPIRATION?: number;
     ONLY_ONE_PROJECT_MANAGER?: boolean;
-    DEFAULT_IDP?: DefaultidpEnum | BlankEnum;
+    DEFAULT_IDP?: DefaultIdpEnum | BlankEnum;
     DOCS_URL?: string;
     DOCS_SEARCH_ENABLED?: boolean;
     SHORT_PAGE_TITLE?: string;
@@ -55178,14 +55176,14 @@ export type ConstanceSettingsRequestForm = {
     SIDEBAR_LOGO?: Blob | File | null;
     SIDEBAR_LOGO_DARK?: Blob | File | null;
     SIDEBAR_LOGO_MOBILE?: Blob | File | null;
-    SIDEBAR_STYLE?: SidebarstyleEnum;
-    FONT_FAMILY?: FontfamilyEnum;
+    SIDEBAR_STYLE?: SidebarStyleEnum;
+    FONT_FAMILY?: FontFamilyEnum;
     LOGIN_LOGO?: Blob | File | null;
     LOGIN_LOGO_DARK?: Blob | File | null;
     LOGIN_LOGO_MULTILINGUAL?: {
         [key: string]: Blob | File | null;
     };
-    LOGIN_PAGE_LAYOUT?: LoginpagelayoutEnum;
+    LOGIN_PAGE_LAYOUT?: LoginPageLayoutEnum;
     LOGIN_PAGE_VIDEO_URL?: string;
     LOGIN_PAGE_STATS?: Array<unknown>;
     LOGIN_PAGE_CAROUSEL_SLIDES?: Array<unknown>;
@@ -55194,7 +55192,7 @@ export type ConstanceSettingsRequestForm = {
     OFFERING_LOGO_PLACEHOLDER?: Blob | File | null;
     DISCLAIMER_AREA_LOGO?: Blob | File | null;
     WALDUR_SUPPORT_ENABLED?: boolean;
-    WALDUR_SUPPORT_ACTIVE_BACKEND_TYPE?: WaldursupportactivebackendtypeEnum;
+    WALDUR_SUPPORT_ACTIVE_BACKEND_TYPE?: SupportBackendTypeEnum;
     WALDUR_SUPPORT_DISPLAY_REQUEST_TYPE?: boolean;
     WALDUR_SUPPORT_ISSUE_KEY_PREFIX?: string;
     WALDUR_SUPPORT_PROVIDER_ROUTING_ENABLED?: boolean;
@@ -55240,7 +55238,7 @@ export type ConstanceSettingsRequestForm = {
     ZAMMAD_API_URL?: string;
     ZAMMAD_TOKEN?: string;
     ZAMMAD_GROUP?: string;
-    ZAMMAD_ARTICLE_TYPE?: ZammadarticletypeEnum;
+    ZAMMAD_ARTICLE_TYPE?: ZammadArticleTypeEnum;
     ZAMMAD_COMMENT_MARKER?: string;
     ZAMMAD_COMMENT_PREFIX?: string;
     ZAMMAD_COMMENT_COOLDOWN_DURATION?: number;
@@ -55301,7 +55299,7 @@ export type ConstanceSettingsRequestForm = {
     SCIM_INBOUND_SOURCE_NAME?: string;
     SCIM_INBOUND_ALLOWED_ATTRIBUTES?: Array<UserAttributeEnum | BlankEnum>;
     SCIM_INBOUND_SSH_KEYS_ENABLED?: boolean;
-    SCIM_USER_MATCH_WALDUR_ATTRIBUTE?: ScimusermatchwaldurattributeEnum;
+    SCIM_USER_MATCH_WALDUR_ATTRIBUTE?: ScimUserMatchAttributeEnum;
     SCIM_USER_MATCH_SCIM_ATTRIBUTE?: string;
     SRAM_INTEGRATION_ENABLED?: boolean;
     SRAM_PLACEHOLDER_ROLE_TEMPLATE?: string;
@@ -55346,7 +55344,7 @@ export type ConstanceSettingsRequestForm = {
     ONBOARDING_VALIDATION_METHODS?: Array<OnboardingValidationEnum | BlankEnum>;
     ONBOARDING_VERIFICATION_EXPIRY_HOURS?: number;
     OPERATOR_REPORT_EMAILS?: string;
-    OPERATOR_REPORT_DAY_OF_WEEK?: OperatorreportdayofweekEnum;
+    OPERATOR_REPORT_DAY_OF_WEEK?: OperatorReportDayOfWeekEnum;
     OPERATOR_REPORT_MAX_EMAIL_SIZE_MB?: number;
     ONBOARDING_NOTIFICATION_EMAILS?: string;
     ONBOARDING_ARIREGISTER_BASE_URL?: string;
@@ -55366,7 +55364,7 @@ export type ConstanceSettingsRequestForm = {
     ONBOARDING_DNB_CLIENT_ID?: string;
     ONBOARDING_DNB_CLIENT_SECRET?: string;
     AI_ASSISTANT_ENABLED?: boolean;
-    AI_ASSISTANT_ENABLED_ROLES?: AiassistantenabledrolesEnum;
+    AI_ASSISTANT_ENABLED_ROLES?: AiAssistantEnabledRolesEnum;
     AI_ASSISTANT_BACKEND_TYPE?: string;
     AI_ASSISTANT_API_URL?: string;
     AI_ASSISTANT_API_TOKEN?: string;
@@ -55444,11 +55442,11 @@ export type ConstanceSettingsRequestForm = {
     FEDERATED_IDENTITY_SYNC_ALLOWED_ATTRIBUTES?: Array<UserAttributeEnum | BlankEnum>;
     FEDERATED_IDENTITY_AUTHORITATIVE_ISD?: string;
     FEDERATED_IDENTITY_LOCKED_FIELDS?: Array<UserAttributeEnum | BlankEnum>;
-    FEDERATED_IDENTITY_DEACTIVATION_POLICY?: FederatedidentitydeactivationpolicyEnum;
+    FEDERATED_IDENTITY_DEACTIVATION_POLICY?: IdentityDeactivationPolicyEnum;
     ENABLE_PROJECT_DIGEST?: boolean;
-    SSH_KEY_ALLOWED_TYPES?: Array<SshkeyallowedtypesEnum | BlankEnum>;
+    SSH_KEY_ALLOWED_TYPES?: Array<SshKeyTypeEnum | BlankEnum>;
     SSH_KEY_MIN_RSA_KEY_SIZE?: number;
-    ENABLED_REPORTING_SCREENS?: Array<EnabledreportingscreensEnum | BlankEnum>;
+    ENABLED_REPORTING_SCREENS?: Array<ReportingScreenEnum | BlankEnum>;
     POSIX_ID_POOL_UTILIZATION_THRESHOLD?: number;
     AFFILIATES_ENABLED?: boolean;
     VAT_TAXATION_ENABLED?: boolean;
@@ -55513,16 +55511,16 @@ export type ConstanceSettingsRequestMultipart = {
     ANONYMOUS_USER_CAN_VIEW_OFFERINGS?: boolean;
     SHOW_OFFERING_COVER_IMAGE?: boolean;
     ANONYMOUS_USER_CAN_VIEW_PLANS?: boolean;
-    RESTRICTED_OFFERING_VISIBILITY_MODE?: RestrictedofferingvisibilitymodeEnum;
-    SERVICE_ACCESS_MODE?: ServiceaccessmodeEnum;
-    OPENPORTAL_MEMBERSHIP_SYNC_MODE?: OpenportalmembershipsyncmodeEnum;
+    RESTRICTED_OFFERING_VISIBILITY_MODE?: OfferingVisibilityModeEnum;
+    SERVICE_ACCESS_MODE?: ServiceAccessModeEnum;
+    OPENPORTAL_MEMBERSHIP_SYNC_MODE?: OpenPortalMembershipSyncModeEnum;
     ALLOW_SERVICE_PROVIDER_OFFERING_MANAGEMENT?: boolean;
     NOTIFY_STAFF_ABOUT_APPROVALS?: boolean;
     NOTIFY_ABOUT_RESOURCE_CHANGE?: boolean;
     DISABLE_SENDING_NOTIFICATIONS_ABOUT_RESOURCE_UPDATE?: boolean;
     MARKETPLACE_LANDING_PAGE?: string;
-    MARKETPLACE_LAYOUT_MODE?: MarketplacelayoutmodeEnum;
-    MARKETPLACE_CARD_STYLE?: MarketplacecardstyleEnum;
+    MARKETPLACE_LAYOUT_MODE?: MarketplaceLayoutModeEnum;
+    MARKETPLACE_CARD_STYLE?: MarketplaceCardStyleEnum;
     RESOURCE_ENDING_EMAIL_REMINDERS?: Array<string>;
     ENABLE_STALE_RESOURCE_NOTIFICATIONS?: boolean;
     SEND_INVOICES_ON_FINALIZATION?: boolean;
@@ -55532,7 +55530,7 @@ export type ConstanceSettingsRequestMultipart = {
     TELEMETRY_DEPLOYMENT_ID?: string;
     CHECK_FOR_UPDATES?: boolean;
     VERSION_UPDATE_NOTIFICATION_EMAILS?: string;
-    SCRIPT_RUN_MODE?: ScriptrunmodeEnum;
+    SCRIPT_RUN_MODE?: ScriptRunModeEnum;
     DOCKER_CLIENT?: string;
     DOCKER_RUN_OPTIONS?: string;
     DOCKER_SCRIPT_DIR?: string;
@@ -55548,7 +55546,7 @@ export type ConstanceSettingsRequestMultipart = {
     INVITATION_DISABLE_MULTIPLE_ROLES?: boolean;
     INVITATION_REMINDER_HOURS_BEFORE_EXPIRATION?: number;
     ONLY_ONE_PROJECT_MANAGER?: boolean;
-    DEFAULT_IDP?: DefaultidpEnum | BlankEnum;
+    DEFAULT_IDP?: DefaultIdpEnum | BlankEnum;
     DOCS_URL?: string;
     DOCS_SEARCH_ENABLED?: boolean;
     SHORT_PAGE_TITLE?: string;
@@ -55573,14 +55571,14 @@ export type ConstanceSettingsRequestMultipart = {
     SIDEBAR_LOGO?: Blob | File | null;
     SIDEBAR_LOGO_DARK?: Blob | File | null;
     SIDEBAR_LOGO_MOBILE?: Blob | File | null;
-    SIDEBAR_STYLE?: SidebarstyleEnum;
-    FONT_FAMILY?: FontfamilyEnum;
+    SIDEBAR_STYLE?: SidebarStyleEnum;
+    FONT_FAMILY?: FontFamilyEnum;
     LOGIN_LOGO?: Blob | File | null;
     LOGIN_LOGO_DARK?: Blob | File | null;
     LOGIN_LOGO_MULTILINGUAL?: {
         [key: string]: Blob | File | null;
     };
-    LOGIN_PAGE_LAYOUT?: LoginpagelayoutEnum;
+    LOGIN_PAGE_LAYOUT?: LoginPageLayoutEnum;
     LOGIN_PAGE_VIDEO_URL?: string;
     LOGIN_PAGE_STATS?: Array<unknown>;
     LOGIN_PAGE_CAROUSEL_SLIDES?: Array<unknown>;
@@ -55589,7 +55587,7 @@ export type ConstanceSettingsRequestMultipart = {
     OFFERING_LOGO_PLACEHOLDER?: Blob | File | null;
     DISCLAIMER_AREA_LOGO?: Blob | File | null;
     WALDUR_SUPPORT_ENABLED?: boolean;
-    WALDUR_SUPPORT_ACTIVE_BACKEND_TYPE?: WaldursupportactivebackendtypeEnum;
+    WALDUR_SUPPORT_ACTIVE_BACKEND_TYPE?: SupportBackendTypeEnum;
     WALDUR_SUPPORT_DISPLAY_REQUEST_TYPE?: boolean;
     WALDUR_SUPPORT_ISSUE_KEY_PREFIX?: string;
     WALDUR_SUPPORT_PROVIDER_ROUTING_ENABLED?: boolean;
@@ -55635,7 +55633,7 @@ export type ConstanceSettingsRequestMultipart = {
     ZAMMAD_API_URL?: string;
     ZAMMAD_TOKEN?: string;
     ZAMMAD_GROUP?: string;
-    ZAMMAD_ARTICLE_TYPE?: ZammadarticletypeEnum;
+    ZAMMAD_ARTICLE_TYPE?: ZammadArticleTypeEnum;
     ZAMMAD_COMMENT_MARKER?: string;
     ZAMMAD_COMMENT_PREFIX?: string;
     ZAMMAD_COMMENT_COOLDOWN_DURATION?: number;
@@ -55696,7 +55694,7 @@ export type ConstanceSettingsRequestMultipart = {
     SCIM_INBOUND_SOURCE_NAME?: string;
     SCIM_INBOUND_ALLOWED_ATTRIBUTES?: Array<UserAttributeEnum | BlankEnum>;
     SCIM_INBOUND_SSH_KEYS_ENABLED?: boolean;
-    SCIM_USER_MATCH_WALDUR_ATTRIBUTE?: ScimusermatchwaldurattributeEnum;
+    SCIM_USER_MATCH_WALDUR_ATTRIBUTE?: ScimUserMatchAttributeEnum;
     SCIM_USER_MATCH_SCIM_ATTRIBUTE?: string;
     SRAM_INTEGRATION_ENABLED?: boolean;
     SRAM_PLACEHOLDER_ROLE_TEMPLATE?: string;
@@ -55741,7 +55739,7 @@ export type ConstanceSettingsRequestMultipart = {
     ONBOARDING_VALIDATION_METHODS?: Array<OnboardingValidationEnum | BlankEnum>;
     ONBOARDING_VERIFICATION_EXPIRY_HOURS?: number;
     OPERATOR_REPORT_EMAILS?: string;
-    OPERATOR_REPORT_DAY_OF_WEEK?: OperatorreportdayofweekEnum;
+    OPERATOR_REPORT_DAY_OF_WEEK?: OperatorReportDayOfWeekEnum;
     OPERATOR_REPORT_MAX_EMAIL_SIZE_MB?: number;
     ONBOARDING_NOTIFICATION_EMAILS?: string;
     ONBOARDING_ARIREGISTER_BASE_URL?: string;
@@ -55761,7 +55759,7 @@ export type ConstanceSettingsRequestMultipart = {
     ONBOARDING_DNB_CLIENT_ID?: string;
     ONBOARDING_DNB_CLIENT_SECRET?: string;
     AI_ASSISTANT_ENABLED?: boolean;
-    AI_ASSISTANT_ENABLED_ROLES?: AiassistantenabledrolesEnum;
+    AI_ASSISTANT_ENABLED_ROLES?: AiAssistantEnabledRolesEnum;
     AI_ASSISTANT_BACKEND_TYPE?: string;
     AI_ASSISTANT_API_URL?: string;
     AI_ASSISTANT_API_TOKEN?: string;
@@ -55839,11 +55837,11 @@ export type ConstanceSettingsRequestMultipart = {
     FEDERATED_IDENTITY_SYNC_ALLOWED_ATTRIBUTES?: Array<UserAttributeEnum | BlankEnum>;
     FEDERATED_IDENTITY_AUTHORITATIVE_ISD?: string;
     FEDERATED_IDENTITY_LOCKED_FIELDS?: Array<UserAttributeEnum | BlankEnum>;
-    FEDERATED_IDENTITY_DEACTIVATION_POLICY?: FederatedidentitydeactivationpolicyEnum;
+    FEDERATED_IDENTITY_DEACTIVATION_POLICY?: IdentityDeactivationPolicyEnum;
     ENABLE_PROJECT_DIGEST?: boolean;
-    SSH_KEY_ALLOWED_TYPES?: Array<SshkeyallowedtypesEnum | BlankEnum>;
+    SSH_KEY_ALLOWED_TYPES?: Array<SshKeyTypeEnum | BlankEnum>;
     SSH_KEY_MIN_RSA_KEY_SIZE?: number;
-    ENABLED_REPORTING_SCREENS?: Array<EnabledreportingscreensEnum | BlankEnum>;
+    ENABLED_REPORTING_SCREENS?: Array<ReportingScreenEnum | BlankEnum>;
     POSIX_ID_POOL_UTILIZATION_THRESHOLD?: number;
     AFFILIATES_ENABLED?: boolean;
     VAT_TAXATION_ENABLED?: boolean;
@@ -144835,7 +144833,7 @@ export type SupportUsersListData = {
          *
          *
          */
-        backend_name?: WaldursupportactivebackendtypeEnum;
+        backend_name?: SupportBackendTypeEnum;
         is_active?: boolean;
         name?: string;
         /**
@@ -144877,7 +144875,7 @@ export type SupportUsersCountData = {
          *
          *
          */
-        backend_name?: WaldursupportactivebackendtypeEnum;
+        backend_name?: SupportBackendTypeEnum;
         is_active?: boolean;
         name?: string;
         /**
