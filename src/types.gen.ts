@@ -4550,6 +4550,10 @@ export type BulkStepDecision = {
     step_name: string;
     outcome: string;
     outcome_reason: string;
+    /**
+     * The evaluation track the proposals take; empty for the default.
+     */
+    evaluation_track: string;
     created_by_uuid: string | null;
     created_by_name: string | null;
     total: number;
@@ -4608,6 +4612,10 @@ export type BulkStepDecisionSummary = {
     step_name: string;
     outcome: string;
     outcome_reason: string;
+    /**
+     * The evaluation track the proposals take; empty for the default.
+     */
+    evaluation_track: string;
     created_by_uuid: string | null;
     created_by_name: string | null;
     total: number;
@@ -5327,6 +5335,30 @@ export type CallNotificationOverrideRequest = {
     body_text: string;
     body_html?: string;
     enabled?: boolean;
+};
+
+export type CallNotificationSetting = {
+    mail_type: MailTypeEnum;
+    readonly label: string;
+    readonly audience: string;
+    /**
+     * Whether the call leaves the mail switched on.
+     */
+    is_enabled: boolean;
+    /**
+     * Whether the mail is switched on for the whole portal. One switched off there is not sent, whatever the call says.
+     */
+    readonly enabled_by_portal: boolean;
+    readonly updated_by_name: string | null;
+    readonly modified: string | null;
+};
+
+export type CallNotificationSettingRequest = {
+    mail_type: MailTypeEnum;
+    /**
+     * Whether the call leaves the mail switched on.
+     */
+    is_enabled: boolean;
 };
 
 export type CallOfferingComponent = {
@@ -6304,6 +6336,10 @@ export type CallWorkflowStep = {
      */
     release_to_applicant?: boolean;
     /**
+     * Assessment step with one report: on a proposal confirmed to resubmit an earlier one, its form starts from the report this step gave the earlier proposal. A call with such a step asks its applicants which proposal they resubmit.
+     */
+    starts_from_resubmission?: boolean;
+    /**
      * Assessment step of evaluator-role holders: each holder may suggest reviewers for the proposal while the step is active. The call's managers turn suggestions into pool invitations.
      */
     collects_reviewer_suggestions?: boolean;
@@ -6367,6 +6403,10 @@ export type CallWorkflowStep = {
      * What each audience's dashboard calls the step, as entered: per audience, while active, once completed, per outcome and while changes are requested. Left out, the computed label stays.
      */
     status_labels?: StepStatusLabels | null;
+    /**
+     * The evaluation tracks this decision step gives proposals: whoever completes it picks one, else the default applies. Later steps run on some of them through their run condition. One step of a call assigns tracks. A track a proposal takes cannot be removed.
+     */
+    evaluation_tracks?: Array<EvaluationTrack> | null;
     /**
      * Allocation decision: require applicant award response after decision.
      */
@@ -6616,6 +6656,10 @@ export type CallWorkflowStepRequest = {
      */
     release_to_applicant?: boolean;
     /**
+     * Assessment step with one report: on a proposal confirmed to resubmit an earlier one, its form starts from the report this step gave the earlier proposal. A call with such a step asks its applicants which proposal they resubmit.
+     */
+    starts_from_resubmission?: boolean;
+    /**
      * Assessment step of evaluator-role holders: each holder may suggest reviewers for the proposal while the step is active. The call's managers turn suggestions into pool invitations.
      */
     collects_reviewer_suggestions?: boolean;
@@ -6675,6 +6719,10 @@ export type CallWorkflowStepRequest = {
      * What each audience's dashboard calls the step, as entered: per audience, while active, once completed, per outcome and while changes are requested. Left out, the computed label stays.
      */
     status_labels?: StepStatusLabelsRequest | null;
+    /**
+     * The evaluation tracks this decision step gives proposals: whoever completes it picks one, else the default applies. Later steps run on some of them through their run condition. One step of a call assigns tracks. A track a proposal takes cannot be removed.
+     */
+    evaluation_tracks?: Array<EvaluationTrackRequest> | null;
     /**
      * Allocation decision: require applicant award response after decision.
      */
@@ -8404,6 +8452,10 @@ export type CompleteWorkflowStepRequest = {
      * Why the budget is overridden; recorded on the proposal's log.
      */
     budget_override_reason?: string;
+    /**
+     * On a step that assigns evaluation tracks: key of the one the proposal takes. The default track when left out.
+     */
+    evaluation_track?: string;
     /**
      * Completes the step without all the contributions it asks for, or without the approvals of its contribution, for this reason; reviews still open are closed. For the call's managers and organizers, and staff. Ignored when nothing is missing.
      */
@@ -12758,6 +12810,14 @@ export type DecidableWorkflowStep = {
     step_name: string;
     allowed_outcomes: Array<string>;
     /**
+     * Whether the proposal goes on after a negative outcome.
+     */
+    continues_on_negative: boolean;
+    /**
+     * The evaluation tracks the step gives proposals.
+     */
+    evaluation_tracks: Array<EvaluationTrack>;
+    /**
      * The selected proposals standing on the step.
      */
     proposal_uuids: Array<string>;
@@ -12783,6 +12843,10 @@ export type DecideWorkflowStepsRequest = {
      * Explanation for the outcome, recorded on each proposal.
      */
     outcome_reason?: string;
+    /**
+     * On a step that assigns evaluation tracks: key of the one every proposal takes. The default track when left out.
+     */
+    evaluation_track?: string;
     /**
      * The proposals of the call to decide the step for.
      */
@@ -14092,6 +14156,10 @@ export type DryRunActionRequest = {
      */
     exhaust_budget?: boolean;
     /**
+     * With an outcome of a step that assigns evaluation tracks: key of the one the proposal takes, the default when left out.
+     */
+    track?: string;
+    /**
      * With an outcome: approve past the budget, for this reason.
      */
     override_budget?: string;
@@ -14199,6 +14267,14 @@ export type DryRunNextStep = {
     can_cancel_changes: boolean;
     can_delegate: boolean;
     can_reopen: Array<number>;
+    /**
+     * Whether the proposal goes on after a negative outcome.
+     */
+    continues_on_negative: boolean;
+    /**
+     * The evaluation tracks the step gives proposals.
+     */
+    evaluation_tracks: Array<EvaluationTrack>;
     can_release: boolean;
     /**
      * Run once per round: taken with a round_step action.
@@ -14435,6 +14511,26 @@ export type EarlierInvoicePayment = {
      */
     item_name: string;
     amount: string;
+};
+
+export type EarlierReport = {
+    step_name: string;
+    /**
+     * The day the earlier step was completed.
+     */
+    readonly completed_on: string | null;
+    /**
+     * The earlier report's answers, files left out; empty when it had none.
+     */
+    readonly answers: Array<TechnicalAssessmentAnswer>;
+    /**
+     * How the earlier proposal was decided.
+     */
+    decision_outcome?: string | null;
+    /**
+     * The feedback given with the earlier decision.
+     */
+    readonly decision_feedback: string;
 };
 
 export type EffectiveRoute = {
@@ -14954,6 +15050,38 @@ export type EthertypeEnum = 'IPv4' | 'IPv6';
 
 export type EvaluationStartEnum = 'on_submission' | 'at_cutoff';
 
+export type EvaluationTrack = {
+    /**
+     * Identifier of the track; derived from its name when left out.
+     */
+    key?: string;
+    name: string;
+    /**
+     * The track of a proposal nobody picks one for.
+     */
+    is_default?: boolean;
+    /**
+     * The track of a proposal nobody picks one for, once it is confirmed to resubmit an earlier one.
+     */
+    for_resubmissions?: boolean;
+};
+
+export type EvaluationTrackRequest = {
+    /**
+     * Identifier of the track; derived from its name when left out.
+     */
+    key?: string;
+    name: string;
+    /**
+     * The track of a proposal nobody picks one for.
+     */
+    is_default?: boolean;
+    /**
+     * The track of a proposal nobody picks one for, once it is confirmed to resubmit an earlier one.
+     */
+    for_resubmissions?: boolean;
+};
+
 export type Event = {
     readonly uuid: string;
     readonly created: string;
@@ -15122,7 +15250,7 @@ export type EventMetadataResponse = {
      * Map of event group keys to lists of event type enums from EventType
      */
     event_groups: {
-        [key: string]: Array<'access_subnet_creation_succeeded' | 'access_subnet_deletion_succeeded' | 'access_subnet_update_succeeded' | 'offering_access_subnet_creation_succeeded' | 'offering_access_subnet_deletion_succeeded' | 'offering_access_subnet_update_succeeded' | 'allowed_offerings_have_been_updated' | 'admin_object_created' | 'admin_object_deleted' | 'admin_object_updated' | 'attachment_created' | 'attachment_deleted' | 'attachment_updated' | 'auth_logged_in_with_saml2' | 'auth_logged_in_with_username' | 'auth_logged_in_with_oauth' | 'auth_logged_in_with_valimo' | 'auth_logged_in_to_admin_site' | 'auth_logged_out' | 'auth_logged_out_with_saml2' | 'auth_login_failed_with_username' | 'auth_login_failed_with_oauth' | 'auth_login_failed_with_saml2' | 'auth_login_failed_with_valimo' | 'auth_login_failed_to_admin_site' | 'block_creation_of_new_resources' | 'block_modification_of_existing_resources' | 'call_document_added' | 'call_document_removed' | 'expert_assignments_activated' | 'create_of_affiliate_by_staff' | 'create_of_credit_by_staff' | 'create_of_project_credit_by_staff' | 'credit_reclassified_as_paid' | 'credit_topped_up' | 'custom_notification' | 'customer_creation_succeeded' | 'customer_deletion_succeeded' | 'customer_update_succeeded' | 'customer_permission_review_created' | 'customer_permission_review_closed' | 'droplet_resize_scheduled' | 'droplet_resize_succeeded' | 'freeipa_profile_created' | 'freeipa_profile_deleted' | 'freeipa_profile_disabled' | 'freeipa_profile_enabled' | 'granted_credit_expired' | 'invoice_canceled' | 'invoice_created' | 'invoice_item_created' | 'invoice_item_deleted' | 'invoice_item_updated' | 'invoice_paid' | 'issue_creation_succeeded' | 'issue_deletion_succeeded' | 'issue_update_succeeded' | 'marketplace_offering_component_created' | 'marketplace_offering_component_deleted' | 'marketplace_offering_component_updated' | 'marketplace_offering_created' | 'marketplace_offering_deleted' | 'marketplace_offering_merge_created' | 'marketplace_offering_merge_executed' | 'marketplace_offering_merge_failed' | 'marketplace_offering_merge_undone' | 'marketplace_offering_merge_verification_failed' | 'marketplace_offering_updated' | 'marketplace_offering_options_updated' | 'marketplace_offering_resource_options_updated' | 'marketplace_offering_user_created' | 'marketplace_offering_user_creation_failed' | 'marketplace_offering_user_updated' | 'marketplace_offering_user_deleted' | 'marketplace_offering_user_initial_password_set' | 'marketplace_offering_user_initial_password_revealed' | 'marketplace_offering_user_initial_password_cleared' | 'marketplace_offering_user_restriction_updated' | 'marketplace_provider_project_group_gid_updated' | 'marketplace_order_approved' | 'marketplace_order_completed' | 'marketplace_order_created' | 'marketplace_order_failed' | 'marketplace_order_rejected' | 'marketplace_order_terminated' | 'marketplace_order_unlinked' | 'marketplace_plan_archived' | 'marketplace_plan_component_current_price_updated' | 'marketplace_plan_component_future_price_updated' | 'marketplace_plan_component_quota_updated' | 'marketplace_plan_created' | 'marketplace_plan_updated' | 'marketplace_plan_deleted' | 'marketplace_resource_create_canceled' | 'marketplace_resource_create_failed' | 'marketplace_resource_create_requested' | 'marketplace_resource_create_succeeded' | 'marketplace_resource_downscaled' | 'marketplace_resource_erred_on_backend' | 'marketplace_resource_paused' | 'marketplace_resource_grace_period_started' | 'marketplace_resource_grace_period_ended' | 'marketplace_resource_grace_period_cancelled' | 'marketplace_resource_terminate_canceled' | 'marketplace_resource_terminate_failed' | 'marketplace_resource_terminate_requested' | 'marketplace_resource_terminate_succeeded' | 'marketplace_resource_unlinked' | 'marketplace_resource_update_canceled' | 'marketplace_resource_update_end_date_succeeded' | 'marketplace_resource_api_key_requested' | 'marketplace_resource_api_key_rotated' | 'marketplace_resource_api_key_paused' | 'marketplace_resource_api_key_resumed' | 'marketplace_resource_api_key_updated' | 'marketplace_resource_api_key_deleted' | 'marketplace_resource_api_key_failed' | 'marketplace_resource_api_key_revealed' | 'marketplace_resource_option_secret_set' | 'marketplace_resource_option_secret_revealed' | 'marketplace_resource_s3_object_downloaded' | 'marketplace_resource_s3_storage_changed' | 'marketplace_resource_update_failed' | 'marketplace_resource_update_limits_failed' | 'marketplace_resource_update_limits_succeeded' | 'marketplace_resource_spending_limits_updated' | 'marketplace_resource_plan_switched' | 'marketplace_resource_project_created' | 'marketplace_resource_project_recovered' | 'marketplace_resource_project_removed' | 'marketplace_resource_update_requested' | 'marketplace_resource_update_succeeded' | 'marketplace_resource_limit_change_request_created' | 'marketplace_resource_limit_change_request_approved' | 'marketplace_resource_limit_change_request_rejected' | 'marketplace_resource_end_date_change_request_created' | 'marketplace_resource_end_date_change_request_approved' | 'marketplace_resource_end_date_change_request_rejected' | 'marketplace_resource_end_date_change_request_canceled' | 'maintenance_announcement_cancelled' | 'maintenance_announcement_completed' | 'maintenance_announcement_created' | 'maintenance_announcement_deleted' | 'maintenance_announcement_scheduled' | 'maintenance_announcement_started' | 'maintenance_announcement_unscheduled' | 'maintenance_announcement_updated' | 'notify_external_user' | 'notify_organization_owners' | 'notify_project_team' | 'openstack_floating_ip_attached' | 'openstack_floating_ip_connected' | 'openstack_floating_ip_description_updated' | 'openstack_floating_ip_detached' | 'openstack_floating_ip_disconnected' | 'openstack_instance_security_groups_changed' | 'openstack_network_cleaned' | 'openstack_network_created' | 'openstack_network_deleted' | 'openstack_network_imported' | 'openstack_network_pulled' | 'openstack_network_updated' | 'openstack_load_balancer_created' | 'openstack_load_balancer_updated' | 'openstack_load_balancer_deleted' | 'openstack_load_balancer_security_groups_changed' | 'openstack_listener_created' | 'openstack_listener_updated' | 'openstack_listener_deleted' | 'openstack_pool_created' | 'openstack_pool_updated' | 'openstack_pool_deleted' | 'openstack_pool_member_created' | 'openstack_pool_member_updated' | 'openstack_pool_member_deleted' | 'openstack_port_cleaned' | 'openstack_port_created' | 'openstack_port_deleted' | 'openstack_port_imported' | 'openstack_port_pulled' | 'openstack_port_updated' | 'openstack_port_security_enabled' | 'openstack_port_security_disabled' | 'openstack_port_allowed_address_pairs_changed' | 'openstack_port_security_groups_changed' | 'openstack_rbac_policy_created' | 'openstack_rbac_policy_deleted' | 'openstack_router_interface_added' | 'openstack_router_interface_removed' | 'openstack_router_updated' | 'openstack_subnet_host_routes_changed' | 'openstack_security_group_cleaned' | 'openstack_security_group_created' | 'openstack_security_group_deleted' | 'openstack_security_group_imported' | 'openstack_security_group_pulled' | 'openstack_security_group_rule_cleaned' | 'openstack_security_group_rule_created' | 'openstack_security_group_rule_deleted' | 'openstack_security_group_rule_imported' | 'openstack_security_group_rule_updated' | 'openstack_security_group_rules_changed' | 'openstack_security_group_updated' | 'openstack_security_group_added_remotely' | 'openstack_security_group_removed_remotely' | 'openstack_security_group_added_locally' | 'openstack_security_group_removed_locally' | 'openstack_server_group_cleaned' | 'openstack_server_group_created' | 'openstack_server_group_deleted' | 'openstack_server_group_imported' | 'openstack_server_group_pulled' | 'openstack_subnet_cleaned' | 'openstack_subnet_created' | 'openstack_subnet_deleted' | 'openstack_subnet_imported' | 'openstack_subnet_pulled' | 'openstack_subnet_updated' | 'openstack_tenant_federated_role_granted' | 'openstack_tenant_federated_role_revoked' | 'openstack_tenant_quota_limit_updated' | 'payment_added' | 'payment_created' | 'payment_removed' | 'policy_action_unsupported' | 'policy_created' | 'policy_deleted' | 'policy_notification' | 'policy_updated' | 'project_creation_succeeded' | 'project_deletion_succeeded' | 'project_deletion_triggered' | 'project_update_request_approved' | 'project_update_request_created' | 'project_update_request_rejected' | 'project_end_date_change_request_approved' | 'project_end_date_change_request_created' | 'project_end_date_change_request_rejected' | 'project_update_succeeded' | 'project_permission_review_created' | 'project_permission_review_closed' | 'proposal_applicant_responded' | 'proposal_award_changed' | 'proposal_edited_for_applicant' | 'proposal_automatic_decision_deferred' | 'proposal_budget_overridden' | 'proposal_canceled' | 'proposal_change_request_closed' | 'proposal_changes_requested' | 'proposal_changes_submitted' | 'proposal_assessment_picked' | 'proposal_contribution_approval_extended' | 'proposal_contribution_approved' | 'proposal_contribution_deadline_extended' | 'proposal_contribution_reopened' | 'proposal_contribution_returned' | 'proposal_contribution_submitted' | 'proposal_document_added' | 'proposal_created' | 'proposal_draft_carried_over' | 'proposal_document_removed' | 'proposal_decision_held' | 'proposal_decision_published' | 'proposal_decision_reopened' | 'proposal_evaluator_assigned' | 'proposal_evaluator_revoked' | 'proposal_panel_changed' | 'proposal_rejected_at_round_completion' | 'proposal_report_released' | 'proposal_run_closed' | 'proposal_run_opened' | 'proposal_step_completed' | 'proposal_step_gate_overridden' | 'proposal_step_revised' | 'proposal_step_skipped' | 'proposal_step_started' | 'proposal_step_withdrawn' | 'proposal_steps_decided_in_bulk' | 'proposal_submitted' | 'proposal_workflow_advanced' | 'proposal_workflow_notification_sent' | 'proposal_notification_sent' | 'proposal_reviewers_notified' | 'round_closed' | 'round_decision_started' | 'round_evaluation_started' | 'round_results_adopted' | 'round_report_reopened' | 'round_report_submitted' | 'round_results_published' | 'round_step_opened' | 'round_allocated_in_submission_order' | 'round_undecided_proposals_rejected' | 'query_executed' | 'increase_of_customer_credit_due_to_affiliate_fee' | 'reduction_of_customer_credit' | 'reduction_of_customer_credit_due_to_minimal_consumption' | 'reduction_of_customer_expected_consumption' | 'reduction_of_project_credit' | 'reduction_of_project_credit_due_to_minimal_consumption' | 'reduction_of_project_expected_consumption' | 'request_downscaling' | 'request_pausing' | 'request_slurm_resource_downscaling' | 'request_slurm_resource_pausing' | 'reset_downscaling' | 'reset_member_restriction' | 'reset_pausing' | 'resource_assign_floating_ip_failed' | 'resource_assign_floating_ip_scheduled' | 'resource_assign_floating_ip_succeeded' | 'resource_attach_failed' | 'resource_attach_scheduled' | 'resource_attach_succeeded' | 'resource_backup_creation_failed' | 'resource_backup_creation_scheduled' | 'resource_backup_creation_succeeded' | 'resource_backup_deletion_failed' | 'resource_backup_deletion_scheduled' | 'resource_backup_deletion_succeeded' | 'resource_backup_restoration_failed' | 'resource_backup_restoration_scheduled' | 'resource_backup_restoration_succeeded' | 'resource_change_flavor_failed' | 'resource_change_flavor_scheduled' | 'resource_change_flavor_succeeded' | 'resource_creation_failed' | 'resource_creation_scheduled' | 'resource_creation_succeeded' | 'resource_deletion_failed' | 'resource_deletion_scheduled' | 'resource_deletion_succeeded' | 'resource_detach_failed' | 'resource_detach_scheduled' | 'resource_detach_succeeded' | 'resource_extend_failed' | 'resource_extend_scheduled' | 'resource_extend_succeeded' | 'resource_extend_volume_failed' | 'resource_extend_volume_scheduled' | 'resource_extend_volume_succeeded' | 'resource_hard_reboot_failed' | 'resource_hard_reboot_scheduled' | 'resource_hard_reboot_succeeded' | 'resource_import_succeeded' | 'resource_pull_failed' | 'resource_pull_scheduled' | 'resource_pull_succeeded' | 'resource_rescue_failed' | 'resource_rescue_scheduled' | 'resource_rescue_succeeded' | 'resource_restart_failed' | 'resource_restart_scheduled' | 'resource_restart_succeeded' | 'resource_retype_failed' | 'resource_retype_scheduled' | 'resource_retype_succeeded' | 'resource_robot_account_created' | 'resource_robot_account_deleted' | 'resource_robot_account_state_changed' | 'resource_robot_account_updated' | 'resource_start_failed' | 'resource_start_scheduled' | 'resource_start_succeeded' | 'resource_stop_failed' | 'resource_stop_scheduled' | 'resource_stop_succeeded' | 'resource_unassign_floating_ip_failed' | 'resource_unassign_floating_ip_scheduled' | 'resource_unassign_floating_ip_succeeded' | 'resource_unrescue_failed' | 'resource_unrescue_scheduled' | 'resource_unrescue_succeeded' | 'resource_update_allowed_address_pairs_failed' | 'resource_update_allowed_address_pairs_scheduled' | 'resource_update_allowed_address_pairs_succeeded' | 'resource_update_floating_ips_failed' | 'resource_update_floating_ips_scheduled' | 'resource_update_floating_ips_succeeded' | 'resource_update_metadata_failed' | 'resource_update_metadata_scheduled' | 'resource_update_metadata_succeeded' | 'resource_update_ports_failed' | 'resource_update_ports_scheduled' | 'resource_update_ports_succeeded' | 'resource_update_security_groups_failed' | 'resource_update_security_groups_scheduled' | 'resource_update_security_groups_succeeded' | 'resource_update_succeeded' | 'restrict_members' | 'review_accepted' | 'review_assigned' | 'review_canceled' | 'review_declined' | 'review_rejected' | 'review_submitted' | 'reviewer_workload_limit_overridden' | 'reviewer_invitation_force_accepted' | 'review_assignment_force_unblocked' | 'review_assignments_closed_on_leaving_pool' | 'reviewer_standing_changed' | 'reviewer_publication_requested' | 'reviewer_publication_approved' | 'reviewer_publication_rejected' | 'role_cloned' | 'role_concealed' | 'role_definition_created' | 'role_definition_deleted' | 'role_definition_updated' | 'role_disabled' | 'role_enabled' | 'role_granted' | 'role_revealed' | 'role_revoked' | 'role_updated' | 'roll_back_customer_credit' | 'roll_back_project_credit' | 'service_account_api_key_rotated' | 'service_account_created' | 'service_account_deleted' | 'service_account_updated' | 'set_to_zero_overdue_credit' | 'slurm_policy_evaluation' | 'ssh_key_creation_succeeded' | 'ssh_key_deletion_succeeded' | 'terminate_resources' | 'token_created' | 'token_lifetime_updated' | 'token_viewed' | 'update_of_affiliate_by_staff' | 'update_of_credit_by_staff' | 'update_of_project_credit_by_staff' | 'automatic_credit_adjustment' | 'user_activated' | 'user_blocked' | 'user_creation_succeeded' | 'user_data_accessed' | 'user_deactivated' | 'user_deactivated_no_roles' | 'user_deletion_succeeded' | 'user_details_update_succeeded' | 'user_has_been_created_by_staff' | 'user_password_updated' | 'user_password_updated_by_staff' | 'user_password_removed_by_staff' | 'matrix_password_generated' | 'matrix_recovery_key_escrowed' | 'matrix_recovery_key_viewed' | 'matrix_encryption_reset_started' | 'user_update_succeeded' | 'user_group_invitation_updated' | 'user_invitation_created' | 'user_invitation_resent' | 'user_invitation_approved' | 'user_invitation_rejected' | 'user_invitation_canceled' | 'user_invitation_accepted' | 'user_invitation_updated' | 'user_invitation_deleted' | 'terms_of_service_consent_granted' | 'terms_of_service_consent_revoked' | 'terms_of_service_replaced' | 'user_terms_of_service_accepted' | 'cookie_consent_updated' | 'chat_session_accessed' | 'chat_thread_accessed' | 'chat_injection_detected' | 'chat_pii_detected' | 'chat_feedback_submitted' | 'chat_user_footprint_viewed' | 'chat_access_explained' | 'mcp_tool_called' | 'feedback_survey_answered' | 'feedback_report_created' | 'feedback_report_deleted' | 'feedback_reports_exported' | 'feedback_report_backend_id_set' | 'onboarding_verification_deleted' | 'onboarding_verification_deleted_by_task' | 'pat_created' | 'feature_rule_created' | 'feature_rule_updated' | 'feature_rule_deleted' | 'micro_app_setting_updated' | 'pat_revoked' | 'pat_rotated' | 'pat_expired' | 'pat_used_from_new_ip' | 'pat_access_denied_from_ip' | 'pat_network_acl_updated' | 'pat_bindings_updated' | 'dedicated_user_created' | 'service_account_signed_in' | 'pat_authentication_rejected' | 'oauth_consent_granted' | 'oauth_consent_denied' | 'oauth_connected_app_revoked' | 'oidc_token_revoked' | 'oidc_token_refresh_failed' | 'passkey_registered' | 'passkey_renamed' | 'passkey_revoked' | 'passkey_revoked_by_staff' | 'passkey_authentication_succeeded' | 'passkey_authentication_failed' | 'reauthentication_granted' | 'reauthentication_failed' | 'reauthentication_refused' | 'reauthentication_grant_used' | 'reauthentication_waived' | 'dr_operation_timed_out' | 'event_consumer_registered_with_broad_credential' | 'event_consumer_webhook_updated' | 'event_consumer_resync_requested' | 'dr_rpo_breached' | 'dr_rpo_restored' | 'dr_validation_completed' | 'dr_validation_failed' | 'dr_gate_waiting' | 'dr_gate_cleared' | 'dr_gate_timed_out' | 'infosystem_created' | 'infosystem_updated' | 'infosystem_deleted' | 'infosystem_component_created' | 'infosystem_component_updated' | 'infosystem_component_deleted' | 'infosystem_resource_bound' | 'infosystem_resource_unbound' | 'infosystem_dependency_created' | 'infosystem_dependency_detected' | 'infosystem_dependency_confirmed' | 'infosystem_dependency_dismissed' | 'infosystem_dependency_updated' | 'infosystem_dependency_deleted' | 'infosystem_dependency_unbacked' | 'infosystem_dependency_backed' | 'infosystem_offering_promise_updated' | 'dr_policy_updated' | 'dr_store_created' | 'dr_store_updated' | 'dr_store_deleted' | 'dr_profile_created' | 'dr_profile_updated' | 'dr_profile_deleted' | 'dr_gate_created' | 'dr_gate_updated' | 'dr_gate_deleted' | 'dr_operation_requested' | 'dr_operation_claimed' | 'dr_operation_completed' | 'dr_operation_failed' | 'dr_operation_abort_requested' | 'dr_operation_aborted' | 'dr_status_link_created' | 'dr_status_link_revoked'>;
+        [key: string]: Array<'access_subnet_creation_succeeded' | 'access_subnet_deletion_succeeded' | 'access_subnet_update_succeeded' | 'offering_access_subnet_creation_succeeded' | 'offering_access_subnet_deletion_succeeded' | 'offering_access_subnet_update_succeeded' | 'allowed_offerings_have_been_updated' | 'admin_object_created' | 'admin_object_deleted' | 'admin_object_updated' | 'attachment_created' | 'attachment_deleted' | 'attachment_updated' | 'auth_logged_in_with_saml2' | 'auth_logged_in_with_username' | 'auth_logged_in_with_oauth' | 'auth_logged_in_with_valimo' | 'auth_logged_in_to_admin_site' | 'auth_logged_out' | 'auth_logged_out_with_saml2' | 'auth_login_failed_with_username' | 'auth_login_failed_with_oauth' | 'auth_login_failed_with_saml2' | 'auth_login_failed_with_valimo' | 'auth_login_failed_to_admin_site' | 'block_creation_of_new_resources' | 'block_modification_of_existing_resources' | 'call_contact_changed' | 'call_document_added' | 'call_document_removed' | 'expert_assignments_activated' | 'create_of_affiliate_by_staff' | 'create_of_credit_by_staff' | 'create_of_project_credit_by_staff' | 'credit_reclassified_as_paid' | 'credit_topped_up' | 'custom_notification' | 'customer_creation_succeeded' | 'customer_deletion_succeeded' | 'customer_update_succeeded' | 'customer_permission_review_created' | 'customer_permission_review_closed' | 'droplet_resize_scheduled' | 'droplet_resize_succeeded' | 'freeipa_profile_created' | 'freeipa_profile_deleted' | 'freeipa_profile_disabled' | 'freeipa_profile_enabled' | 'granted_credit_expired' | 'invoice_canceled' | 'invoice_created' | 'invoice_item_created' | 'invoice_item_deleted' | 'invoice_item_updated' | 'invoice_paid' | 'issue_creation_succeeded' | 'issue_deletion_succeeded' | 'issue_update_succeeded' | 'marketplace_offering_component_created' | 'marketplace_offering_component_deleted' | 'marketplace_offering_component_updated' | 'marketplace_offering_created' | 'marketplace_offering_deleted' | 'marketplace_offering_merge_created' | 'marketplace_offering_merge_executed' | 'marketplace_offering_merge_failed' | 'marketplace_offering_merge_undone' | 'marketplace_offering_merge_verification_failed' | 'marketplace_offering_updated' | 'marketplace_offering_options_updated' | 'marketplace_offering_resource_options_updated' | 'marketplace_offering_user_created' | 'marketplace_offering_user_creation_failed' | 'marketplace_offering_user_updated' | 'marketplace_offering_user_deleted' | 'marketplace_offering_user_initial_password_set' | 'marketplace_offering_user_initial_password_revealed' | 'marketplace_offering_user_initial_password_cleared' | 'marketplace_offering_user_restriction_updated' | 'marketplace_provider_project_group_gid_updated' | 'marketplace_order_approved' | 'marketplace_order_completed' | 'marketplace_order_created' | 'marketplace_order_failed' | 'marketplace_order_rejected' | 'marketplace_order_terminated' | 'marketplace_order_unlinked' | 'marketplace_plan_archived' | 'marketplace_plan_component_current_price_updated' | 'marketplace_plan_component_future_price_updated' | 'marketplace_plan_component_quota_updated' | 'marketplace_plan_created' | 'marketplace_plan_updated' | 'marketplace_plan_deleted' | 'marketplace_resource_create_canceled' | 'marketplace_resource_create_failed' | 'marketplace_resource_create_requested' | 'marketplace_resource_create_succeeded' | 'marketplace_resource_downscaled' | 'marketplace_resource_erred_on_backend' | 'marketplace_resource_paused' | 'marketplace_resource_grace_period_started' | 'marketplace_resource_grace_period_ended' | 'marketplace_resource_grace_period_cancelled' | 'marketplace_resource_terminate_canceled' | 'marketplace_resource_terminate_failed' | 'marketplace_resource_terminate_requested' | 'marketplace_resource_terminate_succeeded' | 'marketplace_resource_unlinked' | 'marketplace_resource_update_canceled' | 'marketplace_resource_update_end_date_succeeded' | 'marketplace_resource_api_key_requested' | 'marketplace_resource_api_key_rotated' | 'marketplace_resource_api_key_paused' | 'marketplace_resource_api_key_resumed' | 'marketplace_resource_api_key_updated' | 'marketplace_resource_api_key_deleted' | 'marketplace_resource_api_key_failed' | 'marketplace_resource_api_key_revealed' | 'marketplace_resource_option_secret_set' | 'marketplace_resource_option_secret_revealed' | 'marketplace_resource_s3_object_downloaded' | 'marketplace_resource_s3_storage_changed' | 'marketplace_resource_update_failed' | 'marketplace_resource_update_limits_failed' | 'marketplace_resource_update_limits_succeeded' | 'marketplace_resource_spending_limits_updated' | 'marketplace_resource_plan_switched' | 'marketplace_resource_project_created' | 'marketplace_resource_project_recovered' | 'marketplace_resource_project_removed' | 'marketplace_resource_update_requested' | 'marketplace_resource_update_succeeded' | 'marketplace_resource_limit_change_request_created' | 'marketplace_resource_limit_change_request_approved' | 'marketplace_resource_limit_change_request_rejected' | 'marketplace_resource_end_date_change_request_created' | 'marketplace_resource_end_date_change_request_approved' | 'marketplace_resource_end_date_change_request_rejected' | 'marketplace_resource_end_date_change_request_canceled' | 'maintenance_announcement_cancelled' | 'maintenance_announcement_completed' | 'maintenance_announcement_created' | 'maintenance_announcement_deleted' | 'maintenance_announcement_scheduled' | 'maintenance_announcement_started' | 'maintenance_announcement_unscheduled' | 'maintenance_announcement_updated' | 'notify_external_user' | 'notify_organization_owners' | 'notify_project_team' | 'openstack_floating_ip_attached' | 'openstack_floating_ip_connected' | 'openstack_floating_ip_description_updated' | 'openstack_floating_ip_detached' | 'openstack_floating_ip_disconnected' | 'openstack_instance_security_groups_changed' | 'openstack_network_cleaned' | 'openstack_network_created' | 'openstack_network_deleted' | 'openstack_network_imported' | 'openstack_network_pulled' | 'openstack_network_updated' | 'openstack_load_balancer_created' | 'openstack_load_balancer_updated' | 'openstack_load_balancer_deleted' | 'openstack_load_balancer_security_groups_changed' | 'openstack_listener_created' | 'openstack_listener_updated' | 'openstack_listener_deleted' | 'openstack_pool_created' | 'openstack_pool_updated' | 'openstack_pool_deleted' | 'openstack_pool_member_created' | 'openstack_pool_member_updated' | 'openstack_pool_member_deleted' | 'openstack_port_cleaned' | 'openstack_port_created' | 'openstack_port_deleted' | 'openstack_port_imported' | 'openstack_port_pulled' | 'openstack_port_updated' | 'openstack_port_security_enabled' | 'openstack_port_security_disabled' | 'openstack_port_allowed_address_pairs_changed' | 'openstack_port_security_groups_changed' | 'openstack_rbac_policy_created' | 'openstack_rbac_policy_deleted' | 'openstack_router_interface_added' | 'openstack_router_interface_removed' | 'openstack_router_updated' | 'openstack_subnet_host_routes_changed' | 'openstack_security_group_cleaned' | 'openstack_security_group_created' | 'openstack_security_group_deleted' | 'openstack_security_group_imported' | 'openstack_security_group_pulled' | 'openstack_security_group_rule_cleaned' | 'openstack_security_group_rule_created' | 'openstack_security_group_rule_deleted' | 'openstack_security_group_rule_imported' | 'openstack_security_group_rule_updated' | 'openstack_security_group_rules_changed' | 'openstack_security_group_updated' | 'openstack_security_group_added_remotely' | 'openstack_security_group_removed_remotely' | 'openstack_security_group_added_locally' | 'openstack_security_group_removed_locally' | 'openstack_server_group_cleaned' | 'openstack_server_group_created' | 'openstack_server_group_deleted' | 'openstack_server_group_imported' | 'openstack_server_group_pulled' | 'openstack_subnet_cleaned' | 'openstack_subnet_created' | 'openstack_subnet_deleted' | 'openstack_subnet_imported' | 'openstack_subnet_pulled' | 'openstack_subnet_updated' | 'openstack_tenant_federated_role_granted' | 'openstack_tenant_federated_role_revoked' | 'openstack_tenant_quota_limit_updated' | 'payment_added' | 'payment_created' | 'payment_removed' | 'policy_action_unsupported' | 'policy_created' | 'policy_deleted' | 'policy_notification' | 'policy_updated' | 'project_creation_succeeded' | 'project_deletion_succeeded' | 'project_deletion_triggered' | 'project_update_request_approved' | 'project_update_request_created' | 'project_update_request_rejected' | 'project_end_date_change_request_approved' | 'project_end_date_change_request_created' | 'project_end_date_change_request_rejected' | 'project_update_succeeded' | 'project_permission_review_created' | 'project_permission_review_closed' | 'proposal_applicant_responded' | 'proposal_award_changed' | 'proposal_edited_for_applicant' | 'proposal_automatic_decision_deferred' | 'proposal_budget_overridden' | 'proposal_canceled' | 'proposal_change_request_closed' | 'proposal_changes_requested' | 'proposal_changes_submitted' | 'proposal_assessment_picked' | 'proposal_contribution_approval_extended' | 'proposal_contribution_approved' | 'proposal_contribution_deadline_extended' | 'proposal_contribution_reopened' | 'proposal_contribution_returned' | 'proposal_contribution_submitted' | 'proposal_document_added' | 'proposal_created' | 'proposal_draft_carried_over' | 'proposal_document_removed' | 'proposal_decision_held' | 'proposal_decision_published' | 'proposal_decision_reopened' | 'proposal_evaluation_track_changed' | 'proposal_evaluator_assigned' | 'proposal_evaluator_revoked' | 'proposal_panel_changed' | 'proposal_rejected_at_round_completion' | 'proposal_report_released' | 'proposal_resubmission_reviewed' | 'proposal_run_closed' | 'proposal_run_opened' | 'proposal_step_completed' | 'proposal_step_gate_overridden' | 'proposal_step_revised' | 'proposal_step_skipped' | 'proposal_step_started' | 'proposal_step_withdrawn' | 'proposal_steps_decided_in_bulk' | 'proposal_submitted' | 'proposal_workflow_advanced' | 'proposal_workflow_notification_sent' | 'proposal_notification_sent' | 'proposal_reviewers_notified' | 'round_closed' | 'round_decision_started' | 'round_evaluation_started' | 'round_results_adopted' | 'round_report_reopened' | 'round_report_submitted' | 'round_results_published' | 'round_step_opened' | 'round_allocated_in_submission_order' | 'round_undecided_proposals_rejected' | 'query_executed' | 'increase_of_customer_credit_due_to_affiliate_fee' | 'reduction_of_customer_credit' | 'reduction_of_customer_credit_due_to_minimal_consumption' | 'reduction_of_customer_expected_consumption' | 'reduction_of_project_credit' | 'reduction_of_project_credit_due_to_minimal_consumption' | 'reduction_of_project_expected_consumption' | 'request_downscaling' | 'request_pausing' | 'request_slurm_resource_downscaling' | 'request_slurm_resource_pausing' | 'reset_downscaling' | 'reset_member_restriction' | 'reset_pausing' | 'resource_assign_floating_ip_failed' | 'resource_assign_floating_ip_scheduled' | 'resource_assign_floating_ip_succeeded' | 'resource_attach_failed' | 'resource_attach_scheduled' | 'resource_attach_succeeded' | 'resource_backup_creation_failed' | 'resource_backup_creation_scheduled' | 'resource_backup_creation_succeeded' | 'resource_backup_deletion_failed' | 'resource_backup_deletion_scheduled' | 'resource_backup_deletion_succeeded' | 'resource_backup_restoration_failed' | 'resource_backup_restoration_scheduled' | 'resource_backup_restoration_succeeded' | 'resource_change_flavor_failed' | 'resource_change_flavor_scheduled' | 'resource_change_flavor_succeeded' | 'resource_creation_failed' | 'resource_creation_scheduled' | 'resource_creation_succeeded' | 'resource_deletion_failed' | 'resource_deletion_scheduled' | 'resource_deletion_succeeded' | 'resource_detach_failed' | 'resource_detach_scheduled' | 'resource_detach_succeeded' | 'resource_extend_failed' | 'resource_extend_scheduled' | 'resource_extend_succeeded' | 'resource_extend_volume_failed' | 'resource_extend_volume_scheduled' | 'resource_extend_volume_succeeded' | 'resource_hard_reboot_failed' | 'resource_hard_reboot_scheduled' | 'resource_hard_reboot_succeeded' | 'resource_import_succeeded' | 'resource_pull_failed' | 'resource_pull_scheduled' | 'resource_pull_succeeded' | 'resource_rescue_failed' | 'resource_rescue_scheduled' | 'resource_rescue_succeeded' | 'resource_restart_failed' | 'resource_restart_scheduled' | 'resource_restart_succeeded' | 'resource_retype_failed' | 'resource_retype_scheduled' | 'resource_retype_succeeded' | 'resource_robot_account_created' | 'resource_robot_account_deleted' | 'resource_robot_account_state_changed' | 'resource_robot_account_updated' | 'resource_start_failed' | 'resource_start_scheduled' | 'resource_start_succeeded' | 'resource_stop_failed' | 'resource_stop_scheduled' | 'resource_stop_succeeded' | 'resource_unassign_floating_ip_failed' | 'resource_unassign_floating_ip_scheduled' | 'resource_unassign_floating_ip_succeeded' | 'resource_unrescue_failed' | 'resource_unrescue_scheduled' | 'resource_unrescue_succeeded' | 'resource_update_allowed_address_pairs_failed' | 'resource_update_allowed_address_pairs_scheduled' | 'resource_update_allowed_address_pairs_succeeded' | 'resource_update_floating_ips_failed' | 'resource_update_floating_ips_scheduled' | 'resource_update_floating_ips_succeeded' | 'resource_update_metadata_failed' | 'resource_update_metadata_scheduled' | 'resource_update_metadata_succeeded' | 'resource_update_ports_failed' | 'resource_update_ports_scheduled' | 'resource_update_ports_succeeded' | 'resource_update_security_groups_failed' | 'resource_update_security_groups_scheduled' | 'resource_update_security_groups_succeeded' | 'resource_update_succeeded' | 'restrict_members' | 'review_accepted' | 'review_assigned' | 'review_canceled' | 'review_declined' | 'review_rejected' | 'review_submitted' | 'reviewer_workload_limit_overridden' | 'reviewer_invitation_force_accepted' | 'review_assignment_force_unblocked' | 'review_assignments_closed_on_leaving_pool' | 'reviewer_standing_changed' | 'reviewer_publication_requested' | 'reviewer_publication_approved' | 'reviewer_publication_rejected' | 'role_cloned' | 'role_concealed' | 'role_definition_created' | 'role_definition_deleted' | 'role_definition_updated' | 'role_disabled' | 'role_enabled' | 'role_granted' | 'role_revealed' | 'role_revoked' | 'role_updated' | 'roll_back_customer_credit' | 'roll_back_project_credit' | 'service_account_api_key_rotated' | 'service_account_created' | 'service_account_deleted' | 'service_account_updated' | 'set_to_zero_overdue_credit' | 'slurm_policy_evaluation' | 'ssh_key_creation_succeeded' | 'ssh_key_deletion_succeeded' | 'terminate_resources' | 'token_created' | 'token_lifetime_updated' | 'token_viewed' | 'update_of_affiliate_by_staff' | 'update_of_credit_by_staff' | 'update_of_project_credit_by_staff' | 'automatic_credit_adjustment' | 'user_activated' | 'user_blocked' | 'user_creation_succeeded' | 'user_data_accessed' | 'user_deactivated' | 'user_deactivated_no_roles' | 'user_deletion_succeeded' | 'user_details_update_succeeded' | 'user_has_been_created_by_staff' | 'user_password_updated' | 'user_password_updated_by_staff' | 'user_password_removed_by_staff' | 'matrix_password_generated' | 'matrix_recovery_key_escrowed' | 'matrix_recovery_key_viewed' | 'matrix_encryption_reset_started' | 'user_update_succeeded' | 'user_group_invitation_updated' | 'user_invitation_created' | 'user_invitation_resent' | 'user_invitation_approved' | 'user_invitation_rejected' | 'user_invitation_canceled' | 'user_invitation_accepted' | 'user_invitation_updated' | 'user_invitation_deleted' | 'terms_of_service_consent_granted' | 'terms_of_service_consent_revoked' | 'terms_of_service_replaced' | 'user_terms_of_service_accepted' | 'cookie_consent_updated' | 'chat_session_accessed' | 'chat_thread_accessed' | 'chat_injection_detected' | 'chat_pii_detected' | 'chat_feedback_submitted' | 'chat_user_footprint_viewed' | 'chat_access_explained' | 'mcp_tool_called' | 'feedback_survey_answered' | 'feedback_report_created' | 'feedback_report_deleted' | 'feedback_reports_exported' | 'feedback_report_backend_id_set' | 'onboarding_verification_deleted' | 'onboarding_verification_deleted_by_task' | 'pat_created' | 'feature_rule_created' | 'feature_rule_updated' | 'feature_rule_deleted' | 'micro_app_setting_updated' | 'pat_revoked' | 'pat_rotated' | 'pat_expired' | 'pat_used_from_new_ip' | 'pat_access_denied_from_ip' | 'pat_network_acl_updated' | 'pat_bindings_updated' | 'dedicated_user_created' | 'service_account_signed_in' | 'pat_authentication_rejected' | 'oauth_consent_granted' | 'oauth_consent_denied' | 'oauth_connected_app_revoked' | 'oidc_token_revoked' | 'oidc_token_refresh_failed' | 'passkey_registered' | 'passkey_renamed' | 'passkey_revoked' | 'passkey_revoked_by_staff' | 'passkey_authentication_succeeded' | 'passkey_authentication_failed' | 'reauthentication_granted' | 'reauthentication_failed' | 'reauthentication_refused' | 'reauthentication_grant_used' | 'reauthentication_waived' | 'dr_operation_timed_out' | 'event_consumer_registered_with_broad_credential' | 'event_consumer_webhook_updated' | 'event_consumer_resync_requested' | 'dr_rpo_breached' | 'dr_rpo_restored' | 'dr_validation_completed' | 'dr_validation_failed' | 'dr_gate_waiting' | 'dr_gate_cleared' | 'dr_gate_timed_out' | 'infosystem_created' | 'infosystem_updated' | 'infosystem_deleted' | 'infosystem_component_created' | 'infosystem_component_updated' | 'infosystem_component_deleted' | 'infosystem_resource_bound' | 'infosystem_resource_unbound' | 'infosystem_dependency_created' | 'infosystem_dependency_detected' | 'infosystem_dependency_confirmed' | 'infosystem_dependency_dismissed' | 'infosystem_dependency_updated' | 'infosystem_dependency_deleted' | 'infosystem_dependency_unbacked' | 'infosystem_dependency_backed' | 'infosystem_offering_promise_updated' | 'dr_policy_updated' | 'dr_store_created' | 'dr_store_updated' | 'dr_store_deleted' | 'dr_profile_created' | 'dr_profile_updated' | 'dr_profile_deleted' | 'dr_gate_created' | 'dr_gate_updated' | 'dr_gate_deleted' | 'dr_operation_requested' | 'dr_operation_claimed' | 'dr_operation_completed' | 'dr_operation_failed' | 'dr_operation_abort_requested' | 'dr_operation_aborted' | 'dr_status_link_created' | 'dr_status_link_revoked'>;
     };
 };
 
@@ -15241,7 +15369,7 @@ export type EventSubscriptionRequest = {
     observable_objects?: Array<EventSubscriptionObservableObjectRequest>;
 };
 
-export type EventTypesEnum = 'access_subnet_creation_succeeded' | 'access_subnet_deletion_succeeded' | 'access_subnet_update_succeeded' | 'offering_access_subnet_creation_succeeded' | 'offering_access_subnet_deletion_succeeded' | 'offering_access_subnet_update_succeeded' | 'allowed_offerings_have_been_updated' | 'admin_object_created' | 'admin_object_deleted' | 'admin_object_updated' | 'attachment_created' | 'attachment_deleted' | 'attachment_updated' | 'auth_logged_in_with_saml2' | 'auth_logged_in_with_username' | 'auth_logged_in_with_oauth' | 'auth_logged_in_with_valimo' | 'auth_logged_in_to_admin_site' | 'auth_logged_out' | 'auth_logged_out_with_saml2' | 'auth_login_failed_with_username' | 'auth_login_failed_with_oauth' | 'auth_login_failed_with_saml2' | 'auth_login_failed_with_valimo' | 'auth_login_failed_to_admin_site' | 'block_creation_of_new_resources' | 'block_modification_of_existing_resources' | 'call_document_added' | 'call_document_removed' | 'expert_assignments_activated' | 'create_of_affiliate_by_staff' | 'create_of_credit_by_staff' | 'create_of_project_credit_by_staff' | 'credit_reclassified_as_paid' | 'credit_topped_up' | 'custom_notification' | 'customer_creation_succeeded' | 'customer_deletion_succeeded' | 'customer_update_succeeded' | 'customer_permission_review_created' | 'customer_permission_review_closed' | 'droplet_resize_scheduled' | 'droplet_resize_succeeded' | 'freeipa_profile_created' | 'freeipa_profile_deleted' | 'freeipa_profile_disabled' | 'freeipa_profile_enabled' | 'granted_credit_expired' | 'invoice_canceled' | 'invoice_created' | 'invoice_item_created' | 'invoice_item_deleted' | 'invoice_item_updated' | 'invoice_paid' | 'issue_creation_succeeded' | 'issue_deletion_succeeded' | 'issue_update_succeeded' | 'marketplace_offering_component_created' | 'marketplace_offering_component_deleted' | 'marketplace_offering_component_updated' | 'marketplace_offering_created' | 'marketplace_offering_deleted' | 'marketplace_offering_merge_created' | 'marketplace_offering_merge_executed' | 'marketplace_offering_merge_failed' | 'marketplace_offering_merge_undone' | 'marketplace_offering_merge_verification_failed' | 'marketplace_offering_updated' | 'marketplace_offering_options_updated' | 'marketplace_offering_resource_options_updated' | 'marketplace_offering_user_created' | 'marketplace_offering_user_creation_failed' | 'marketplace_offering_user_updated' | 'marketplace_offering_user_deleted' | 'marketplace_offering_user_initial_password_set' | 'marketplace_offering_user_initial_password_revealed' | 'marketplace_offering_user_initial_password_cleared' | 'marketplace_offering_user_restriction_updated' | 'marketplace_provider_project_group_gid_updated' | 'marketplace_order_approved' | 'marketplace_order_completed' | 'marketplace_order_created' | 'marketplace_order_failed' | 'marketplace_order_rejected' | 'marketplace_order_terminated' | 'marketplace_order_unlinked' | 'marketplace_plan_archived' | 'marketplace_plan_component_current_price_updated' | 'marketplace_plan_component_future_price_updated' | 'marketplace_plan_component_quota_updated' | 'marketplace_plan_created' | 'marketplace_plan_updated' | 'marketplace_plan_deleted' | 'marketplace_resource_create_canceled' | 'marketplace_resource_create_failed' | 'marketplace_resource_create_requested' | 'marketplace_resource_create_succeeded' | 'marketplace_resource_downscaled' | 'marketplace_resource_erred_on_backend' | 'marketplace_resource_paused' | 'marketplace_resource_grace_period_started' | 'marketplace_resource_grace_period_ended' | 'marketplace_resource_grace_period_cancelled' | 'marketplace_resource_terminate_canceled' | 'marketplace_resource_terminate_failed' | 'marketplace_resource_terminate_requested' | 'marketplace_resource_terminate_succeeded' | 'marketplace_resource_unlinked' | 'marketplace_resource_update_canceled' | 'marketplace_resource_update_end_date_succeeded' | 'marketplace_resource_api_key_requested' | 'marketplace_resource_api_key_rotated' | 'marketplace_resource_api_key_paused' | 'marketplace_resource_api_key_resumed' | 'marketplace_resource_api_key_updated' | 'marketplace_resource_api_key_deleted' | 'marketplace_resource_api_key_failed' | 'marketplace_resource_api_key_revealed' | 'marketplace_resource_option_secret_set' | 'marketplace_resource_option_secret_revealed' | 'marketplace_resource_s3_object_downloaded' | 'marketplace_resource_s3_storage_changed' | 'marketplace_resource_update_failed' | 'marketplace_resource_update_limits_failed' | 'marketplace_resource_update_limits_succeeded' | 'marketplace_resource_spending_limits_updated' | 'marketplace_resource_plan_switched' | 'marketplace_resource_project_created' | 'marketplace_resource_project_recovered' | 'marketplace_resource_project_removed' | 'marketplace_resource_update_requested' | 'marketplace_resource_update_succeeded' | 'marketplace_resource_limit_change_request_created' | 'marketplace_resource_limit_change_request_approved' | 'marketplace_resource_limit_change_request_rejected' | 'marketplace_resource_end_date_change_request_created' | 'marketplace_resource_end_date_change_request_approved' | 'marketplace_resource_end_date_change_request_rejected' | 'marketplace_resource_end_date_change_request_canceled' | 'maintenance_announcement_cancelled' | 'maintenance_announcement_completed' | 'maintenance_announcement_created' | 'maintenance_announcement_deleted' | 'maintenance_announcement_scheduled' | 'maintenance_announcement_started' | 'maintenance_announcement_unscheduled' | 'maintenance_announcement_updated' | 'notify_external_user' | 'notify_organization_owners' | 'notify_project_team' | 'openstack_floating_ip_attached' | 'openstack_floating_ip_connected' | 'openstack_floating_ip_description_updated' | 'openstack_floating_ip_detached' | 'openstack_floating_ip_disconnected' | 'openstack_instance_security_groups_changed' | 'openstack_network_cleaned' | 'openstack_network_created' | 'openstack_network_deleted' | 'openstack_network_imported' | 'openstack_network_pulled' | 'openstack_network_updated' | 'openstack_load_balancer_created' | 'openstack_load_balancer_updated' | 'openstack_load_balancer_deleted' | 'openstack_load_balancer_security_groups_changed' | 'openstack_listener_created' | 'openstack_listener_updated' | 'openstack_listener_deleted' | 'openstack_pool_created' | 'openstack_pool_updated' | 'openstack_pool_deleted' | 'openstack_pool_member_created' | 'openstack_pool_member_updated' | 'openstack_pool_member_deleted' | 'openstack_port_cleaned' | 'openstack_port_created' | 'openstack_port_deleted' | 'openstack_port_imported' | 'openstack_port_pulled' | 'openstack_port_updated' | 'openstack_port_security_enabled' | 'openstack_port_security_disabled' | 'openstack_port_allowed_address_pairs_changed' | 'openstack_port_security_groups_changed' | 'openstack_rbac_policy_created' | 'openstack_rbac_policy_deleted' | 'openstack_router_interface_added' | 'openstack_router_interface_removed' | 'openstack_router_updated' | 'openstack_subnet_host_routes_changed' | 'openstack_security_group_cleaned' | 'openstack_security_group_created' | 'openstack_security_group_deleted' | 'openstack_security_group_imported' | 'openstack_security_group_pulled' | 'openstack_security_group_rule_cleaned' | 'openstack_security_group_rule_created' | 'openstack_security_group_rule_deleted' | 'openstack_security_group_rule_imported' | 'openstack_security_group_rule_updated' | 'openstack_security_group_rules_changed' | 'openstack_security_group_updated' | 'openstack_security_group_added_remotely' | 'openstack_security_group_removed_remotely' | 'openstack_security_group_added_locally' | 'openstack_security_group_removed_locally' | 'openstack_server_group_cleaned' | 'openstack_server_group_created' | 'openstack_server_group_deleted' | 'openstack_server_group_imported' | 'openstack_server_group_pulled' | 'openstack_subnet_cleaned' | 'openstack_subnet_created' | 'openstack_subnet_deleted' | 'openstack_subnet_imported' | 'openstack_subnet_pulled' | 'openstack_subnet_updated' | 'openstack_tenant_federated_role_granted' | 'openstack_tenant_federated_role_revoked' | 'openstack_tenant_quota_limit_updated' | 'payment_added' | 'payment_created' | 'payment_removed' | 'policy_action_unsupported' | 'policy_created' | 'policy_deleted' | 'policy_notification' | 'policy_updated' | 'project_creation_succeeded' | 'project_deletion_succeeded' | 'project_deletion_triggered' | 'project_update_request_approved' | 'project_update_request_created' | 'project_update_request_rejected' | 'project_end_date_change_request_approved' | 'project_end_date_change_request_created' | 'project_end_date_change_request_rejected' | 'project_update_succeeded' | 'project_permission_review_created' | 'project_permission_review_closed' | 'proposal_applicant_responded' | 'proposal_award_changed' | 'proposal_edited_for_applicant' | 'proposal_automatic_decision_deferred' | 'proposal_budget_overridden' | 'proposal_canceled' | 'proposal_change_request_closed' | 'proposal_changes_requested' | 'proposal_changes_submitted' | 'proposal_assessment_picked' | 'proposal_contribution_approval_extended' | 'proposal_contribution_approved' | 'proposal_contribution_deadline_extended' | 'proposal_contribution_reopened' | 'proposal_contribution_returned' | 'proposal_contribution_submitted' | 'proposal_document_added' | 'proposal_created' | 'proposal_draft_carried_over' | 'proposal_document_removed' | 'proposal_decision_held' | 'proposal_decision_published' | 'proposal_decision_reopened' | 'proposal_evaluator_assigned' | 'proposal_evaluator_revoked' | 'proposal_panel_changed' | 'proposal_rejected_at_round_completion' | 'proposal_report_released' | 'proposal_run_closed' | 'proposal_run_opened' | 'proposal_step_completed' | 'proposal_step_gate_overridden' | 'proposal_step_revised' | 'proposal_step_skipped' | 'proposal_step_started' | 'proposal_step_withdrawn' | 'proposal_steps_decided_in_bulk' | 'proposal_submitted' | 'proposal_workflow_advanced' | 'proposal_workflow_notification_sent' | 'proposal_notification_sent' | 'proposal_reviewers_notified' | 'round_closed' | 'round_decision_started' | 'round_evaluation_started' | 'round_results_adopted' | 'round_report_reopened' | 'round_report_submitted' | 'round_results_published' | 'round_step_opened' | 'round_allocated_in_submission_order' | 'round_undecided_proposals_rejected' | 'query_executed' | 'increase_of_customer_credit_due_to_affiliate_fee' | 'reduction_of_customer_credit' | 'reduction_of_customer_credit_due_to_minimal_consumption' | 'reduction_of_customer_expected_consumption' | 'reduction_of_project_credit' | 'reduction_of_project_credit_due_to_minimal_consumption' | 'reduction_of_project_expected_consumption' | 'request_downscaling' | 'request_pausing' | 'request_slurm_resource_downscaling' | 'request_slurm_resource_pausing' | 'reset_downscaling' | 'reset_member_restriction' | 'reset_pausing' | 'resource_assign_floating_ip_failed' | 'resource_assign_floating_ip_scheduled' | 'resource_assign_floating_ip_succeeded' | 'resource_attach_failed' | 'resource_attach_scheduled' | 'resource_attach_succeeded' | 'resource_backup_creation_failed' | 'resource_backup_creation_scheduled' | 'resource_backup_creation_succeeded' | 'resource_backup_deletion_failed' | 'resource_backup_deletion_scheduled' | 'resource_backup_deletion_succeeded' | 'resource_backup_restoration_failed' | 'resource_backup_restoration_scheduled' | 'resource_backup_restoration_succeeded' | 'resource_change_flavor_failed' | 'resource_change_flavor_scheduled' | 'resource_change_flavor_succeeded' | 'resource_creation_failed' | 'resource_creation_scheduled' | 'resource_creation_succeeded' | 'resource_deletion_failed' | 'resource_deletion_scheduled' | 'resource_deletion_succeeded' | 'resource_detach_failed' | 'resource_detach_scheduled' | 'resource_detach_succeeded' | 'resource_extend_failed' | 'resource_extend_scheduled' | 'resource_extend_succeeded' | 'resource_extend_volume_failed' | 'resource_extend_volume_scheduled' | 'resource_extend_volume_succeeded' | 'resource_hard_reboot_failed' | 'resource_hard_reboot_scheduled' | 'resource_hard_reboot_succeeded' | 'resource_import_succeeded' | 'resource_pull_failed' | 'resource_pull_scheduled' | 'resource_pull_succeeded' | 'resource_rescue_failed' | 'resource_rescue_scheduled' | 'resource_rescue_succeeded' | 'resource_restart_failed' | 'resource_restart_scheduled' | 'resource_restart_succeeded' | 'resource_retype_failed' | 'resource_retype_scheduled' | 'resource_retype_succeeded' | 'resource_robot_account_created' | 'resource_robot_account_deleted' | 'resource_robot_account_state_changed' | 'resource_robot_account_updated' | 'resource_start_failed' | 'resource_start_scheduled' | 'resource_start_succeeded' | 'resource_stop_failed' | 'resource_stop_scheduled' | 'resource_stop_succeeded' | 'resource_unassign_floating_ip_failed' | 'resource_unassign_floating_ip_scheduled' | 'resource_unassign_floating_ip_succeeded' | 'resource_unrescue_failed' | 'resource_unrescue_scheduled' | 'resource_unrescue_succeeded' | 'resource_update_allowed_address_pairs_failed' | 'resource_update_allowed_address_pairs_scheduled' | 'resource_update_allowed_address_pairs_succeeded' | 'resource_update_floating_ips_failed' | 'resource_update_floating_ips_scheduled' | 'resource_update_floating_ips_succeeded' | 'resource_update_metadata_failed' | 'resource_update_metadata_scheduled' | 'resource_update_metadata_succeeded' | 'resource_update_ports_failed' | 'resource_update_ports_scheduled' | 'resource_update_ports_succeeded' | 'resource_update_security_groups_failed' | 'resource_update_security_groups_scheduled' | 'resource_update_security_groups_succeeded' | 'resource_update_succeeded' | 'restrict_members' | 'review_accepted' | 'review_assigned' | 'review_canceled' | 'review_declined' | 'review_rejected' | 'review_submitted' | 'reviewer_workload_limit_overridden' | 'reviewer_invitation_force_accepted' | 'review_assignment_force_unblocked' | 'review_assignments_closed_on_leaving_pool' | 'reviewer_standing_changed' | 'reviewer_publication_requested' | 'reviewer_publication_approved' | 'reviewer_publication_rejected' | 'role_cloned' | 'role_concealed' | 'role_definition_created' | 'role_definition_deleted' | 'role_definition_updated' | 'role_disabled' | 'role_enabled' | 'role_granted' | 'role_revealed' | 'role_revoked' | 'role_updated' | 'roll_back_customer_credit' | 'roll_back_project_credit' | 'service_account_api_key_rotated' | 'service_account_created' | 'service_account_deleted' | 'service_account_updated' | 'set_to_zero_overdue_credit' | 'slurm_policy_evaluation' | 'ssh_key_creation_succeeded' | 'ssh_key_deletion_succeeded' | 'terminate_resources' | 'token_created' | 'token_lifetime_updated' | 'token_viewed' | 'update_of_affiliate_by_staff' | 'update_of_credit_by_staff' | 'update_of_project_credit_by_staff' | 'automatic_credit_adjustment' | 'user_activated' | 'user_blocked' | 'user_creation_succeeded' | 'user_data_accessed' | 'user_deactivated' | 'user_deactivated_no_roles' | 'user_deletion_succeeded' | 'user_details_update_succeeded' | 'user_has_been_created_by_staff' | 'user_password_updated' | 'user_password_updated_by_staff' | 'user_password_removed_by_staff' | 'matrix_password_generated' | 'matrix_recovery_key_escrowed' | 'matrix_recovery_key_viewed' | 'matrix_encryption_reset_started' | 'user_update_succeeded' | 'user_group_invitation_updated' | 'user_invitation_created' | 'user_invitation_resent' | 'user_invitation_approved' | 'user_invitation_rejected' | 'user_invitation_canceled' | 'user_invitation_accepted' | 'user_invitation_updated' | 'user_invitation_deleted' | 'terms_of_service_consent_granted' | 'terms_of_service_consent_revoked' | 'terms_of_service_replaced' | 'user_terms_of_service_accepted' | 'cookie_consent_updated' | 'chat_session_accessed' | 'chat_thread_accessed' | 'chat_injection_detected' | 'chat_pii_detected' | 'chat_feedback_submitted' | 'chat_user_footprint_viewed' | 'chat_access_explained' | 'mcp_tool_called' | 'feedback_survey_answered' | 'feedback_report_created' | 'feedback_report_deleted' | 'feedback_reports_exported' | 'feedback_report_backend_id_set' | 'onboarding_verification_deleted' | 'onboarding_verification_deleted_by_task' | 'pat_created' | 'feature_rule_created' | 'feature_rule_updated' | 'feature_rule_deleted' | 'micro_app_setting_updated' | 'pat_revoked' | 'pat_rotated' | 'pat_expired' | 'pat_used_from_new_ip' | 'pat_access_denied_from_ip' | 'pat_network_acl_updated' | 'pat_bindings_updated' | 'dedicated_user_created' | 'service_account_signed_in' | 'pat_authentication_rejected' | 'oauth_consent_granted' | 'oauth_consent_denied' | 'oauth_connected_app_revoked' | 'oidc_token_revoked' | 'oidc_token_refresh_failed' | 'passkey_registered' | 'passkey_renamed' | 'passkey_revoked' | 'passkey_revoked_by_staff' | 'passkey_authentication_succeeded' | 'passkey_authentication_failed' | 'reauthentication_granted' | 'reauthentication_failed' | 'reauthentication_refused' | 'reauthentication_grant_used' | 'reauthentication_waived' | 'dr_operation_timed_out' | 'event_consumer_registered_with_broad_credential' | 'event_consumer_webhook_updated' | 'event_consumer_resync_requested' | 'dr_rpo_breached' | 'dr_rpo_restored' | 'dr_validation_completed' | 'dr_validation_failed' | 'dr_gate_waiting' | 'dr_gate_cleared' | 'dr_gate_timed_out' | 'infosystem_created' | 'infosystem_updated' | 'infosystem_deleted' | 'infosystem_component_created' | 'infosystem_component_updated' | 'infosystem_component_deleted' | 'infosystem_resource_bound' | 'infosystem_resource_unbound' | 'infosystem_dependency_created' | 'infosystem_dependency_detected' | 'infosystem_dependency_confirmed' | 'infosystem_dependency_dismissed' | 'infosystem_dependency_updated' | 'infosystem_dependency_deleted' | 'infosystem_dependency_unbacked' | 'infosystem_dependency_backed' | 'infosystem_offering_promise_updated' | 'dr_policy_updated' | 'dr_store_created' | 'dr_store_updated' | 'dr_store_deleted' | 'dr_profile_created' | 'dr_profile_updated' | 'dr_profile_deleted' | 'dr_gate_created' | 'dr_gate_updated' | 'dr_gate_deleted' | 'dr_operation_requested' | 'dr_operation_claimed' | 'dr_operation_completed' | 'dr_operation_failed' | 'dr_operation_abort_requested' | 'dr_operation_aborted' | 'dr_status_link_created' | 'dr_status_link_revoked';
+export type EventTypesEnum = 'access_subnet_creation_succeeded' | 'access_subnet_deletion_succeeded' | 'access_subnet_update_succeeded' | 'offering_access_subnet_creation_succeeded' | 'offering_access_subnet_deletion_succeeded' | 'offering_access_subnet_update_succeeded' | 'allowed_offerings_have_been_updated' | 'admin_object_created' | 'admin_object_deleted' | 'admin_object_updated' | 'attachment_created' | 'attachment_deleted' | 'attachment_updated' | 'auth_logged_in_with_saml2' | 'auth_logged_in_with_username' | 'auth_logged_in_with_oauth' | 'auth_logged_in_with_valimo' | 'auth_logged_in_to_admin_site' | 'auth_logged_out' | 'auth_logged_out_with_saml2' | 'auth_login_failed_with_username' | 'auth_login_failed_with_oauth' | 'auth_login_failed_with_saml2' | 'auth_login_failed_with_valimo' | 'auth_login_failed_to_admin_site' | 'block_creation_of_new_resources' | 'block_modification_of_existing_resources' | 'call_contact_changed' | 'call_document_added' | 'call_document_removed' | 'expert_assignments_activated' | 'create_of_affiliate_by_staff' | 'create_of_credit_by_staff' | 'create_of_project_credit_by_staff' | 'credit_reclassified_as_paid' | 'credit_topped_up' | 'custom_notification' | 'customer_creation_succeeded' | 'customer_deletion_succeeded' | 'customer_update_succeeded' | 'customer_permission_review_created' | 'customer_permission_review_closed' | 'droplet_resize_scheduled' | 'droplet_resize_succeeded' | 'freeipa_profile_created' | 'freeipa_profile_deleted' | 'freeipa_profile_disabled' | 'freeipa_profile_enabled' | 'granted_credit_expired' | 'invoice_canceled' | 'invoice_created' | 'invoice_item_created' | 'invoice_item_deleted' | 'invoice_item_updated' | 'invoice_paid' | 'issue_creation_succeeded' | 'issue_deletion_succeeded' | 'issue_update_succeeded' | 'marketplace_offering_component_created' | 'marketplace_offering_component_deleted' | 'marketplace_offering_component_updated' | 'marketplace_offering_created' | 'marketplace_offering_deleted' | 'marketplace_offering_merge_created' | 'marketplace_offering_merge_executed' | 'marketplace_offering_merge_failed' | 'marketplace_offering_merge_undone' | 'marketplace_offering_merge_verification_failed' | 'marketplace_offering_updated' | 'marketplace_offering_options_updated' | 'marketplace_offering_resource_options_updated' | 'marketplace_offering_user_created' | 'marketplace_offering_user_creation_failed' | 'marketplace_offering_user_updated' | 'marketplace_offering_user_deleted' | 'marketplace_offering_user_initial_password_set' | 'marketplace_offering_user_initial_password_revealed' | 'marketplace_offering_user_initial_password_cleared' | 'marketplace_offering_user_restriction_updated' | 'marketplace_provider_project_group_gid_updated' | 'marketplace_order_approved' | 'marketplace_order_completed' | 'marketplace_order_created' | 'marketplace_order_failed' | 'marketplace_order_rejected' | 'marketplace_order_terminated' | 'marketplace_order_unlinked' | 'marketplace_plan_archived' | 'marketplace_plan_component_current_price_updated' | 'marketplace_plan_component_future_price_updated' | 'marketplace_plan_component_quota_updated' | 'marketplace_plan_created' | 'marketplace_plan_updated' | 'marketplace_plan_deleted' | 'marketplace_resource_create_canceled' | 'marketplace_resource_create_failed' | 'marketplace_resource_create_requested' | 'marketplace_resource_create_succeeded' | 'marketplace_resource_downscaled' | 'marketplace_resource_erred_on_backend' | 'marketplace_resource_paused' | 'marketplace_resource_grace_period_started' | 'marketplace_resource_grace_period_ended' | 'marketplace_resource_grace_period_cancelled' | 'marketplace_resource_terminate_canceled' | 'marketplace_resource_terminate_failed' | 'marketplace_resource_terminate_requested' | 'marketplace_resource_terminate_succeeded' | 'marketplace_resource_unlinked' | 'marketplace_resource_update_canceled' | 'marketplace_resource_update_end_date_succeeded' | 'marketplace_resource_api_key_requested' | 'marketplace_resource_api_key_rotated' | 'marketplace_resource_api_key_paused' | 'marketplace_resource_api_key_resumed' | 'marketplace_resource_api_key_updated' | 'marketplace_resource_api_key_deleted' | 'marketplace_resource_api_key_failed' | 'marketplace_resource_api_key_revealed' | 'marketplace_resource_option_secret_set' | 'marketplace_resource_option_secret_revealed' | 'marketplace_resource_s3_object_downloaded' | 'marketplace_resource_s3_storage_changed' | 'marketplace_resource_update_failed' | 'marketplace_resource_update_limits_failed' | 'marketplace_resource_update_limits_succeeded' | 'marketplace_resource_spending_limits_updated' | 'marketplace_resource_plan_switched' | 'marketplace_resource_project_created' | 'marketplace_resource_project_recovered' | 'marketplace_resource_project_removed' | 'marketplace_resource_update_requested' | 'marketplace_resource_update_succeeded' | 'marketplace_resource_limit_change_request_created' | 'marketplace_resource_limit_change_request_approved' | 'marketplace_resource_limit_change_request_rejected' | 'marketplace_resource_end_date_change_request_created' | 'marketplace_resource_end_date_change_request_approved' | 'marketplace_resource_end_date_change_request_rejected' | 'marketplace_resource_end_date_change_request_canceled' | 'maintenance_announcement_cancelled' | 'maintenance_announcement_completed' | 'maintenance_announcement_created' | 'maintenance_announcement_deleted' | 'maintenance_announcement_scheduled' | 'maintenance_announcement_started' | 'maintenance_announcement_unscheduled' | 'maintenance_announcement_updated' | 'notify_external_user' | 'notify_organization_owners' | 'notify_project_team' | 'openstack_floating_ip_attached' | 'openstack_floating_ip_connected' | 'openstack_floating_ip_description_updated' | 'openstack_floating_ip_detached' | 'openstack_floating_ip_disconnected' | 'openstack_instance_security_groups_changed' | 'openstack_network_cleaned' | 'openstack_network_created' | 'openstack_network_deleted' | 'openstack_network_imported' | 'openstack_network_pulled' | 'openstack_network_updated' | 'openstack_load_balancer_created' | 'openstack_load_balancer_updated' | 'openstack_load_balancer_deleted' | 'openstack_load_balancer_security_groups_changed' | 'openstack_listener_created' | 'openstack_listener_updated' | 'openstack_listener_deleted' | 'openstack_pool_created' | 'openstack_pool_updated' | 'openstack_pool_deleted' | 'openstack_pool_member_created' | 'openstack_pool_member_updated' | 'openstack_pool_member_deleted' | 'openstack_port_cleaned' | 'openstack_port_created' | 'openstack_port_deleted' | 'openstack_port_imported' | 'openstack_port_pulled' | 'openstack_port_updated' | 'openstack_port_security_enabled' | 'openstack_port_security_disabled' | 'openstack_port_allowed_address_pairs_changed' | 'openstack_port_security_groups_changed' | 'openstack_rbac_policy_created' | 'openstack_rbac_policy_deleted' | 'openstack_router_interface_added' | 'openstack_router_interface_removed' | 'openstack_router_updated' | 'openstack_subnet_host_routes_changed' | 'openstack_security_group_cleaned' | 'openstack_security_group_created' | 'openstack_security_group_deleted' | 'openstack_security_group_imported' | 'openstack_security_group_pulled' | 'openstack_security_group_rule_cleaned' | 'openstack_security_group_rule_created' | 'openstack_security_group_rule_deleted' | 'openstack_security_group_rule_imported' | 'openstack_security_group_rule_updated' | 'openstack_security_group_rules_changed' | 'openstack_security_group_updated' | 'openstack_security_group_added_remotely' | 'openstack_security_group_removed_remotely' | 'openstack_security_group_added_locally' | 'openstack_security_group_removed_locally' | 'openstack_server_group_cleaned' | 'openstack_server_group_created' | 'openstack_server_group_deleted' | 'openstack_server_group_imported' | 'openstack_server_group_pulled' | 'openstack_subnet_cleaned' | 'openstack_subnet_created' | 'openstack_subnet_deleted' | 'openstack_subnet_imported' | 'openstack_subnet_pulled' | 'openstack_subnet_updated' | 'openstack_tenant_federated_role_granted' | 'openstack_tenant_federated_role_revoked' | 'openstack_tenant_quota_limit_updated' | 'payment_added' | 'payment_created' | 'payment_removed' | 'policy_action_unsupported' | 'policy_created' | 'policy_deleted' | 'policy_notification' | 'policy_updated' | 'project_creation_succeeded' | 'project_deletion_succeeded' | 'project_deletion_triggered' | 'project_update_request_approved' | 'project_update_request_created' | 'project_update_request_rejected' | 'project_end_date_change_request_approved' | 'project_end_date_change_request_created' | 'project_end_date_change_request_rejected' | 'project_update_succeeded' | 'project_permission_review_created' | 'project_permission_review_closed' | 'proposal_applicant_responded' | 'proposal_award_changed' | 'proposal_edited_for_applicant' | 'proposal_automatic_decision_deferred' | 'proposal_budget_overridden' | 'proposal_canceled' | 'proposal_change_request_closed' | 'proposal_changes_requested' | 'proposal_changes_submitted' | 'proposal_assessment_picked' | 'proposal_contribution_approval_extended' | 'proposal_contribution_approved' | 'proposal_contribution_deadline_extended' | 'proposal_contribution_reopened' | 'proposal_contribution_returned' | 'proposal_contribution_submitted' | 'proposal_document_added' | 'proposal_created' | 'proposal_draft_carried_over' | 'proposal_document_removed' | 'proposal_decision_held' | 'proposal_decision_published' | 'proposal_decision_reopened' | 'proposal_evaluation_track_changed' | 'proposal_evaluator_assigned' | 'proposal_evaluator_revoked' | 'proposal_panel_changed' | 'proposal_rejected_at_round_completion' | 'proposal_report_released' | 'proposal_resubmission_reviewed' | 'proposal_run_closed' | 'proposal_run_opened' | 'proposal_step_completed' | 'proposal_step_gate_overridden' | 'proposal_step_revised' | 'proposal_step_skipped' | 'proposal_step_started' | 'proposal_step_withdrawn' | 'proposal_steps_decided_in_bulk' | 'proposal_submitted' | 'proposal_workflow_advanced' | 'proposal_workflow_notification_sent' | 'proposal_notification_sent' | 'proposal_reviewers_notified' | 'round_closed' | 'round_decision_started' | 'round_evaluation_started' | 'round_results_adopted' | 'round_report_reopened' | 'round_report_submitted' | 'round_results_published' | 'round_step_opened' | 'round_allocated_in_submission_order' | 'round_undecided_proposals_rejected' | 'query_executed' | 'increase_of_customer_credit_due_to_affiliate_fee' | 'reduction_of_customer_credit' | 'reduction_of_customer_credit_due_to_minimal_consumption' | 'reduction_of_customer_expected_consumption' | 'reduction_of_project_credit' | 'reduction_of_project_credit_due_to_minimal_consumption' | 'reduction_of_project_expected_consumption' | 'request_downscaling' | 'request_pausing' | 'request_slurm_resource_downscaling' | 'request_slurm_resource_pausing' | 'reset_downscaling' | 'reset_member_restriction' | 'reset_pausing' | 'resource_assign_floating_ip_failed' | 'resource_assign_floating_ip_scheduled' | 'resource_assign_floating_ip_succeeded' | 'resource_attach_failed' | 'resource_attach_scheduled' | 'resource_attach_succeeded' | 'resource_backup_creation_failed' | 'resource_backup_creation_scheduled' | 'resource_backup_creation_succeeded' | 'resource_backup_deletion_failed' | 'resource_backup_deletion_scheduled' | 'resource_backup_deletion_succeeded' | 'resource_backup_restoration_failed' | 'resource_backup_restoration_scheduled' | 'resource_backup_restoration_succeeded' | 'resource_change_flavor_failed' | 'resource_change_flavor_scheduled' | 'resource_change_flavor_succeeded' | 'resource_creation_failed' | 'resource_creation_scheduled' | 'resource_creation_succeeded' | 'resource_deletion_failed' | 'resource_deletion_scheduled' | 'resource_deletion_succeeded' | 'resource_detach_failed' | 'resource_detach_scheduled' | 'resource_detach_succeeded' | 'resource_extend_failed' | 'resource_extend_scheduled' | 'resource_extend_succeeded' | 'resource_extend_volume_failed' | 'resource_extend_volume_scheduled' | 'resource_extend_volume_succeeded' | 'resource_hard_reboot_failed' | 'resource_hard_reboot_scheduled' | 'resource_hard_reboot_succeeded' | 'resource_import_succeeded' | 'resource_pull_failed' | 'resource_pull_scheduled' | 'resource_pull_succeeded' | 'resource_rescue_failed' | 'resource_rescue_scheduled' | 'resource_rescue_succeeded' | 'resource_restart_failed' | 'resource_restart_scheduled' | 'resource_restart_succeeded' | 'resource_retype_failed' | 'resource_retype_scheduled' | 'resource_retype_succeeded' | 'resource_robot_account_created' | 'resource_robot_account_deleted' | 'resource_robot_account_state_changed' | 'resource_robot_account_updated' | 'resource_start_failed' | 'resource_start_scheduled' | 'resource_start_succeeded' | 'resource_stop_failed' | 'resource_stop_scheduled' | 'resource_stop_succeeded' | 'resource_unassign_floating_ip_failed' | 'resource_unassign_floating_ip_scheduled' | 'resource_unassign_floating_ip_succeeded' | 'resource_unrescue_failed' | 'resource_unrescue_scheduled' | 'resource_unrescue_succeeded' | 'resource_update_allowed_address_pairs_failed' | 'resource_update_allowed_address_pairs_scheduled' | 'resource_update_allowed_address_pairs_succeeded' | 'resource_update_floating_ips_failed' | 'resource_update_floating_ips_scheduled' | 'resource_update_floating_ips_succeeded' | 'resource_update_metadata_failed' | 'resource_update_metadata_scheduled' | 'resource_update_metadata_succeeded' | 'resource_update_ports_failed' | 'resource_update_ports_scheduled' | 'resource_update_ports_succeeded' | 'resource_update_security_groups_failed' | 'resource_update_security_groups_scheduled' | 'resource_update_security_groups_succeeded' | 'resource_update_succeeded' | 'restrict_members' | 'review_accepted' | 'review_assigned' | 'review_canceled' | 'review_declined' | 'review_rejected' | 'review_submitted' | 'reviewer_workload_limit_overridden' | 'reviewer_invitation_force_accepted' | 'review_assignment_force_unblocked' | 'review_assignments_closed_on_leaving_pool' | 'reviewer_standing_changed' | 'reviewer_publication_requested' | 'reviewer_publication_approved' | 'reviewer_publication_rejected' | 'role_cloned' | 'role_concealed' | 'role_definition_created' | 'role_definition_deleted' | 'role_definition_updated' | 'role_disabled' | 'role_enabled' | 'role_granted' | 'role_revealed' | 'role_revoked' | 'role_updated' | 'roll_back_customer_credit' | 'roll_back_project_credit' | 'service_account_api_key_rotated' | 'service_account_created' | 'service_account_deleted' | 'service_account_updated' | 'set_to_zero_overdue_credit' | 'slurm_policy_evaluation' | 'ssh_key_creation_succeeded' | 'ssh_key_deletion_succeeded' | 'terminate_resources' | 'token_created' | 'token_lifetime_updated' | 'token_viewed' | 'update_of_affiliate_by_staff' | 'update_of_credit_by_staff' | 'update_of_project_credit_by_staff' | 'automatic_credit_adjustment' | 'user_activated' | 'user_blocked' | 'user_creation_succeeded' | 'user_data_accessed' | 'user_deactivated' | 'user_deactivated_no_roles' | 'user_deletion_succeeded' | 'user_details_update_succeeded' | 'user_has_been_created_by_staff' | 'user_password_updated' | 'user_password_updated_by_staff' | 'user_password_removed_by_staff' | 'matrix_password_generated' | 'matrix_recovery_key_escrowed' | 'matrix_recovery_key_viewed' | 'matrix_encryption_reset_started' | 'user_update_succeeded' | 'user_group_invitation_updated' | 'user_invitation_created' | 'user_invitation_resent' | 'user_invitation_approved' | 'user_invitation_rejected' | 'user_invitation_canceled' | 'user_invitation_accepted' | 'user_invitation_updated' | 'user_invitation_deleted' | 'terms_of_service_consent_granted' | 'terms_of_service_consent_revoked' | 'terms_of_service_replaced' | 'user_terms_of_service_accepted' | 'cookie_consent_updated' | 'chat_session_accessed' | 'chat_thread_accessed' | 'chat_injection_detected' | 'chat_pii_detected' | 'chat_feedback_submitted' | 'chat_user_footprint_viewed' | 'chat_access_explained' | 'mcp_tool_called' | 'feedback_survey_answered' | 'feedback_report_created' | 'feedback_report_deleted' | 'feedback_reports_exported' | 'feedback_report_backend_id_set' | 'onboarding_verification_deleted' | 'onboarding_verification_deleted_by_task' | 'pat_created' | 'feature_rule_created' | 'feature_rule_updated' | 'feature_rule_deleted' | 'micro_app_setting_updated' | 'pat_revoked' | 'pat_rotated' | 'pat_expired' | 'pat_used_from_new_ip' | 'pat_access_denied_from_ip' | 'pat_network_acl_updated' | 'pat_bindings_updated' | 'dedicated_user_created' | 'service_account_signed_in' | 'pat_authentication_rejected' | 'oauth_consent_granted' | 'oauth_consent_denied' | 'oauth_connected_app_revoked' | 'oidc_token_revoked' | 'oidc_token_refresh_failed' | 'passkey_registered' | 'passkey_renamed' | 'passkey_revoked' | 'passkey_revoked_by_staff' | 'passkey_authentication_succeeded' | 'passkey_authentication_failed' | 'reauthentication_granted' | 'reauthentication_failed' | 'reauthentication_refused' | 'reauthentication_grant_used' | 'reauthentication_waived' | 'dr_operation_timed_out' | 'event_consumer_registered_with_broad_credential' | 'event_consumer_webhook_updated' | 'event_consumer_resync_requested' | 'dr_rpo_breached' | 'dr_rpo_restored' | 'dr_validation_completed' | 'dr_validation_failed' | 'dr_gate_waiting' | 'dr_gate_cleared' | 'dr_gate_timed_out' | 'infosystem_created' | 'infosystem_updated' | 'infosystem_deleted' | 'infosystem_component_created' | 'infosystem_component_updated' | 'infosystem_component_deleted' | 'infosystem_resource_bound' | 'infosystem_resource_unbound' | 'infosystem_dependency_created' | 'infosystem_dependency_detected' | 'infosystem_dependency_confirmed' | 'infosystem_dependency_dismissed' | 'infosystem_dependency_updated' | 'infosystem_dependency_deleted' | 'infosystem_dependency_unbacked' | 'infosystem_dependency_backed' | 'infosystem_offering_promise_updated' | 'dr_policy_updated' | 'dr_store_created' | 'dr_store_updated' | 'dr_store_deleted' | 'dr_profile_created' | 'dr_profile_updated' | 'dr_profile_deleted' | 'dr_gate_created' | 'dr_gate_updated' | 'dr_gate_deleted' | 'dr_operation_requested' | 'dr_operation_claimed' | 'dr_operation_completed' | 'dr_operation_failed' | 'dr_operation_abort_requested' | 'dr_operation_aborted' | 'dr_status_link_created' | 'dr_status_link_revoked';
 
 export type ExecuteActionErrorResponse = {
     error: string;
@@ -19835,6 +19963,8 @@ export type Logout = {
      */
     readonly logout_url: string;
 };
+
+export type MailTypeEnum = 'proposal_state_changed' | 'new_proposal_submitted' | 'review_assigned' | 'reviews_complete' | 'proposal_decision_for_reviewer' | 'proposal_role_assigned' | 'proposal_role_revoked' | 'contribution_delegated' | 'round_report_requested' | 'round_step_opened' | 'award_conditions' | 'proposal_submission_deadline_approaching' | 'proposal_draft_carried_over' | 'proposal_cancelled' | 'proposal_withdrawn' | 'conflict_reported' | 'new_review_submitted' | 'review_rejected' | 'round_closing_for_managers' | 'round_results_adopted' | 'requested_offering_decision' | 'assignment_batch_expired' | 'reviewer_pool_invitation_expired' | 'award_provision_failed' | 'award_items_declined' | 'reviewer_invitation' | 'reviewer_assignment_invitation' | 'assignment_expiry_reminder' | 'round_opening_for_reviewers' | 'review_deadline_approaching' | 'expert_assignments_activated' | 'requested_offering_created' | 'offering_round_opened' | 'call_offering_terms_changed';
 
 export type MaintenanceActionResponse = {
     /**
@@ -31896,6 +32026,10 @@ export type PatchedCallWorkflowStepRequest = {
      */
     release_to_applicant?: boolean;
     /**
+     * Assessment step with one report: on a proposal confirmed to resubmit an earlier one, its form starts from the report this step gave the earlier proposal. A call with such a step asks its applicants which proposal they resubmit.
+     */
+    starts_from_resubmission?: boolean;
+    /**
      * Assessment step of evaluator-role holders: each holder may suggest reviewers for the proposal while the step is active. The call's managers turn suggestions into pool invitations.
      */
     collects_reviewer_suggestions?: boolean;
@@ -31955,6 +32089,10 @@ export type PatchedCallWorkflowStepRequest = {
      * What each audience's dashboard calls the step, as entered: per audience, while active, once completed, per outcome and while changes are requested. Left out, the computed label stays.
      */
     status_labels?: StepStatusLabelsRequest | null;
+    /**
+     * The evaluation tracks this decision step gives proposals: whoever completes it picks one, else the default applies. Later steps run on some of them through their run condition. One step of a call assigns tracks. A track a proposal takes cannot be removed.
+     */
+    evaluation_tracks?: Array<EvaluationTrackRequest> | null;
     /**
      * Allocation decision: require applicant award response after decision.
      */
@@ -33889,6 +34027,14 @@ export type PatchedProtectedCallRequest = {
      */
     applicant_cc_roles?: Array<string>;
     /**
+     * The mailbox of the office running the call, copied (Cc) on the mail about the conditions of an award. Empty copies nobody.
+     */
+    contact_email?: string;
+    /**
+     * Earlier calls whose proposals can be resubmitted to this one, besides its own. Of the calls the caller may configure. Shown to those managing the call; empty for everyone else.
+     */
+    predecessor_calls?: Array<string>;
+    /**
      * Days from a round's cut-off to its decision the workflow is planned for, when the round has no allocation date. The workflow check compares the steps' durations with it.
      */
     target_decision_days?: number | null;
@@ -34297,6 +34443,10 @@ export type PatchedRequestedOfferingRequest = {
      * The form asked on each resource request for this offering, a resource_request checklist; null asks nothing. Set or changed only while no proposal has a request on the offering.
      */
     request_checklist?: string | null;
+    /**
+     * Where the provider is reached about awards on this offering, such as the conditions it accepted a proposal under. The offering's managers when empty.
+     */
+    contact_email?: string;
     /**
      * The rounds whose proposals may request the offering, by UUID. Empty: every round of the call, as for an offering added before rounds could be chosen.
      */
@@ -37161,6 +37311,26 @@ export type Proposal = {
      * The name of the call panel, as panel_uuid is shown.
      */
     readonly panel_name: string | null;
+    /**
+     * Key of the evaluation track the proposal takes; null before it has one, and for whoever may not know it, the applicant team always.
+     */
+    readonly evaluation_track: string | null;
+    /**
+     * The name of the evaluation track, as evaluation_track is shown.
+     */
+    readonly evaluation_track_name: string | null;
+    /**
+     * The earlier proposal the applicant says this one resubmits. For the applicant team and those managing the call; null for its evaluators.
+     */
+    resubmission_of: ResubmittedProposal | null;
+    /**
+     * When the call's managers confirmed the resubmission; null before, and for whoever does not read resubmission_of.
+     */
+    readonly resubmission_confirmed_at: string | null;
+    /**
+     * Whether the caller may confirm or clear the resubmission now. False in a list.
+     */
+    readonly resubmission_reviewable: boolean;
     readonly allocation_comment: string | null;
     readonly created: string;
     /**
@@ -37654,6 +37824,17 @@ export type ProposalReviewRequest = {
     override_workload_limit?: boolean;
 };
 
+export type ProposalReviewResubmissionRequest = {
+    /**
+     * True to confirm the link, false to clear it.
+     */
+    confirmed: boolean;
+    /**
+     * Recorded on the proposal's log.
+     */
+    reason?: string;
+};
+
 export type ProposalReviewStateEnum = 'in_review' | 'submitted' | 'rejected';
 
 export type ProposalReviewerSuggestion = {
@@ -37947,11 +38128,29 @@ export type ProposalScienceFieldRequest = {
     share: number;
 };
 
+export type ProposalSetEvaluationTrackRequest = {
+    /**
+     * Key of the evaluation track the proposal takes from now on.
+     */
+    track: string;
+    /**
+     * Why the track changes; recorded on the proposal's log.
+     */
+    reason: string;
+};
+
 export type ProposalSetPanelRequest = {
     /**
      * The panel of the proposal's call that evaluates it from now on; null takes it off any panel.
      */
     panel: string | null;
+};
+
+export type ProposalSetResubmissionRequest = {
+    /**
+     * The earlier proposal, one of resubmission_candidates; null when the proposal resubmits none.
+     */
+    resubmission_of: string | null;
 };
 
 export type ProposalStates = 'draft' | 'submitted' | 'in_review' | 'accepted' | 'rejected' | 'canceled';
@@ -38019,6 +38218,18 @@ export type ProposalWorkflowStepInstance = {
      * Why a skipped step did not run: 'condition_not_met' when its run condition did not hold. Null otherwise.
      */
     skipped_reason: SkippedReasonEnum | NullEnum | null;
+    /**
+     * The evaluation tracks the step gives proposals, for whoever may complete it or oversees the call; empty for everyone else, and on a step that assigns none.
+     */
+    readonly evaluation_tracks: Array<EvaluationTrack>;
+    /**
+     * The one of evaluation_tracks the proposal takes when nobody picks one: the track it has, the one for resubmissions when it is confirmed to resubmit a proposal with a report to start from, else the default. Null once the step has ended, and where evaluation_tracks is empty.
+     */
+    readonly suggested_evaluation_track: string | null;
+    /**
+     * On the completed step that assigned the proposal's evaluation track: whether the caller may still change it.
+     */
+    readonly evaluation_track_changeable: boolean;
     /**
      * What the call configured the caller's dashboard to call the step in its state: the applicant team's labels on a step visible to them and on the allocation decision, else the evaluators'. Null to fall back to the computed label.
      */
@@ -38118,6 +38329,10 @@ export type ProposalWorkflowStepInstance = {
      * Whether the caller may release the step's report to the applicant now: its completer or those overseeing the call, once the step is completed and not yet released.
      */
     readonly can_release: boolean;
+    /**
+     * Whether the step's report starts from the one on the earlier proposal (earlier_reports): the call sets it so, and the proposal is confirmed to resubmit one. False for whoever does not read the step's inputs.
+     */
+    readonly starts_from_resubmission: boolean;
     /**
      * Whether the step's contributors suggest reviewers for the proposal.
      */
@@ -38392,6 +38607,18 @@ export type ProtectedCall = {
      */
     applicant_cc_roles?: Array<string>;
     /**
+     * The mailbox of the office running the call, copied (Cc) on the mail about the conditions of an award. Empty copies nobody.
+     */
+    contact_email?: string;
+    /**
+     * Earlier calls whose proposals can be resubmitted to this one, besides its own. Of the calls the caller may configure. Shown to those managing the call; empty for everyone else.
+     */
+    predecessor_calls?: Array<string>;
+    /**
+     * The names of predecessor_calls, in the same order.
+     */
+    readonly predecessor_call_names: Array<string>;
+    /**
      * Days from a round's cut-off to its decision the workflow is planned for, when the round has no allocation date. The workflow check compares the steps' durations with it.
      */
     target_decision_days?: number | null;
@@ -38592,6 +38819,14 @@ export type ProtectedCallRequest = {
      * Names of the proposal roles whose holders are copied (Cc) on every mail to the applicant about a proposal: PROPOSAL.MANAGER for the principal investigator, PROPOSAL.ADMIN for the proposal administrators. Only the proposal's current team is copied. Empty copies nobody.
      */
     applicant_cc_roles?: Array<string>;
+    /**
+     * The mailbox of the office running the call, copied (Cc) on the mail about the conditions of an award. Empty copies nobody.
+     */
+    contact_email?: string;
+    /**
+     * Earlier calls whose proposals can be resubmitted to this one, besides its own. Of the calls the caller may configure. Shown to those managing the call; empty for everyone else.
+     */
+    predecessor_calls?: Array<string>;
     /**
      * Days from a round's cut-off to its decision the workflow is planned for, when the round has no allocation date. The workflow check compares the steps' durations with it.
      */
@@ -39290,6 +39525,10 @@ export type ProviderRequestedOffering = {
     rejection_reason?: string;
     readonly default_delegate_uuid: string | null;
     readonly default_delegate_name: string | null;
+    /**
+     * Where the provider is reached about awards on this offering, such as the conditions it accepted a proposal under. The offering's managers when empty.
+     */
+    readonly contact_email: string;
 };
 
 export type ProviderRequestedResource = {
@@ -40933,7 +41172,7 @@ export type QuestionWithAnswer = {
      */
     readonly autofill_value: string | null;
     /**
-     * The answer an earlier step gave, to start this question from. Null unless the question is set to be pre-filled, has no answer yet and the requesting user fills in the form.
+     * The answer an earlier step gave, to start this question from. Null unless an earlier answer is set to start the question, it has no answer yet and the requesting user fills in the form.
      */
     prefill: QuestionPrefill | null;
     /**
@@ -41089,7 +41328,7 @@ export type QuestionWithAnswerReviewer = {
      */
     readonly autofill_value: string | null;
     /**
-     * The answer an earlier step gave, to start this question from. Null unless the question is set to be pre-filled, has no answer yet and the requesting user fills in the form.
+     * The answer an earlier step gave, to start this question from. Null unless an earlier answer is set to start the question, it has no answer yet and the requesting user fills in the form.
      */
     prefill: QuestionPrefill | null;
     /**
@@ -43030,6 +43269,10 @@ export type RequestedOffering = {
     readonly created: string;
     readonly url: string;
     /**
+     * Where the provider is reached about awards on this offering, such as the conditions it accepted a proposal under. The offering's managers when empty.
+     */
+    contact_email?: string;
+    /**
      * The rounds whose proposals may request the offering, by UUID. Empty: every round of the call, as for an offering added before rounds could be chosen.
      */
     rounds?: Array<string>;
@@ -43050,6 +43293,13 @@ export type RequestedOffering = {
      * Whether a submitted proposal requests the offering: its component rules can no longer change.
      */
     readonly rules_locked: boolean;
+};
+
+export type RequestedOfferingContactEmailRequest = {
+    /**
+     * Where the provider is reached about awards on this offering, such as the conditions it accepted a proposal under. The offering's managers when empty.
+     */
+    contact_email: string;
 };
 
 export type RequestedOfferingOptionalToAcceptRequest = {
@@ -43073,6 +43323,10 @@ export type RequestedOfferingRequest = {
      * The form asked on each resource request for this offering, a resource_request checklist; null asks nothing. Set or changed only while no proposal has a request on the offering.
      */
     request_checklist?: string | null;
+    /**
+     * Where the provider is reached about awards on this offering, such as the conditions it accepted a proposal under. The offering's managers when empty.
+     */
+    contact_email?: string;
     /**
      * The rounds whose proposals may request the offering, by UUID. Empty: every round of the call, as for an offering added before rounds could be chosen.
      */
@@ -44122,6 +44376,10 @@ export type ResourceProvisioningStats = {
 };
 
 export type ResourceReallocateLimitsRequest = {
+    /**
+     * Records the caller's consent to the offering's active Terms of Service. Send true only when the user has seen and accepted them, never as a default of a client or integration: the action does not need it.
+     */
+    accepting_terms_of_service?: boolean;
     limits: {
         [key: string]: number;
     };
@@ -44257,6 +44515,10 @@ export type ResourceReleaseTargets = {
 
 export type ResourceRenewRequest = {
     /**
+     * Records the caller's consent to the offering's active Terms of Service. Send true only when the user has seen and accepted them, never as a default of a client or integration: the action does not need it.
+     */
+    accepting_terms_of_service?: boolean;
+    /**
      * Number of months to extend the subscription by.
      */
     extension_months: number;
@@ -44280,20 +44542,11 @@ export type ResourceReportRequest = {
     report: Array<ReportSectionRequest>;
 };
 
-export type ResourceRequest = {
-    offering: string;
-    plan?: string;
-    name: string;
+export type ResourceRestoreRequest = {
     /**
-     * URL-friendly identifier. Only editable by staff users.
+     * Records the caller's consent to the offering's active Terms of Service. Send true only when the user has seen and accepted them, never as a default of a client or integration: the action does not need it.
      */
-    slug?: string;
-    /**
-     * The resource is scheduled for termination on this date, so the day before is the last full day of use.
-     */
-    end_date?: string | null;
-    downscaled?: boolean;
-    paused?: boolean;
+    accepting_terms_of_service?: boolean;
 };
 
 export type ResourceRestrictMemberAccessRequest = {
@@ -44331,9 +44584,17 @@ export type ResourceSuggestNameRequest = {
 
 export type ResourceSwitchPlanRequest = {
     plan: string;
+    /**
+     * Records the caller's consent to the offering's active Terms of Service. Send true only when the user has seen and accepted them, never as a default of a client or integration: the action does not need it.
+     */
+    accepting_terms_of_service?: boolean;
 };
 
 export type ResourceSwitchReleaseRequest = {
+    /**
+     * Records the caller's consent to the offering's active Terms of Service. Send true only when the user has seen and accepted them, never as a default of a client or integration: the action does not need it.
+     */
+    accepting_terms_of_service?: boolean;
     /**
      * Version of the release to move the resource to.
      */
@@ -44393,6 +44654,10 @@ export type ResourceTemplateSelectionModeEnum = 'single' | 'multiple';
 
 export type ResourceTerminateRequest = {
     /**
+     * Records the caller's consent to the offering's active Terms of Service. Send true only when the user has seen and accepted them, never as a default of a client or integration: the action does not need it.
+     */
+    accepting_terms_of_service?: boolean;
+    /**
      * Termination attributes
      *
      * Optional attributes/parameters to pass to the termination operation
@@ -44420,6 +44685,20 @@ export type ResourceUpdateLimitsRequest = {
      * Optional PDF attachment for the limit update request.
      */
     attachment?: Blob | File;
+    /**
+     * Records the caller's consent to the offering's active Terms of Service. Send true only when the user has seen and accepted them, never as a default of a client or integration: the action does not need it.
+     */
+    accepting_terms_of_service?: boolean;
+};
+
+export type ResourceUpdateOptionsRequest = {
+    options?: {
+        [key: string]: unknown;
+    } | null;
+    /**
+     * Records the caller's consent to the offering's active Terms of Service. Send true only when the user has seen and accepted them, never as a default of a client or integration: the action does not need it.
+     */
+    accepting_terms_of_service?: boolean;
 };
 
 export type ResourceUpdateRequest = {
@@ -44574,6 +44853,15 @@ export type ResourcesLimits = {
 };
 
 export type ResponsibleRoleEnum = 'call_manager' | 'offering_manager' | 'reviewer' | 'panel_member' | 'panel_chair' | 'applicant' | 'proposal_role';
+
+export type ResubmittedProposal = {
+    uuid: string;
+    name: string;
+    slug: string;
+    call_name: string;
+    round_name: string;
+    submitted_at: string | null;
+};
 
 export type ResultNoticeEnum = 'decision' | 'award_response';
 
@@ -48021,6 +48309,13 @@ export type SetAllowedAddressPairsRequest = {
     allowed_address_pairs: Array<AllowedAddressPairEntryRequest>;
 };
 
+export type SetAllowedDestinationsRequest = {
+    /**
+     * Comma-separated patterns, such as 'brics.aip1.*'. Null or an empty string lifts the restriction.
+     */
+    allowed_destinations: string | null;
+};
+
 export type SetAllowedDomainsRequest = {
     allowed_domains: Array<string> | null;
 };
@@ -48114,6 +48409,13 @@ export type SetOfferingsUsernameRequest = {
 export type SetPartitionQoSRequest = {
     partition_uuid: string;
     qos_options: Array<PartitionQoSItemRequest>;
+};
+
+export type SetProjectShortnameRequest = {
+    /**
+     * A short, unique name for the project. It will be used to form the local username of any users in the project on any systems. Should only contain lower-case letters and digits and must start with a letter.
+     */
+    shortname: string;
 };
 
 export type SetResourceSpendingLimits = {
@@ -49890,6 +50192,10 @@ export type StepRunCondition = {
      * In place of outcomes: the step runs only when the highest and the lowest score that step's contributions gave the proposal differ by more than this many points.
      */
     score_spread_above?: number;
+    /**
+     * In place of outcomes: keys of the evaluation tracks that step assigns on which this step runs.
+     */
+    tracks?: Array<string>;
 };
 
 export type StepRunConditionRequest = {
@@ -49905,6 +50211,10 @@ export type StepRunConditionRequest = {
      * In place of outcomes: the step runs only when the highest and the lowest score that step's contributions gave the proposal differ by more than this many points.
      */
     score_spread_above?: number;
+    /**
+     * In place of outcomes: keys of the evaluation tracks that step assigns on which this step runs.
+     */
+    tracks?: Array<string>;
 };
 
 export type StepScore = {
@@ -49954,6 +50264,10 @@ export type StepScoreGate = {
      * Whether the step may be completed with an outcome other than declined.
      */
     passes: boolean;
+    /**
+     * Whether the minimum does not apply: the proposal's evaluation track skipped every step that would have scored it.
+     */
+    waived: boolean;
 };
 
 export type StepStatusLabels = {
@@ -53264,6 +53578,10 @@ export type WorkflowDescriptionAlwaysSent = {
      * Whether the call words one of them itself.
      */
     customised: boolean;
+    /**
+     * Those of the mail types the call switched off.
+     */
+    switched_off: Array<string>;
 };
 
 export type WorkflowDescriptionApplicant = {
@@ -53493,6 +53811,10 @@ export type WorkflowDescriptionRunCondition = {
      * Runs only when the scores the step's contributions gave lie more than this many points apart; null on an outcome condition.
      */
     score_spread_above: number | null;
+    /**
+     * The evaluation tracks it runs on; empty on another condition.
+     */
+    tracks: Array<string>;
 };
 
 export type WorkflowDescriptionSchedule = {
@@ -53537,6 +53859,10 @@ export type WorkflowDescriptionStep = {
     transition_mode: string | null;
     duration_in_days: number | null;
     run_condition: WorkflowDescriptionRunCondition | null;
+    /**
+     * The evaluation tracks the step gives proposals.
+     */
+    evaluation_tracks: Array<EvaluationTrack>;
     input_steps: Array<string>;
     /**
      * The input step whose contributors approve this step's contribution before it completes; null when nobody does.
@@ -53573,6 +53899,10 @@ export type WorkflowDescriptionStep = {
      */
     coi_declaration: WorkflowDescriptionCoiDeclaration | null;
     release_to_applicant: boolean;
+    /**
+     * Whether the step's report on a resubmission starts from the one on the earlier proposal.
+     */
+    starts_from_resubmission: boolean;
     collects_reviewer_suggestions: boolean;
     min_score_threshold: string | null;
     passing_score_total: string | null;
@@ -54060,6 +54390,28 @@ export type WorkingCalendar = {
 export type YAxisEnum = 'primary' | 'secondary';
 
 export type ZammadArticleTypeEnum = 'email' | 'phone' | 'web' | 'note' | 'sms' | 'chat' | 'fax' | 'twitter status' | 'twitter direct-message' | 'facebook feed post' | 'facebook feed comment' | 'telegram personal-message';
+
+export type ZammadTicketReference = {
+    /**
+     * ID of the ticket in Zammad.
+     */
+    id: string;
+};
+
+export type ZammadTicketReferenceRequest = {
+    /**
+     * ID of the ticket in Zammad.
+     */
+    id: string;
+};
+
+export type ZammadWebHookReceiver = {
+    ticket: ZammadTicketReference;
+};
+
+export type ZammadWebHookReceiverRequest = {
+    ticket: ZammadTicketReferenceRequest;
+};
 
 export type NamedSummary = {
     uuid: string;
@@ -55227,6 +55579,10 @@ export type MarkdownImageUploadRequestMultipart = {
 
 export type ResourceRenewRequestForm = {
     /**
+     * Records the caller's consent to the offering's active Terms of Service. Send true only when the user has seen and accepted them, never as a default of a client or integration: the action does not need it.
+     */
+    accepting_terms_of_service?: boolean;
+    /**
      * Number of months to extend the subscription by.
      */
     extension_months: number;
@@ -55247,6 +55603,10 @@ export type ResourceRenewRequestForm = {
 };
 
 export type ResourceRenewRequestMultipart = {
+    /**
+     * Records the caller's consent to the offering's active Terms of Service. Send true only when the user has seen and accepted them, never as a default of a client or integration: the action does not need it.
+     */
+    accepting_terms_of_service?: boolean;
     /**
      * Number of months to extend the subscription by.
      */
@@ -55276,6 +55636,10 @@ export type ResourceUpdateLimitsRequestForm = {
      * Optional PDF attachment for the limit update request.
      */
     attachment?: Blob | File;
+    /**
+     * Records the caller's consent to the offering's active Terms of Service. Send true only when the user has seen and accepted them, never as a default of a client or integration: the action does not need it.
+     */
+    accepting_terms_of_service?: boolean;
 };
 
 export type ResourceUpdateLimitsRequestMultipart = {
@@ -55287,6 +55651,10 @@ export type ResourceUpdateLimitsRequestMultipart = {
      * Optional PDF attachment for the limit update request.
      */
     attachment?: Blob | File;
+    /**
+     * Records the caller's consent to the offering's active Terms of Service. Send true only when the user has seen and accepted them, never as a default of a client or integration: the action does not need it.
+     */
+    accepting_terms_of_service?: boolean;
 };
 
 export type ScreenshotRequestForm = {
@@ -56599,6 +56967,14 @@ export type ProtectedCallRequestForm = {
      */
     applicant_cc_roles?: Array<string>;
     /**
+     * The mailbox of the office running the call, copied (Cc) on the mail about the conditions of an award. Empty copies nobody.
+     */
+    contact_email?: string;
+    /**
+     * Earlier calls whose proposals can be resubmitted to this one, besides its own. Of the calls the caller may configure. Shown to those managing the call; empty for everyone else.
+     */
+    predecessor_calls?: Array<string>;
+    /**
      * Days from a round's cut-off to its decision the workflow is planned for, when the round has no allocation date. The workflow check compares the steps' durations with it.
      */
     target_decision_days?: number | null;
@@ -56778,6 +57154,14 @@ export type ProtectedCallRequestMultipart = {
      */
     applicant_cc_roles?: Array<string>;
     /**
+     * The mailbox of the office running the call, copied (Cc) on the mail about the conditions of an award. Empty copies nobody.
+     */
+    contact_email?: string;
+    /**
+     * Earlier calls whose proposals can be resubmitted to this one, besides its own. Of the calls the caller may configure. Shown to those managing the call; empty for everyone else.
+     */
+    predecessor_calls?: Array<string>;
+    /**
      * Days from a round's cut-off to its decision the workflow is planned for, when the round has no allocation date. The workflow check compares the steps' durations with it.
      */
     target_decision_days?: number | null;
@@ -56956,6 +57340,14 @@ export type PatchedProtectedCallRequestForm = {
      */
     applicant_cc_roles?: Array<string>;
     /**
+     * The mailbox of the office running the call, copied (Cc) on the mail about the conditions of an award. Empty copies nobody.
+     */
+    contact_email?: string;
+    /**
+     * Earlier calls whose proposals can be resubmitted to this one, besides its own. Of the calls the caller may configure. Shown to those managing the call; empty for everyone else.
+     */
+    predecessor_calls?: Array<string>;
+    /**
      * Days from a round's cut-off to its decision the workflow is planned for, when the round has no allocation date. The workflow check compares the steps' durations with it.
      */
     target_decision_days?: number | null;
@@ -57133,6 +57525,14 @@ export type PatchedProtectedCallRequestMultipart = {
      * Names of the proposal roles whose holders are copied (Cc) on every mail to the applicant about a proposal: PROPOSAL.MANAGER for the principal investigator, PROPOSAL.ADMIN for the proposal administrators. Only the proposal's current team is copied. Empty copies nobody.
      */
     applicant_cc_roles?: Array<string>;
+    /**
+     * The mailbox of the office running the call, copied (Cc) on the mail about the conditions of an award. Empty copies nobody.
+     */
+    contact_email?: string;
+    /**
+     * Earlier calls whose proposals can be resubmitted to this one, besides its own. Of the calls the caller may configure. Shown to those managing the call; empty for everyone else.
+     */
+    predecessor_calls?: Array<string>;
     /**
      * Days from a round's cut-off to its decision the workflow is planned for, when the round has no allocation date. The workflow check compares the steps' durations with it.
      */
@@ -57931,13 +58331,13 @@ export type UserRequestedResourceOEnum = '-call__name' | '-created' | '-offering
 
 export type MyTaskDueEnum = 'due_soon' | 'overdue';
 
-export type ProposalFieldEnum = 'allocation_comment' | 'applicant_active_isds' | 'applicant_address' | 'applicant_affiliations' | 'applicant_birth_date' | 'applicant_civil_number' | 'applicant_country_of_residence' | 'applicant_eduperson_assurance' | 'applicant_email' | 'applicant_first_name' | 'applicant_full_name' | 'applicant_gender' | 'applicant_identity_source' | 'applicant_job_title' | 'applicant_last_name' | 'applicant_nationalities' | 'applicant_nationality' | 'applicant_organization' | 'applicant_organization_address' | 'applicant_organization_country' | 'applicant_organization_registry_code' | 'applicant_organization_type' | 'applicant_organization_vat_code' | 'applicant_personal_title' | 'applicant_phone_number' | 'applicant_place_of_birth' | 'applicant_registration_method' | 'applicant_username' | 'approved_by' | 'awaiting_manual_advance' | 'awarded_duration_months' | 'call_adoption_required' | 'call_managing_organisation_uuid' | 'call_name' | 'call_state' | 'call_uuid' | 'can_submit' | 'completed_at' | 'compliance_status' | 'contact_emails' | 'created' | 'created_by' | 'created_by_name' | 'created_by_uuid' | 'decision_held' | 'description' | 'extension_requestable_until' | 'final_report_openable' | 'name' | 'oecd_fos_2007_code' | 'oecd_fos_2007_label' | 'offering_team_providers' | 'offering_team_views' | 'open_change_requests' | 'open_run_phase' | 'open_run_uuid' | 'panel_name' | 'panel_uuid' | 'post_award_status' | 'project' | 'project_name' | 'project_summary' | 'reads_own_offerings_only' | 'requested_duration_months' | 'round' | 'round_uuid' | 'science_fields' | 'slug' | 'state' | 'status_labels' | 'submitted_at' | 'supporting_documentation' | 'url' | 'uuid' | 'workflow_step';
+export type ProposalFieldEnum = 'allocation_comment' | 'applicant_active_isds' | 'applicant_address' | 'applicant_affiliations' | 'applicant_birth_date' | 'applicant_civil_number' | 'applicant_country_of_residence' | 'applicant_eduperson_assurance' | 'applicant_email' | 'applicant_first_name' | 'applicant_full_name' | 'applicant_gender' | 'applicant_identity_source' | 'applicant_job_title' | 'applicant_last_name' | 'applicant_nationalities' | 'applicant_nationality' | 'applicant_organization' | 'applicant_organization_address' | 'applicant_organization_country' | 'applicant_organization_registry_code' | 'applicant_organization_type' | 'applicant_organization_vat_code' | 'applicant_personal_title' | 'applicant_phone_number' | 'applicant_place_of_birth' | 'applicant_registration_method' | 'applicant_username' | 'approved_by' | 'awaiting_manual_advance' | 'awarded_duration_months' | 'call_adoption_required' | 'call_managing_organisation_uuid' | 'call_name' | 'call_state' | 'call_uuid' | 'can_submit' | 'completed_at' | 'compliance_status' | 'contact_emails' | 'created' | 'created_by' | 'created_by_name' | 'created_by_uuid' | 'decision_held' | 'description' | 'evaluation_track' | 'evaluation_track_name' | 'extension_requestable_until' | 'final_report_openable' | 'name' | 'oecd_fos_2007_code' | 'oecd_fos_2007_label' | 'offering_team_providers' | 'offering_team_views' | 'open_change_requests' | 'open_run_phase' | 'open_run_uuid' | 'panel_name' | 'panel_uuid' | 'post_award_status' | 'project' | 'project_name' | 'project_summary' | 'reads_own_offerings_only' | 'requested_duration_months' | 'resubmission_confirmed_at' | 'resubmission_of' | 'resubmission_reviewable' | 'round' | 'round_uuid' | 'science_fields' | 'slug' | 'state' | 'status_labels' | 'submitted_at' | 'supporting_documentation' | 'url' | 'uuid' | 'workflow_step';
 
 export type ProposalOEnum = '-created' | '-round__call__name' | '-round__cutoff_time' | '-round__start_time' | '-slug' | '-state' | 'created' | 'round__call__name' | 'round__cutoff_time' | 'round__start_time' | 'slug' | 'state';
 
 export type ProposalRunPhaseEnum = 'closing' | 'extension';
 
-export type ProtectedCallFieldEnum = 'administrative_checks' | 'adoption_required' | 'allowed_duration_months' | 'applicant_cc_roles' | 'applicant_visibility_config' | 'backend_id' | 'budget_enforcement' | 'carry_over_drafts' | 'coi_declaration_text' | 'compliance_checklist' | 'compliance_checklist_name' | 'compliance_checklist_shared' | 'component_rules' | 'created' | 'created_by' | 'customer_name' | 'customer_uuid' | 'description' | 'documents' | 'end_date' | 'evaluation_start' | 'evaluator_picks_need_approval' | 'evaluator_workload_limit' | 'evaluators_need_availability' | 'external_url' | 'extra_non_working_days' | 'fixed_duration_in_days' | 'has_eligibility_restrictions' | 'has_proposals' | 'has_scored_reviews' | 'image' | 'manager' | 'manager_uuid' | 'max_prepaid_duration_months' | 'name' | 'offerings' | 'order_author' | 'order_author_user' | 'order_author_user_name' | 'order_author_user_uuid' | 'panel_chair' | 'panel_chair_name' | 'panel_chair_uuid' | 'panel_reads' | 'panel_vice_chair' | 'panel_vice_chair_name' | 'panel_vice_chair_uuid' | 'project_description_template' | 'project_name_template' | 'proposal_field_config' | 'proposal_field_metadata' | 'proposal_slug_template' | 'publish_results' | 'reference_code' | 'requires_expert_contract' | 'resource_template_selection_mode' | 'resource_templates' | 'review_score_aggregation' | 'review_score_max' | 'review_score_min' | 'review_score_step' | 'reviewer_eligibility' | 'reviewer_identity_visible_to_submitters' | 'reviews_visible_to_submitters' | 'rounds' | 'slug' | 'start_date' | 'state' | 'target_decision_days' | 'team_rounds' | 'team_scope' | 'team_scope_locked' | 'template_latest_version' | 'template_name' | 'template_uuid' | 'template_version' | 'undecided_at_round_completion' | 'url' | 'user_affiliations' | 'user_assurance_levels' | 'user_email_patterns' | 'user_identity_sources' | 'user_nationalities' | 'user_organization_types' | 'uuid';
+export type ProtectedCallFieldEnum = 'administrative_checks' | 'adoption_required' | 'allowed_duration_months' | 'applicant_cc_roles' | 'applicant_visibility_config' | 'backend_id' | 'budget_enforcement' | 'carry_over_drafts' | 'coi_declaration_text' | 'compliance_checklist' | 'compliance_checklist_name' | 'compliance_checklist_shared' | 'component_rules' | 'contact_email' | 'created' | 'created_by' | 'customer_name' | 'customer_uuid' | 'description' | 'documents' | 'end_date' | 'evaluation_start' | 'evaluator_picks_need_approval' | 'evaluator_workload_limit' | 'evaluators_need_availability' | 'external_url' | 'extra_non_working_days' | 'fixed_duration_in_days' | 'has_eligibility_restrictions' | 'has_proposals' | 'has_scored_reviews' | 'image' | 'manager' | 'manager_uuid' | 'max_prepaid_duration_months' | 'name' | 'offerings' | 'order_author' | 'order_author_user' | 'order_author_user_name' | 'order_author_user_uuid' | 'panel_chair' | 'panel_chair_name' | 'panel_chair_uuid' | 'panel_reads' | 'panel_vice_chair' | 'panel_vice_chair_name' | 'panel_vice_chair_uuid' | 'predecessor_call_names' | 'predecessor_calls' | 'project_description_template' | 'project_name_template' | 'proposal_field_config' | 'proposal_field_metadata' | 'proposal_slug_template' | 'publish_results' | 'reference_code' | 'requires_expert_contract' | 'resource_template_selection_mode' | 'resource_templates' | 'review_score_aggregation' | 'review_score_max' | 'review_score_min' | 'review_score_step' | 'reviewer_eligibility' | 'reviewer_identity_visible_to_submitters' | 'reviews_visible_to_submitters' | 'rounds' | 'slug' | 'start_date' | 'state' | 'target_decision_days' | 'team_rounds' | 'team_scope' | 'team_scope_locked' | 'template_latest_version' | 'template_name' | 'template_uuid' | 'template_version' | 'undecided_at_round_completion' | 'url' | 'user_affiliations' | 'user_assurance_levels' | 'user_email_patterns' | 'user_identity_sources' | 'user_nationalities' | 'user_organization_types' | 'uuid';
 
 export type ProtectedCallOEnum = '-created' | '-manager__customer__name' | '-name' | 'created' | 'manager__customer__name' | 'name';
 
@@ -71786,7 +72186,9 @@ export type FeatureRulesTestMatchResponse = FeatureRulesTestMatchResponses[keyof
 
 export type FeatureValuesData = {
     body?: {
-        [key: string]: unknown;
+        [key: string]: {
+            [key: string]: boolean;
+        };
     };
     path?: never;
     query?: never;
@@ -94771,7 +95173,7 @@ export type MarketplaceProviderResourcesRefreshLastSyncResponses = {
 };
 
 export type MarketplaceProviderResourcesRestoreData = {
-    body: ResourceRequest;
+    body?: ResourceRestoreRequest;
     path: {
         uuid: string;
     };
@@ -95202,7 +95604,7 @@ export type MarketplaceProviderResourcesUnlinkResponses = {
 };
 
 export type MarketplaceProviderResourcesUpdateOptionsData = {
-    body?: ResourceOptionsRequest;
+    body?: ResourceUpdateOptionsRequest;
     path: {
         uuid: string;
     };
@@ -99073,7 +99475,7 @@ export type MarketplaceResourcesRenewResponses = {
 export type MarketplaceResourcesRenewResponse = MarketplaceResourcesRenewResponses[keyof MarketplaceResourcesRenewResponses];
 
 export type MarketplaceResourcesRestoreData = {
-    body: ResourceRequest;
+    body?: ResourceRestoreRequest;
     path: {
         uuid: string;
     };
@@ -99548,7 +99950,7 @@ export type MarketplaceResourcesUpdateLimitsResponses = {
 export type MarketplaceResourcesUpdateLimitsResponse = MarketplaceResourcesUpdateLimitsResponses[keyof MarketplaceResourcesUpdateLimitsResponses];
 
 export type MarketplaceResourcesUpdateOptionsData = {
-    body?: ResourceOptionsRequest;
+    body?: ResourceUpdateOptionsRequest;
     path: {
         uuid: string;
     };
@@ -113603,7 +114005,7 @@ export type OpenportalProjectinfoUpdateResponses = {
 export type OpenportalProjectinfoUpdateResponse = OpenportalProjectinfoUpdateResponses[keyof OpenportalProjectinfoUpdateResponses];
 
 export type OpenportalProjectinfoSetAllowedDestinationsUpdateData = {
-    body: ProjectInfoRequest;
+    body: SetAllowedDestinationsRequest;
     path: {
         /**
          * UUID of the project
@@ -113621,7 +114023,7 @@ export type OpenportalProjectinfoSetAllowedDestinationsUpdateResponses = {
 export type OpenportalProjectinfoSetAllowedDestinationsUpdateResponse = OpenportalProjectinfoSetAllowedDestinationsUpdateResponses[keyof OpenportalProjectinfoSetAllowedDestinationsUpdateResponses];
 
 export type OpenportalProjectinfoSetShortnameUpdateData = {
-    body: ProjectInfoRequest;
+    body: SetProjectShortnameRequest;
     path: {
         /**
          * UUID of the project
@@ -127742,6 +128144,10 @@ export type ProposalProposalsListData = {
          */
         changes_requested?: boolean;
         created_by_uuid?: string;
+        /**
+         * Key of the evaluation track the proposal takes
+         */
+        evaluation_track?: string;
         field?: Array<ProposalFieldEnum>;
         /**
          * Only proposals whose final report is past its due date
@@ -127839,6 +128245,10 @@ export type ProposalProposalsCountData = {
          */
         changes_requested?: boolean;
         created_by_uuid?: string;
+        /**
+         * Key of the evaluation track the proposal takes
+         */
+        evaluation_track?: string;
         /**
          * Only proposals whose final report is past its due date
          */
@@ -128038,6 +128448,10 @@ export type ProposalProposalsAdministrativeChecksListData = {
          */
         changes_requested?: boolean;
         created_by_uuid?: string;
+        /**
+         * Key of the evaluation track the proposal takes
+         */
+        evaluation_track?: string;
         /**
          * Only proposals whose final report is past its due date
          */
@@ -128331,6 +128745,10 @@ export type ProposalProposalsChangeRequestsListData = {
         changes_requested?: boolean;
         created_by_uuid?: string;
         /**
+         * Key of the evaluation track the proposal takes
+         */
+        evaluation_track?: string;
+        /**
          * Only proposals whose final report is past its due date
          */
         final_report_overdue?: boolean;
@@ -128553,6 +128971,10 @@ export type ProposalProposalsContributionsListData = {
         changes_requested?: boolean;
         created_by_uuid?: string;
         /**
+         * Key of the evaluation track the proposal takes
+         */
+        evaluation_track?: string;
+        /**
          * Only proposals whose final report is past its due date
          */
         final_report_overdue?: boolean;
@@ -128717,6 +129139,10 @@ export type ProposalProposalsDiscardSuggestedReviewersData = {
         changes_requested?: boolean;
         created_by_uuid?: string;
         /**
+         * Key of the evaluation track the proposal takes
+         */
+        evaluation_track?: string;
+        /**
          * Only proposals whose final report is past its due date
          */
         final_report_overdue?: boolean;
@@ -128795,6 +129221,104 @@ export type ProposalProposalsDiscardSuggestedReviewersResponses = {
 };
 
 export type ProposalProposalsDiscardSuggestedReviewersResponse = ProposalProposalsDiscardSuggestedReviewersResponses[keyof ProposalProposalsDiscardSuggestedReviewersResponses];
+
+export type ProposalProposalsEarlierReportsListData = {
+    body?: never;
+    path: {
+        uuid: string;
+    };
+    query: {
+        /**
+         * Only proposals the current user holds this role on
+         *
+         *
+         */
+        as_role?: ResponsibleRoleEnum;
+        call_uuid?: string;
+        /**
+         * Only proposals waiting on changes asked of their applicant
+         */
+        changes_requested?: boolean;
+        created_by_uuid?: string;
+        /**
+         * Key of the evaluation track the proposal takes
+         */
+        evaluation_track?: string;
+        /**
+         * Only proposals whose final report is past its due date
+         */
+        final_report_overdue?: boolean;
+        /**
+         * Only proposals the current user takes part in, leaving out those read only through staff or support access
+         */
+        involved?: boolean;
+        my_proposals?: boolean;
+        name?: string;
+        /**
+         * Ordering
+         *
+         *
+         */
+        o?: Array<ProposalOEnum>;
+        organization_uuid?: string;
+        /**
+         * Panel UUID
+         */
+        panel_uuid?: string;
+        /**
+         * Where an accepted proposal's extension or final report stands
+         *
+         *
+         */
+        post_award_status?: Array<PostAwardStatusEnum>;
+        /**
+         * Part of the proposal's name or of its ID
+         */
+        query?: string;
+        round?: string;
+        round_uuid?: string;
+        /**
+         * Only proposals with a run of this phase
+         *
+         *
+         */
+        run_phase?: ProposalRunPhaseEnum;
+        /**
+         * Only proposals with a run in this state
+         *
+         *
+         */
+        run_state?: ProposalRunStateEnum;
+        /**
+         * Only proposals naming a science field in this domain
+         */
+        science_domain_uuid?: string;
+        /**
+         * Only proposals naming this science sub-domain as one of their fields
+         */
+        science_sub_domain_uuid?: string;
+        /**
+         * Slug
+         */
+        slug?: string;
+        state?: Array<ProposalStates>;
+        /**
+         * UUID of the call step whose earlier report is read.
+         */
+        step_uuid: string;
+        /**
+         * Multiple values may be separated by commas.
+         */
+        workflow_step?: Array<string>;
+    };
+    url: '/api/proposal-proposals/{uuid}/earlier_reports/';
+};
+
+export type ProposalProposalsEarlierReportsListResponses = {
+    200: Array<EarlierReport>;
+};
+
+export type ProposalProposalsEarlierReportsListResponse = ProposalProposalsEarlierReportsListResponses[keyof ProposalProposalsEarlierReportsListResponses];
 
 export type ProposalProposalsExtendContributionData = {
     body: ExtendContributionRequest;
@@ -129035,6 +129559,10 @@ export type ProposalProposalsOfferingAssessmentsListData = {
          */
         changes_requested?: boolean;
         created_by_uuid?: string;
+        /**
+         * Key of the evaluation track the proposal takes
+         */
+        evaluation_track?: string;
         /**
          * Only proposals whose final report is past its due date
          */
@@ -129277,6 +129805,10 @@ export type ProposalProposalsReleasedReportsListData = {
          */
         changes_requested?: boolean;
         created_by_uuid?: string;
+        /**
+         * Key of the evaluation track the proposal takes
+         */
+        evaluation_track?: string;
         /**
          * Only proposals whose final report is past its due date
          */
@@ -129668,6 +130200,100 @@ export type ProposalProposalsResourceUploadAnswerFileResponses = {
 
 export type ProposalProposalsResourceUploadAnswerFileResponse = ProposalProposalsResourceUploadAnswerFileResponses[keyof ProposalProposalsResourceUploadAnswerFileResponses];
 
+export type ProposalProposalsResubmissionCandidatesListData = {
+    body?: never;
+    path: {
+        uuid: string;
+    };
+    query?: {
+        /**
+         * Only proposals the current user holds this role on
+         *
+         *
+         */
+        as_role?: ResponsibleRoleEnum;
+        call_uuid?: string;
+        /**
+         * Only proposals waiting on changes asked of their applicant
+         */
+        changes_requested?: boolean;
+        created_by_uuid?: string;
+        /**
+         * Key of the evaluation track the proposal takes
+         */
+        evaluation_track?: string;
+        /**
+         * Only proposals whose final report is past its due date
+         */
+        final_report_overdue?: boolean;
+        /**
+         * Only proposals the current user takes part in, leaving out those read only through staff or support access
+         */
+        involved?: boolean;
+        my_proposals?: boolean;
+        name?: string;
+        /**
+         * Ordering
+         *
+         *
+         */
+        o?: Array<ProposalOEnum>;
+        organization_uuid?: string;
+        /**
+         * Panel UUID
+         */
+        panel_uuid?: string;
+        /**
+         * Where an accepted proposal's extension or final report stands
+         *
+         *
+         */
+        post_award_status?: Array<PostAwardStatusEnum>;
+        /**
+         * Part of the proposal's name or of its ID
+         */
+        query?: string;
+        round?: string;
+        round_uuid?: string;
+        /**
+         * Only proposals with a run of this phase
+         *
+         *
+         */
+        run_phase?: ProposalRunPhaseEnum;
+        /**
+         * Only proposals with a run in this state
+         *
+         *
+         */
+        run_state?: ProposalRunStateEnum;
+        /**
+         * Only proposals naming a science field in this domain
+         */
+        science_domain_uuid?: string;
+        /**
+         * Only proposals naming this science sub-domain as one of their fields
+         */
+        science_sub_domain_uuid?: string;
+        /**
+         * Slug
+         */
+        slug?: string;
+        state?: Array<ProposalStates>;
+        /**
+         * Multiple values may be separated by commas.
+         */
+        workflow_step?: Array<string>;
+    };
+    url: '/api/proposal-proposals/{uuid}/resubmission_candidates/';
+};
+
+export type ProposalProposalsResubmissionCandidatesListResponses = {
+    200: Array<ResubmittedProposal>;
+};
+
+export type ProposalProposalsResubmissionCandidatesListResponse = ProposalProposalsResubmissionCandidatesListResponses[keyof ProposalProposalsResubmissionCandidatesListResponses];
+
 export type ProposalProposalsReturnContributionData = {
     body: ReturnContributionRequest;
     path: {
@@ -129682,6 +130308,21 @@ export type ProposalProposalsReturnContributionResponses = {
 };
 
 export type ProposalProposalsReturnContributionResponse = ProposalProposalsReturnContributionResponses[keyof ProposalProposalsReturnContributionResponses];
+
+export type ProposalProposalsReviewResubmissionData = {
+    body: ProposalReviewResubmissionRequest;
+    path: {
+        uuid: string;
+    };
+    query?: never;
+    url: '/api/proposal-proposals/{uuid}/review_resubmission/';
+};
+
+export type ProposalProposalsReviewResubmissionResponses = {
+    200: Proposal;
+};
+
+export type ProposalProposalsReviewResubmissionResponse = ProposalProposalsReviewResubmissionResponses[keyof ProposalProposalsReviewResubmissionResponses];
 
 export type ProposalProposalsReviewerSuggestionCandidatesListData = {
     body?: never;
@@ -129887,6 +130528,21 @@ export type ProposalProposalsSetAwardedDurationResponses = {
 
 export type ProposalProposalsSetAwardedDurationResponse = ProposalProposalsSetAwardedDurationResponses[keyof ProposalProposalsSetAwardedDurationResponses];
 
+export type ProposalProposalsSetEvaluationTrackData = {
+    body: ProposalSetEvaluationTrackRequest;
+    path: {
+        uuid: string;
+    };
+    query?: never;
+    url: '/api/proposal-proposals/{uuid}/set_evaluation_track/';
+};
+
+export type ProposalProposalsSetEvaluationTrackResponses = {
+    200: Proposal;
+};
+
+export type ProposalProposalsSetEvaluationTrackResponse = ProposalProposalsSetEvaluationTrackResponses[keyof ProposalProposalsSetEvaluationTrackResponses];
+
 export type ProposalProposalsSetPanelData = {
     body: ProposalSetPanelRequest;
     path: {
@@ -129901,6 +130557,21 @@ export type ProposalProposalsSetPanelResponses = {
 };
 
 export type ProposalProposalsSetPanelResponse = ProposalProposalsSetPanelResponses[keyof ProposalProposalsSetPanelResponses];
+
+export type ProposalProposalsSetResubmissionData = {
+    body: ProposalSetResubmissionRequest;
+    path: {
+        uuid: string;
+    };
+    query?: never;
+    url: '/api/proposal-proposals/{uuid}/set_resubmission/';
+};
+
+export type ProposalProposalsSetResubmissionResponses = {
+    200: Proposal;
+};
+
+export type ProposalProposalsSetResubmissionResponse = ProposalProposalsSetResubmissionResponses[keyof ProposalProposalsSetResubmissionResponses];
 
 export type ProposalProposalsSetRoleLeadData = {
     body: ProposalRoleAssignmentActionRequest;
@@ -129974,6 +130645,10 @@ export type ProposalProposalsStepChecklistResponsesListData = {
          */
         changes_requested?: boolean;
         created_by_uuid?: string;
+        /**
+         * Key of the evaluation track the proposal takes
+         */
+        evaluation_track?: string;
         /**
          * Only proposals whose final report is past its due date
          */
@@ -130087,6 +130762,10 @@ export type ProposalProposalsStepInputsListData = {
          */
         changes_requested?: boolean;
         created_by_uuid?: string;
+        /**
+         * Key of the evaluation track the proposal takes
+         */
+        evaluation_track?: string;
         /**
          * Only proposals whose final report is past its due date
          */
@@ -130266,6 +130945,10 @@ export type ProposalProposalsSubmitChangesData = {
          */
         changes_requested?: boolean;
         created_by_uuid?: string;
+        /**
+         * Key of the evaluation track the proposal takes
+         */
+        evaluation_track?: string;
         /**
          * Only proposals whose final report is past its due date
          */
@@ -130605,6 +131288,10 @@ export type ProposalProposalsWorkflowStatesListData = {
         changes_requested?: boolean;
         created_by_uuid?: string;
         /**
+         * Key of the evaluation track the proposal takes
+         */
+        evaluation_track?: string;
+        /**
          * Only proposals whose final report is past its due date
          */
         final_report_overdue?: boolean;
@@ -130713,6 +131400,10 @@ export type ProposalProposalsFacetsListData = {
          */
         changes_requested?: boolean;
         created_by_uuid?: string;
+        /**
+         * Key of the evaluation track the proposal takes
+         */
+        evaluation_track?: string;
         /**
          * Comma-separated facet names to compute; all by default.
          */
@@ -132096,6 +132787,45 @@ export type ProposalProtectedCallsNotificationPreviewSendResponses = {
 
 export type ProposalProtectedCallsNotificationPreviewSendResponse = ProposalProtectedCallsNotificationPreviewSendResponses[keyof ProposalProtectedCallsNotificationPreviewSendResponses];
 
+export type ProposalProtectedCallsNotificationSettingsListData = {
+    body?: never;
+    path: {
+        uuid: string;
+    };
+    query?: {
+        /**
+         * A page number within the paginated result set.
+         */
+        page?: number;
+        /**
+         * Number of results to return per page.
+         */
+        page_size?: number;
+    };
+    url: '/api/proposal-protected-calls/{uuid}/notification_settings/';
+};
+
+export type ProposalProtectedCallsNotificationSettingsListResponses = {
+    200: Array<CallNotificationSetting>;
+};
+
+export type ProposalProtectedCallsNotificationSettingsListResponse = ProposalProtectedCallsNotificationSettingsListResponses[keyof ProposalProtectedCallsNotificationSettingsListResponses];
+
+export type ProposalProtectedCallsNotificationSettingsSetData = {
+    body: CallNotificationSettingRequest;
+    path: {
+        uuid: string;
+    };
+    query?: never;
+    url: '/api/proposal-protected-calls/{uuid}/notification_settings/';
+};
+
+export type ProposalProtectedCallsNotificationSettingsSetResponses = {
+    200: CallNotificationSetting;
+};
+
+export type ProposalProtectedCallsNotificationSettingsSetResponse = ProposalProtectedCallsNotificationSettingsSetResponses[keyof ProposalProtectedCallsNotificationSettingsSetResponses];
+
 export type ProposalProtectedCallsNotifyProposalsData = {
     body: NotifyProposalsRequest;
     path: {
@@ -132320,6 +133050,22 @@ export type ProposalProtectedCallsOfferingsUpdateResponses = {
 };
 
 export type ProposalProtectedCallsOfferingsUpdateResponse = ProposalProtectedCallsOfferingsUpdateResponses[keyof ProposalProtectedCallsOfferingsUpdateResponses];
+
+export type ProposalProtectedCallsOfferingContactEmailData = {
+    body: RequestedOfferingContactEmailRequest;
+    path: {
+        obj_uuid: string;
+        uuid: string;
+    };
+    query?: never;
+    url: '/api/proposal-protected-calls/{uuid}/offerings/{obj_uuid}/contact_email/';
+};
+
+export type ProposalProtectedCallsOfferingContactEmailResponses = {
+    200: RequestedOffering;
+};
+
+export type ProposalProtectedCallsOfferingContactEmailResponse = ProposalProtectedCallsOfferingContactEmailResponses[keyof ProposalProtectedCallsOfferingContactEmailResponses];
 
 export type ProposalProtectedCallsOfferingOptionalToAcceptData = {
     body: RequestedOfferingOptionalToAcceptRequest;
@@ -133252,7 +133998,16 @@ export type ProposalProtectedCallsRoundsSetData = {
     path: {
         uuid: string;
     };
-    query?: never;
+    query?: {
+        /**
+         * How many rounds to create when repeat is true.
+         */
+        count?: number;
+        /**
+         * When true and count > 1, create several rounds back to back, each as long as the one in the body (which needs a cut-off); the response is then a list of rounds.
+         */
+        repeat?: boolean;
+    };
     url: '/api/proposal-protected-calls/{uuid}/rounds/';
 };
 
@@ -137068,7 +137823,6 @@ export type RabbitmqStatsData = {
 };
 
 export type RabbitmqStatsErrors = {
-    400: RmqStatsError;
     404: RmqStatsError;
     503: RmqStatsError;
 };
@@ -145647,18 +146401,17 @@ export type SupportUsersMergeResponses = {
 export type SupportUsersMergeResponse = SupportUsersMergeResponses[keyof SupportUsersMergeResponses];
 
 export type SupportZammadWebhookData = {
-    body?: never;
+    body: ZammadWebHookReceiverRequest;
     path?: never;
     query?: never;
     url: '/api/support-zammad-webhook/';
 };
 
 export type SupportZammadWebhookResponses = {
-    /**
-     * No response body
-     */
-    200: unknown;
+    200: ZammadWebHookReceiver;
 };
+
+export type SupportZammadWebhookResponse = SupportZammadWebhookResponses[keyof SupportZammadWebhookResponses];
 
 export type SupportSettingsAtlassianCurrentSettingsRetrieveData = {
     body?: never;
