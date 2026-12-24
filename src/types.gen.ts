@@ -1939,6 +1939,13 @@ export type ApplyRoundScheduleResponse = {
     schedule: RoundSchedule;
 };
 
+export type ApproveContributionRequest = {
+    /**
+     * The submitted contribution to approve.
+     */
+    contribution_uuid: string;
+};
+
 export type ArchiveCallRequest = {
     /**
      * Archive even though proposals are still in evaluation.
@@ -6284,6 +6291,11 @@ export type CallWorkflowStep = {
     input_steps?: Array<string>;
     readonly input_steps_names: Array<string>;
     /**
+     * One of the input steps, whose contributors, other than the author, approve this step's contribution or return it to be revised before the step completes. The step takes one contribution, written by a person.
+     */
+    approved_by_step?: string | null;
+    readonly approved_by_step_name: string | null;
+    /**
      * Why the call cannot give the step the contributions it needs: the evaluator role, call role or reviewer pool it takes them from has fewer people than its minimum. Null when it can.
      */
     readonly contributors_warning: string | null;
@@ -6595,6 +6607,10 @@ export type CallWorkflowStepRequest = {
      * Earlier steps of the call whose outputs this step's contributors and completer read; on an applicant step, whose public parts the applicant reads.
      */
     input_steps?: Array<string>;
+    /**
+     * One of the input steps, whose contributors, other than the author, approve this step's contribution or return it to be revised before the step completes. The step takes one contribution, written by a person.
+     */
+    approved_by_step?: string | null;
     /**
      * Assessment step: once completed, its report can be released to the applicant, such as a consolidated report or final feedback.
      */
@@ -8338,6 +8354,10 @@ export type CompleteStepForSelectionRequest = {
      */
     outcome_reason?: string;
     /**
+     * Completes the step also on proposals without all the contributions or approvals it asks for, for this reason, recorded on each. A proposal with no work submitted is still refused.
+     */
+    gate_override_reason?: string;
+    /**
      * When the steps the proposals go on to are due, for these proposals alone: in place of the steps' duration and the round's due date for them. Left out, they are due 7 calendar days from now, and lapse then like any other deadline -- even a step that would otherwise have no deadline at all.
      */
     due_at?: string | null;
@@ -8384,6 +8404,10 @@ export type CompleteWorkflowStepRequest = {
      * Why the budget is overridden; recorded on the proposal's log.
      */
     budget_override_reason?: string;
+    /**
+     * Completes the step without all the contributions it asks for, or without the approvals of its contribution, for this reason; reviews still open are closed. For the call's managers and organizers, and staff. Ignored when nothing is missing.
+     */
+    gate_override_reason?: string;
     /**
      * Award response only, in accepting the award: the awarded items the applicant declines. Each must be on a call offering that applicants may decline (optional_to_accept); every other such item is accepted. A declined item is not provisioned.
      */
@@ -9165,7 +9189,6 @@ export type ConstanceSettings = {
     DISCLAIMER_AREA_TEXT?: string;
     ABOUT_US_PAGE_ENABLED?: boolean;
     ABOUT_US_PAGE_CONTENT?: string;
-    SITE_ADDRESS?: string;
     SITE_EMAIL?: string;
     SITE_PHONE?: string;
     CURRENCY_NAME?: string;
@@ -9174,7 +9197,6 @@ export type ConstanceSettings = {
     MARKDOWN_IMAGE_MAX_SIZE_MB?: number;
     ANONYMOUS_USER_CAN_VIEW_OFFERINGS?: boolean;
     SHOW_OFFERING_COVER_IMAGE?: boolean;
-    ANONYMOUS_USER_CAN_VIEW_PLANS?: boolean;
     RESTRICTED_OFFERING_VISIBILITY_MODE?: OfferingVisibilityModeEnum;
     SERVICE_ACCESS_MODE?: ServiceAccessModeEnum;
     OPENPORTAL_MEMBERSHIP_SYNC_MODE?: OpenPortalMembershipSyncModeEnum;
@@ -9197,10 +9219,8 @@ export type ConstanceSettings = {
     SCRIPT_RUN_MODE?: ScriptRunModeEnum;
     DOCKER_CLIENT?: string;
     DOCKER_RUN_OPTIONS?: string;
-    DOCKER_SCRIPT_DIR?: string;
     DOCKER_REMOVE_CONTAINER?: boolean;
     DOCKER_IMAGES?: string;
-    DOCKER_VOLUME_NAME?: string;
     K8S_NAMESPACE?: string;
     K8S_CONFIG_PATH?: string;
     K8S_JOB_TIMEOUT?: number;
@@ -9333,9 +9353,6 @@ export type ConstanceSettings = {
     COI_DETECTION_ENABLED?: boolean;
     COI_DISCLOSURE_REQUIRED?: boolean;
     AUTOMATED_MATCHING_ENABLED?: boolean;
-    COI_COAUTHORSHIP_LOOKBACK_YEARS?: number;
-    COI_COAUTHORSHIP_THRESHOLD_PAPERS?: number;
-    COI_INSTITUTIONAL_LOOKBACK_YEARS?: number;
     USER_TABLE_COLUMNS?: string;
     AUTO_APPROVE_USER_TOS?: boolean;
     FREEIPA_ENABLED?: boolean;
@@ -9367,7 +9384,6 @@ export type ConstanceSettings = {
     SCIM_PULL_SOURCE_NAME?: string;
     KEYCLOAK_ICON?: string | null;
     COUNTRIES?: Array<string>;
-    OIDC_AUTH_URL?: string;
     OIDC_INTROSPECTION_URL?: string;
     OIDC_CLIENT_ID?: string;
     OIDC_CLIENT_SECRET?: string;
@@ -9394,7 +9410,6 @@ export type ConstanceSettings = {
     ENFORCE_MANDATORY_USER_ATTRIBUTES?: boolean;
     MAINTENANCE_ANNOUNCEMENT_NOTIFY_BEFORE_MINUTES?: number;
     MAINTENANCE_ANNOUNCEMENT_TRAILING_BUFFER_MINUTES?: number;
-    MAINTENANCE_ANNOUNCEMENT_NOTIFY_SYSTEM?: Array<NotifySystemEnum | BlankEnum>;
     NOTIFICATIONS_MATCH_BY_ADDRESS?: boolean;
     ENFORCE_USER_CONSENT_FOR_OFFERINGS?: boolean;
     ENFORCE_OFFERING_USER_PROFILE_COMPLETENESS?: boolean;
@@ -9480,10 +9495,7 @@ export type ConstanceSettings = {
     USER_DATA_ACCESS_LOG_RETENTION_DAYS?: number;
     USER_DATA_ACCESS_LOG_SELF_ACCESS?: boolean;
     ARROW_AUTO_RECONCILIATION?: boolean;
-    ARROW_SYNC_INTERVAL_HOURS?: number;
     ARROW_CONSUMPTION_SYNC_ENABLED?: boolean;
-    ARROW_CONSUMPTION_SYNC_INTERVAL_HOURS?: number;
-    ARROW_BILLING_CHECK_INTERVAL_HOURS?: number;
     METRICS_LATE_DATA_DAYS?: number;
     METRICS_MAX_SERIES_PER_RESOURCE_METRIC?: number;
     METRICS_MAX_POINTS_PER_REQUEST?: number;
@@ -9542,14 +9554,14 @@ export type ConstanceSettings = {
     PASSWORD_FAILURES_PER_ADDRESS_COOLOFF_MINUTES?: number;
     REAUTHENTICATION_GRANT_LIFETIME_SECONDS?: number;
     REAUTHENTICATION_REVEAL_REUSE_SECONDS?: number;
+    MCP_ENABLED?: boolean;
+    MCP_RESOURCE_URLS?: string;
+    EVENT_CONSUMER_EPHEMERAL_IDLE_HOURS?: number;
     PAT_ENABLED?: boolean;
     PAT_MAX_LIFETIME_DAYS?: number;
     PAT_MAX_TOKENS_PER_USER?: number;
     PAT_MAX_ACL_ENTRIES?: number;
     PAT_MAX_AUDIT_EVENTS_PER_HOUR?: number;
-    MCP_ENABLED?: boolean;
-    MCP_RESOURCE_URLS?: string;
-    EVENT_CONSUMER_EPHEMERAL_IDLE_HOURS?: number;
 };
 
 export type ConstanceSettingsRequest = {
@@ -9560,7 +9572,6 @@ export type ConstanceSettingsRequest = {
     DISCLAIMER_AREA_TEXT?: string;
     ABOUT_US_PAGE_ENABLED?: boolean;
     ABOUT_US_PAGE_CONTENT?: string;
-    SITE_ADDRESS?: string;
     SITE_EMAIL?: string;
     SITE_PHONE?: string;
     CURRENCY_NAME?: string;
@@ -9569,7 +9580,6 @@ export type ConstanceSettingsRequest = {
     MARKDOWN_IMAGE_MAX_SIZE_MB?: number;
     ANONYMOUS_USER_CAN_VIEW_OFFERINGS?: boolean;
     SHOW_OFFERING_COVER_IMAGE?: boolean;
-    ANONYMOUS_USER_CAN_VIEW_PLANS?: boolean;
     RESTRICTED_OFFERING_VISIBILITY_MODE?: OfferingVisibilityModeEnum;
     SERVICE_ACCESS_MODE?: ServiceAccessModeEnum;
     OPENPORTAL_MEMBERSHIP_SYNC_MODE?: OpenPortalMembershipSyncModeEnum;
@@ -9592,10 +9602,8 @@ export type ConstanceSettingsRequest = {
     SCRIPT_RUN_MODE?: ScriptRunModeEnum;
     DOCKER_CLIENT?: string;
     DOCKER_RUN_OPTIONS?: string;
-    DOCKER_SCRIPT_DIR?: string;
     DOCKER_REMOVE_CONTAINER?: boolean;
     DOCKER_IMAGES?: string;
-    DOCKER_VOLUME_NAME?: string;
     K8S_NAMESPACE?: string;
     K8S_CONFIG_PATH?: string;
     K8S_JOB_TIMEOUT?: number;
@@ -9728,9 +9736,6 @@ export type ConstanceSettingsRequest = {
     COI_DETECTION_ENABLED?: boolean;
     COI_DISCLOSURE_REQUIRED?: boolean;
     AUTOMATED_MATCHING_ENABLED?: boolean;
-    COI_COAUTHORSHIP_LOOKBACK_YEARS?: number;
-    COI_COAUTHORSHIP_THRESHOLD_PAPERS?: number;
-    COI_INSTITUTIONAL_LOOKBACK_YEARS?: number;
     USER_TABLE_COLUMNS?: string;
     AUTO_APPROVE_USER_TOS?: boolean;
     FREEIPA_ENABLED?: boolean;
@@ -9762,7 +9767,6 @@ export type ConstanceSettingsRequest = {
     SCIM_PULL_SOURCE_NAME?: string;
     KEYCLOAK_ICON?: Blob | File | null;
     COUNTRIES?: Array<string>;
-    OIDC_AUTH_URL?: string;
     OIDC_INTROSPECTION_URL?: string;
     OIDC_CLIENT_ID?: string;
     OIDC_CLIENT_SECRET?: string;
@@ -9789,7 +9793,6 @@ export type ConstanceSettingsRequest = {
     ENFORCE_MANDATORY_USER_ATTRIBUTES?: boolean;
     MAINTENANCE_ANNOUNCEMENT_NOTIFY_BEFORE_MINUTES?: number;
     MAINTENANCE_ANNOUNCEMENT_TRAILING_BUFFER_MINUTES?: number;
-    MAINTENANCE_ANNOUNCEMENT_NOTIFY_SYSTEM?: Array<NotifySystemEnum | BlankEnum>;
     NOTIFICATIONS_MATCH_BY_ADDRESS?: boolean;
     ENFORCE_USER_CONSENT_FOR_OFFERINGS?: boolean;
     ENFORCE_OFFERING_USER_PROFILE_COMPLETENESS?: boolean;
@@ -9875,10 +9878,7 @@ export type ConstanceSettingsRequest = {
     USER_DATA_ACCESS_LOG_RETENTION_DAYS?: number;
     USER_DATA_ACCESS_LOG_SELF_ACCESS?: boolean;
     ARROW_AUTO_RECONCILIATION?: boolean;
-    ARROW_SYNC_INTERVAL_HOURS?: number;
     ARROW_CONSUMPTION_SYNC_ENABLED?: boolean;
-    ARROW_CONSUMPTION_SYNC_INTERVAL_HOURS?: number;
-    ARROW_BILLING_CHECK_INTERVAL_HOURS?: number;
     METRICS_LATE_DATA_DAYS?: number;
     METRICS_MAX_SERIES_PER_RESOURCE_METRIC?: number;
     METRICS_MAX_POINTS_PER_REQUEST?: number;
@@ -9937,14 +9937,14 @@ export type ConstanceSettingsRequest = {
     PASSWORD_FAILURES_PER_ADDRESS_COOLOFF_MINUTES?: number;
     REAUTHENTICATION_GRANT_LIFETIME_SECONDS?: number;
     REAUTHENTICATION_REVEAL_REUSE_SECONDS?: number;
+    MCP_ENABLED?: boolean;
+    MCP_RESOURCE_URLS?: string;
+    EVENT_CONSUMER_EPHEMERAL_IDLE_HOURS?: number;
     PAT_ENABLED?: boolean;
     PAT_MAX_LIFETIME_DAYS?: number;
     PAT_MAX_TOKENS_PER_USER?: number;
     PAT_MAX_ACL_ENTRIES?: number;
     PAT_MAX_AUDIT_EVENTS_PER_HOUR?: number;
-    MCP_ENABLED?: boolean;
-    MCP_RESOURCE_URLS?: string;
-    EVENT_CONSUMER_EPHEMERAL_IDLE_HOURS?: number;
 };
 
 export type ConsumptionStatisticsResponse = {
@@ -9981,12 +9981,77 @@ export type ContentTypeInputEnum = 'resource' | 'resource_project';
 
 export type ContractStateEnum = 'not_required' | 'none' | 'sent' | 'signed';
 
+export type ContributionApproval = {
+    uuid: string;
+    status: ContributionApprovalStatusEnum;
+    /**
+     * Null for whoever may not know who the approver is.
+     */
+    readonly approver_uuid: string | null;
+    /**
+     * The approver's name, or the label their evaluation goes by for whoever may not know who they are.
+     */
+    readonly approver_name: string | null;
+    /**
+     * Whether the caller is the approver.
+     */
+    readonly is_own: boolean;
+    /**
+     * Whether it is about the contribution as it stands, rather than a version since returned.
+     */
+    readonly is_current: boolean;
+    /**
+     * When the version it is about was submitted.
+     */
+    readonly submitted_at: string | null;
+    /**
+     * What is to change, on a returned one.
+     */
+    comment: string;
+    /**
+     * Comments on single questions of the form, on a returned one.
+     */
+    readonly question_comments: Array<ContributionQuestionComment>;
+    due_at: string | null;
+    decided_at: string | null;
+};
+
+export type ContributionApprovalResponse = {
+    detail: string;
+    /**
+     * Null once the caller no longer reads it: it was returned.
+     */
+    contribution: StepContribution | null;
+    /**
+     * Whether this approval completed the step.
+     */
+    step_completed: boolean;
+};
+
+export type ContributionApprovalStatusEnum = 'pending' | 'approved' | 'returned' | 'superseded';
+
 export type ContributionDelegationCandidate = {
     uuid: string;
     full_name: string;
 };
 
 export type ContributionOutcomeEnum = 'accepted' | 'conditionally_accepted' | 'rejected';
+
+export type ContributionQuestionComment = {
+    /**
+     * A question of the step's form.
+     */
+    question_uuid: string;
+    comment: string;
+};
+
+export type ContributionQuestionCommentRequest = {
+    /**
+     * A question of the step's form.
+     */
+    question_uuid: string;
+    comment: string;
+};
 
 export type CookieConsent = {
     /**
@@ -14034,6 +14099,14 @@ export type DryRunActionRequest = {
      * With an outcome on a step its assigned reviewers review: the score of each review, in order, one review per score; each passes the step's threshold by default.
      */
     scores?: Array<number>;
+    /**
+     * With an outcome: complete the step without the last of its required reviews, or without the approvals of its contribution, for this reason.
+     */
+    override_gates?: string;
+    /**
+     * The step's contribution is submitted, and returned by one of those asked to approve it with this comment.
+     */
+    return_contribution?: string;
     delegate?: DryRunSlotRequest;
     reopen?: DryRunSlotRequest;
 };
@@ -15049,7 +15122,7 @@ export type EventMetadataResponse = {
      * Map of event group keys to lists of event type enums from EventType
      */
     event_groups: {
-        [key: string]: Array<'access_subnet_creation_succeeded' | 'access_subnet_deletion_succeeded' | 'access_subnet_update_succeeded' | 'offering_access_subnet_creation_succeeded' | 'offering_access_subnet_deletion_succeeded' | 'offering_access_subnet_update_succeeded' | 'allowed_offerings_have_been_updated' | 'admin_object_created' | 'admin_object_deleted' | 'admin_object_updated' | 'attachment_created' | 'attachment_deleted' | 'attachment_updated' | 'auth_logged_in_with_saml2' | 'auth_logged_in_with_username' | 'auth_logged_in_with_oauth' | 'auth_logged_in_with_valimo' | 'auth_logged_in_to_admin_site' | 'auth_logged_out' | 'auth_logged_out_with_saml2' | 'auth_login_failed_with_username' | 'auth_login_failed_with_oauth' | 'auth_login_failed_with_saml2' | 'auth_login_failed_with_valimo' | 'auth_login_failed_to_admin_site' | 'block_creation_of_new_resources' | 'block_modification_of_existing_resources' | 'call_document_added' | 'call_document_removed' | 'expert_assignments_activated' | 'create_of_affiliate_by_staff' | 'create_of_credit_by_staff' | 'create_of_project_credit_by_staff' | 'credit_reclassified_as_paid' | 'credit_topped_up' | 'custom_notification' | 'customer_creation_succeeded' | 'customer_deletion_succeeded' | 'customer_update_succeeded' | 'customer_permission_review_created' | 'customer_permission_review_closed' | 'droplet_resize_scheduled' | 'droplet_resize_succeeded' | 'freeipa_profile_created' | 'freeipa_profile_deleted' | 'freeipa_profile_disabled' | 'freeipa_profile_enabled' | 'granted_credit_expired' | 'invoice_canceled' | 'invoice_created' | 'invoice_item_created' | 'invoice_item_deleted' | 'invoice_item_updated' | 'invoice_paid' | 'issue_creation_succeeded' | 'issue_deletion_succeeded' | 'issue_update_succeeded' | 'marketplace_offering_component_created' | 'marketplace_offering_component_deleted' | 'marketplace_offering_component_updated' | 'marketplace_offering_created' | 'marketplace_offering_deleted' | 'marketplace_offering_merge_created' | 'marketplace_offering_merge_executed' | 'marketplace_offering_merge_failed' | 'marketplace_offering_merge_undone' | 'marketplace_offering_merge_verification_failed' | 'marketplace_offering_updated' | 'marketplace_offering_options_updated' | 'marketplace_offering_resource_options_updated' | 'marketplace_offering_user_created' | 'marketplace_offering_user_creation_failed' | 'marketplace_offering_user_updated' | 'marketplace_offering_user_deleted' | 'marketplace_offering_user_initial_password_set' | 'marketplace_offering_user_initial_password_revealed' | 'marketplace_offering_user_initial_password_cleared' | 'marketplace_offering_user_restriction_updated' | 'marketplace_provider_project_group_gid_updated' | 'marketplace_order_approved' | 'marketplace_order_completed' | 'marketplace_order_created' | 'marketplace_order_failed' | 'marketplace_order_rejected' | 'marketplace_order_terminated' | 'marketplace_order_unlinked' | 'marketplace_plan_archived' | 'marketplace_plan_component_current_price_updated' | 'marketplace_plan_component_future_price_updated' | 'marketplace_plan_component_quota_updated' | 'marketplace_plan_created' | 'marketplace_plan_updated' | 'marketplace_plan_deleted' | 'marketplace_resource_create_canceled' | 'marketplace_resource_create_failed' | 'marketplace_resource_create_requested' | 'marketplace_resource_create_succeeded' | 'marketplace_resource_downscaled' | 'marketplace_resource_erred_on_backend' | 'marketplace_resource_paused' | 'marketplace_resource_grace_period_started' | 'marketplace_resource_grace_period_ended' | 'marketplace_resource_grace_period_cancelled' | 'marketplace_resource_terminate_canceled' | 'marketplace_resource_terminate_failed' | 'marketplace_resource_terminate_requested' | 'marketplace_resource_terminate_succeeded' | 'marketplace_resource_unlinked' | 'marketplace_resource_update_canceled' | 'marketplace_resource_update_end_date_succeeded' | 'marketplace_resource_api_key_requested' | 'marketplace_resource_api_key_rotated' | 'marketplace_resource_api_key_paused' | 'marketplace_resource_api_key_resumed' | 'marketplace_resource_api_key_updated' | 'marketplace_resource_api_key_deleted' | 'marketplace_resource_api_key_failed' | 'marketplace_resource_api_key_revealed' | 'marketplace_resource_option_secret_set' | 'marketplace_resource_option_secret_revealed' | 'marketplace_resource_s3_object_downloaded' | 'marketplace_resource_s3_storage_changed' | 'marketplace_resource_update_failed' | 'marketplace_resource_update_limits_failed' | 'marketplace_resource_update_limits_succeeded' | 'marketplace_resource_spending_limits_updated' | 'marketplace_resource_plan_switched' | 'marketplace_resource_project_created' | 'marketplace_resource_project_recovered' | 'marketplace_resource_project_removed' | 'marketplace_resource_update_requested' | 'marketplace_resource_update_succeeded' | 'marketplace_resource_limit_change_request_created' | 'marketplace_resource_limit_change_request_approved' | 'marketplace_resource_limit_change_request_rejected' | 'marketplace_resource_end_date_change_request_created' | 'marketplace_resource_end_date_change_request_approved' | 'marketplace_resource_end_date_change_request_rejected' | 'marketplace_resource_end_date_change_request_canceled' | 'maintenance_announcement_cancelled' | 'maintenance_announcement_completed' | 'maintenance_announcement_created' | 'maintenance_announcement_deleted' | 'maintenance_announcement_scheduled' | 'maintenance_announcement_started' | 'maintenance_announcement_unscheduled' | 'maintenance_announcement_updated' | 'notify_external_user' | 'notify_organization_owners' | 'notify_project_team' | 'openstack_floating_ip_attached' | 'openstack_floating_ip_connected' | 'openstack_floating_ip_description_updated' | 'openstack_floating_ip_detached' | 'openstack_floating_ip_disconnected' | 'openstack_instance_security_groups_changed' | 'openstack_network_cleaned' | 'openstack_network_created' | 'openstack_network_deleted' | 'openstack_network_imported' | 'openstack_network_pulled' | 'openstack_network_updated' | 'openstack_load_balancer_created' | 'openstack_load_balancer_updated' | 'openstack_load_balancer_deleted' | 'openstack_load_balancer_security_groups_changed' | 'openstack_listener_created' | 'openstack_listener_updated' | 'openstack_listener_deleted' | 'openstack_pool_created' | 'openstack_pool_updated' | 'openstack_pool_deleted' | 'openstack_pool_member_created' | 'openstack_pool_member_updated' | 'openstack_pool_member_deleted' | 'openstack_port_cleaned' | 'openstack_port_created' | 'openstack_port_deleted' | 'openstack_port_imported' | 'openstack_port_pulled' | 'openstack_port_updated' | 'openstack_port_security_enabled' | 'openstack_port_security_disabled' | 'openstack_port_allowed_address_pairs_changed' | 'openstack_port_security_groups_changed' | 'openstack_rbac_policy_created' | 'openstack_rbac_policy_deleted' | 'openstack_router_interface_added' | 'openstack_router_interface_removed' | 'openstack_router_updated' | 'openstack_subnet_host_routes_changed' | 'openstack_security_group_cleaned' | 'openstack_security_group_created' | 'openstack_security_group_deleted' | 'openstack_security_group_imported' | 'openstack_security_group_pulled' | 'openstack_security_group_rule_cleaned' | 'openstack_security_group_rule_created' | 'openstack_security_group_rule_deleted' | 'openstack_security_group_rule_imported' | 'openstack_security_group_rule_updated' | 'openstack_security_group_rules_changed' | 'openstack_security_group_updated' | 'openstack_security_group_added_remotely' | 'openstack_security_group_removed_remotely' | 'openstack_security_group_added_locally' | 'openstack_security_group_removed_locally' | 'openstack_server_group_cleaned' | 'openstack_server_group_created' | 'openstack_server_group_deleted' | 'openstack_server_group_imported' | 'openstack_server_group_pulled' | 'openstack_subnet_cleaned' | 'openstack_subnet_created' | 'openstack_subnet_deleted' | 'openstack_subnet_imported' | 'openstack_subnet_pulled' | 'openstack_subnet_updated' | 'openstack_tenant_federated_role_granted' | 'openstack_tenant_federated_role_revoked' | 'openstack_tenant_quota_limit_updated' | 'payment_added' | 'payment_created' | 'payment_removed' | 'policy_action_unsupported' | 'policy_created' | 'policy_deleted' | 'policy_notification' | 'policy_updated' | 'project_creation_succeeded' | 'project_deletion_succeeded' | 'project_deletion_triggered' | 'project_update_request_approved' | 'project_update_request_created' | 'project_update_request_rejected' | 'project_end_date_change_request_approved' | 'project_end_date_change_request_created' | 'project_end_date_change_request_rejected' | 'project_update_succeeded' | 'project_permission_review_created' | 'project_permission_review_closed' | 'proposal_applicant_responded' | 'proposal_award_changed' | 'proposal_edited_for_applicant' | 'proposal_automatic_decision_deferred' | 'proposal_budget_overridden' | 'proposal_canceled' | 'proposal_change_request_closed' | 'proposal_changes_requested' | 'proposal_changes_submitted' | 'proposal_assessment_picked' | 'proposal_contribution_deadline_extended' | 'proposal_contribution_reopened' | 'proposal_contribution_submitted' | 'proposal_document_added' | 'proposal_created' | 'proposal_draft_carried_over' | 'proposal_document_removed' | 'proposal_decision_held' | 'proposal_decision_published' | 'proposal_decision_reopened' | 'proposal_evaluator_assigned' | 'proposal_evaluator_revoked' | 'proposal_panel_changed' | 'proposal_rejected_at_round_completion' | 'proposal_report_released' | 'proposal_run_closed' | 'proposal_run_opened' | 'proposal_step_completed' | 'proposal_step_revised' | 'proposal_step_skipped' | 'proposal_step_started' | 'proposal_step_withdrawn' | 'proposal_steps_decided_in_bulk' | 'proposal_submitted' | 'proposal_workflow_advanced' | 'proposal_workflow_notification_sent' | 'proposal_notification_sent' | 'proposal_reviewers_notified' | 'round_closed' | 'round_decision_started' | 'round_evaluation_started' | 'round_results_adopted' | 'round_report_reopened' | 'round_report_submitted' | 'round_results_published' | 'round_step_opened' | 'round_allocated_in_submission_order' | 'round_undecided_proposals_rejected' | 'query_executed' | 'increase_of_customer_credit_due_to_affiliate_fee' | 'reduction_of_customer_credit' | 'reduction_of_customer_credit_due_to_minimal_consumption' | 'reduction_of_customer_expected_consumption' | 'reduction_of_project_credit' | 'reduction_of_project_credit_due_to_minimal_consumption' | 'reduction_of_project_expected_consumption' | 'request_downscaling' | 'request_pausing' | 'request_slurm_resource_downscaling' | 'request_slurm_resource_pausing' | 'reset_downscaling' | 'reset_member_restriction' | 'reset_pausing' | 'resource_assign_floating_ip_failed' | 'resource_assign_floating_ip_scheduled' | 'resource_assign_floating_ip_succeeded' | 'resource_attach_failed' | 'resource_attach_scheduled' | 'resource_attach_succeeded' | 'resource_backup_creation_failed' | 'resource_backup_creation_scheduled' | 'resource_backup_creation_succeeded' | 'resource_backup_deletion_failed' | 'resource_backup_deletion_scheduled' | 'resource_backup_deletion_succeeded' | 'resource_backup_restoration_failed' | 'resource_backup_restoration_scheduled' | 'resource_backup_restoration_succeeded' | 'resource_change_flavor_failed' | 'resource_change_flavor_scheduled' | 'resource_change_flavor_succeeded' | 'resource_creation_failed' | 'resource_creation_scheduled' | 'resource_creation_succeeded' | 'resource_deletion_failed' | 'resource_deletion_scheduled' | 'resource_deletion_succeeded' | 'resource_detach_failed' | 'resource_detach_scheduled' | 'resource_detach_succeeded' | 'resource_extend_failed' | 'resource_extend_scheduled' | 'resource_extend_succeeded' | 'resource_extend_volume_failed' | 'resource_extend_volume_scheduled' | 'resource_extend_volume_succeeded' | 'resource_hard_reboot_failed' | 'resource_hard_reboot_scheduled' | 'resource_hard_reboot_succeeded' | 'resource_import_succeeded' | 'resource_pull_failed' | 'resource_pull_scheduled' | 'resource_pull_succeeded' | 'resource_rescue_failed' | 'resource_rescue_scheduled' | 'resource_rescue_succeeded' | 'resource_restart_failed' | 'resource_restart_scheduled' | 'resource_restart_succeeded' | 'resource_retype_failed' | 'resource_retype_scheduled' | 'resource_retype_succeeded' | 'resource_robot_account_created' | 'resource_robot_account_deleted' | 'resource_robot_account_state_changed' | 'resource_robot_account_updated' | 'resource_start_failed' | 'resource_start_scheduled' | 'resource_start_succeeded' | 'resource_stop_failed' | 'resource_stop_scheduled' | 'resource_stop_succeeded' | 'resource_unassign_floating_ip_failed' | 'resource_unassign_floating_ip_scheduled' | 'resource_unassign_floating_ip_succeeded' | 'resource_unrescue_failed' | 'resource_unrescue_scheduled' | 'resource_unrescue_succeeded' | 'resource_update_allowed_address_pairs_failed' | 'resource_update_allowed_address_pairs_scheduled' | 'resource_update_allowed_address_pairs_succeeded' | 'resource_update_floating_ips_failed' | 'resource_update_floating_ips_scheduled' | 'resource_update_floating_ips_succeeded' | 'resource_update_metadata_failed' | 'resource_update_metadata_scheduled' | 'resource_update_metadata_succeeded' | 'resource_update_ports_failed' | 'resource_update_ports_scheduled' | 'resource_update_ports_succeeded' | 'resource_update_security_groups_failed' | 'resource_update_security_groups_scheduled' | 'resource_update_security_groups_succeeded' | 'resource_update_succeeded' | 'restrict_members' | 'review_accepted' | 'review_assigned' | 'review_canceled' | 'review_declined' | 'review_rejected' | 'review_submitted' | 'reviewer_workload_limit_overridden' | 'reviewer_invitation_force_accepted' | 'review_assignment_force_unblocked' | 'review_assignments_closed_on_leaving_pool' | 'reviewer_standing_changed' | 'reviewer_publication_requested' | 'reviewer_publication_approved' | 'reviewer_publication_rejected' | 'role_cloned' | 'role_concealed' | 'role_definition_created' | 'role_definition_deleted' | 'role_definition_updated' | 'role_disabled' | 'role_enabled' | 'role_granted' | 'role_revealed' | 'role_revoked' | 'role_updated' | 'roll_back_customer_credit' | 'roll_back_project_credit' | 'service_account_created' | 'service_account_deleted' | 'service_account_updated' | 'set_to_zero_overdue_credit' | 'slurm_policy_evaluation' | 'ssh_key_creation_succeeded' | 'ssh_key_deletion_succeeded' | 'terminate_resources' | 'token_created' | 'token_lifetime_updated' | 'token_viewed' | 'update_of_affiliate_by_staff' | 'update_of_credit_by_staff' | 'update_of_project_credit_by_staff' | 'automatic_credit_adjustment' | 'user_activated' | 'user_blocked' | 'user_creation_succeeded' | 'user_data_accessed' | 'user_deactivated' | 'user_deactivated_no_roles' | 'user_deletion_succeeded' | 'user_details_update_succeeded' | 'user_has_been_created_by_staff' | 'user_password_updated' | 'user_password_updated_by_staff' | 'user_password_removed_by_staff' | 'matrix_password_generated' | 'matrix_recovery_key_escrowed' | 'matrix_recovery_key_viewed' | 'matrix_encryption_reset_started' | 'user_update_succeeded' | 'user_group_invitation_updated' | 'user_invitation_created' | 'user_invitation_resent' | 'user_invitation_approved' | 'user_invitation_rejected' | 'user_invitation_canceled' | 'user_invitation_accepted' | 'user_invitation_updated' | 'user_invitation_deleted' | 'terms_of_service_consent_granted' | 'terms_of_service_consent_revoked' | 'terms_of_service_replaced' | 'user_terms_of_service_accepted' | 'cookie_consent_updated' | 'chat_session_accessed' | 'chat_thread_accessed' | 'chat_injection_detected' | 'chat_pii_detected' | 'chat_feedback_submitted' | 'chat_user_footprint_viewed' | 'chat_access_explained' | 'mcp_tool_called' | 'feedback_survey_answered' | 'feedback_report_created' | 'feedback_report_deleted' | 'feedback_reports_exported' | 'onboarding_verification_deleted' | 'onboarding_verification_deleted_by_task' | 'pat_created' | 'feature_rule_created' | 'feature_rule_updated' | 'feature_rule_deleted' | 'micro_app_setting_updated' | 'pat_revoked' | 'pat_rotated' | 'pat_expired' | 'pat_used_from_new_ip' | 'pat_access_denied_from_ip' | 'pat_network_acl_updated' | 'pat_bindings_updated' | 'dedicated_user_created' | 'service_account_signed_in' | 'pat_authentication_rejected' | 'oauth_consent_granted' | 'oauth_consent_denied' | 'oauth_connected_app_revoked' | 'oidc_token_revoked' | 'oidc_token_refresh_failed' | 'passkey_registered' | 'passkey_renamed' | 'passkey_revoked' | 'passkey_revoked_by_staff' | 'passkey_authentication_succeeded' | 'passkey_authentication_failed' | 'reauthentication_granted' | 'reauthentication_failed' | 'reauthentication_refused' | 'reauthentication_grant_used' | 'reauthentication_waived' | 'dr_operation_timed_out' | 'event_consumer_registered_with_broad_credential' | 'event_consumer_webhook_updated' | 'event_consumer_resync_requested' | 'dr_rpo_breached' | 'dr_rpo_restored' | 'dr_validation_completed' | 'dr_validation_failed' | 'dr_gate_waiting' | 'dr_gate_cleared' | 'dr_gate_timed_out' | 'infosystem_created' | 'infosystem_updated' | 'infosystem_deleted' | 'infosystem_component_created' | 'infosystem_component_updated' | 'infosystem_component_deleted' | 'infosystem_resource_bound' | 'infosystem_resource_unbound' | 'infosystem_dependency_created' | 'infosystem_dependency_detected' | 'infosystem_dependency_confirmed' | 'infosystem_dependency_dismissed' | 'infosystem_dependency_updated' | 'infosystem_dependency_deleted' | 'infosystem_dependency_unbacked' | 'infosystem_dependency_backed' | 'infosystem_offering_promise_updated' | 'dr_policy_updated' | 'dr_store_created' | 'dr_store_updated' | 'dr_store_deleted' | 'dr_profile_created' | 'dr_profile_updated' | 'dr_profile_deleted' | 'dr_gate_created' | 'dr_gate_updated' | 'dr_gate_deleted' | 'dr_operation_requested' | 'dr_operation_claimed' | 'dr_operation_completed' | 'dr_operation_failed' | 'dr_operation_abort_requested' | 'dr_operation_aborted' | 'dr_status_link_created' | 'dr_status_link_revoked'>;
+        [key: string]: Array<'access_subnet_creation_succeeded' | 'access_subnet_deletion_succeeded' | 'access_subnet_update_succeeded' | 'offering_access_subnet_creation_succeeded' | 'offering_access_subnet_deletion_succeeded' | 'offering_access_subnet_update_succeeded' | 'allowed_offerings_have_been_updated' | 'admin_object_created' | 'admin_object_deleted' | 'admin_object_updated' | 'attachment_created' | 'attachment_deleted' | 'attachment_updated' | 'auth_logged_in_with_saml2' | 'auth_logged_in_with_username' | 'auth_logged_in_with_oauth' | 'auth_logged_in_with_valimo' | 'auth_logged_in_to_admin_site' | 'auth_logged_out' | 'auth_logged_out_with_saml2' | 'auth_login_failed_with_username' | 'auth_login_failed_with_oauth' | 'auth_login_failed_with_saml2' | 'auth_login_failed_with_valimo' | 'auth_login_failed_to_admin_site' | 'block_creation_of_new_resources' | 'block_modification_of_existing_resources' | 'call_document_added' | 'call_document_removed' | 'expert_assignments_activated' | 'create_of_affiliate_by_staff' | 'create_of_credit_by_staff' | 'create_of_project_credit_by_staff' | 'credit_reclassified_as_paid' | 'credit_topped_up' | 'custom_notification' | 'customer_creation_succeeded' | 'customer_deletion_succeeded' | 'customer_update_succeeded' | 'customer_permission_review_created' | 'customer_permission_review_closed' | 'droplet_resize_scheduled' | 'droplet_resize_succeeded' | 'freeipa_profile_created' | 'freeipa_profile_deleted' | 'freeipa_profile_disabled' | 'freeipa_profile_enabled' | 'granted_credit_expired' | 'invoice_canceled' | 'invoice_created' | 'invoice_item_created' | 'invoice_item_deleted' | 'invoice_item_updated' | 'invoice_paid' | 'issue_creation_succeeded' | 'issue_deletion_succeeded' | 'issue_update_succeeded' | 'marketplace_offering_component_created' | 'marketplace_offering_component_deleted' | 'marketplace_offering_component_updated' | 'marketplace_offering_created' | 'marketplace_offering_deleted' | 'marketplace_offering_merge_created' | 'marketplace_offering_merge_executed' | 'marketplace_offering_merge_failed' | 'marketplace_offering_merge_undone' | 'marketplace_offering_merge_verification_failed' | 'marketplace_offering_updated' | 'marketplace_offering_options_updated' | 'marketplace_offering_resource_options_updated' | 'marketplace_offering_user_created' | 'marketplace_offering_user_creation_failed' | 'marketplace_offering_user_updated' | 'marketplace_offering_user_deleted' | 'marketplace_offering_user_initial_password_set' | 'marketplace_offering_user_initial_password_revealed' | 'marketplace_offering_user_initial_password_cleared' | 'marketplace_offering_user_restriction_updated' | 'marketplace_provider_project_group_gid_updated' | 'marketplace_order_approved' | 'marketplace_order_completed' | 'marketplace_order_created' | 'marketplace_order_failed' | 'marketplace_order_rejected' | 'marketplace_order_terminated' | 'marketplace_order_unlinked' | 'marketplace_plan_archived' | 'marketplace_plan_component_current_price_updated' | 'marketplace_plan_component_future_price_updated' | 'marketplace_plan_component_quota_updated' | 'marketplace_plan_created' | 'marketplace_plan_updated' | 'marketplace_plan_deleted' | 'marketplace_resource_create_canceled' | 'marketplace_resource_create_failed' | 'marketplace_resource_create_requested' | 'marketplace_resource_create_succeeded' | 'marketplace_resource_downscaled' | 'marketplace_resource_erred_on_backend' | 'marketplace_resource_paused' | 'marketplace_resource_grace_period_started' | 'marketplace_resource_grace_period_ended' | 'marketplace_resource_grace_period_cancelled' | 'marketplace_resource_terminate_canceled' | 'marketplace_resource_terminate_failed' | 'marketplace_resource_terminate_requested' | 'marketplace_resource_terminate_succeeded' | 'marketplace_resource_unlinked' | 'marketplace_resource_update_canceled' | 'marketplace_resource_update_end_date_succeeded' | 'marketplace_resource_api_key_requested' | 'marketplace_resource_api_key_rotated' | 'marketplace_resource_api_key_paused' | 'marketplace_resource_api_key_resumed' | 'marketplace_resource_api_key_updated' | 'marketplace_resource_api_key_deleted' | 'marketplace_resource_api_key_failed' | 'marketplace_resource_api_key_revealed' | 'marketplace_resource_option_secret_set' | 'marketplace_resource_option_secret_revealed' | 'marketplace_resource_s3_object_downloaded' | 'marketplace_resource_s3_storage_changed' | 'marketplace_resource_update_failed' | 'marketplace_resource_update_limits_failed' | 'marketplace_resource_update_limits_succeeded' | 'marketplace_resource_spending_limits_updated' | 'marketplace_resource_plan_switched' | 'marketplace_resource_project_created' | 'marketplace_resource_project_recovered' | 'marketplace_resource_project_removed' | 'marketplace_resource_update_requested' | 'marketplace_resource_update_succeeded' | 'marketplace_resource_limit_change_request_created' | 'marketplace_resource_limit_change_request_approved' | 'marketplace_resource_limit_change_request_rejected' | 'marketplace_resource_end_date_change_request_created' | 'marketplace_resource_end_date_change_request_approved' | 'marketplace_resource_end_date_change_request_rejected' | 'marketplace_resource_end_date_change_request_canceled' | 'maintenance_announcement_cancelled' | 'maintenance_announcement_completed' | 'maintenance_announcement_created' | 'maintenance_announcement_deleted' | 'maintenance_announcement_scheduled' | 'maintenance_announcement_started' | 'maintenance_announcement_unscheduled' | 'maintenance_announcement_updated' | 'notify_external_user' | 'notify_organization_owners' | 'notify_project_team' | 'openstack_floating_ip_attached' | 'openstack_floating_ip_connected' | 'openstack_floating_ip_description_updated' | 'openstack_floating_ip_detached' | 'openstack_floating_ip_disconnected' | 'openstack_instance_security_groups_changed' | 'openstack_network_cleaned' | 'openstack_network_created' | 'openstack_network_deleted' | 'openstack_network_imported' | 'openstack_network_pulled' | 'openstack_network_updated' | 'openstack_load_balancer_created' | 'openstack_load_balancer_updated' | 'openstack_load_balancer_deleted' | 'openstack_load_balancer_security_groups_changed' | 'openstack_listener_created' | 'openstack_listener_updated' | 'openstack_listener_deleted' | 'openstack_pool_created' | 'openstack_pool_updated' | 'openstack_pool_deleted' | 'openstack_pool_member_created' | 'openstack_pool_member_updated' | 'openstack_pool_member_deleted' | 'openstack_port_cleaned' | 'openstack_port_created' | 'openstack_port_deleted' | 'openstack_port_imported' | 'openstack_port_pulled' | 'openstack_port_updated' | 'openstack_port_security_enabled' | 'openstack_port_security_disabled' | 'openstack_port_allowed_address_pairs_changed' | 'openstack_port_security_groups_changed' | 'openstack_rbac_policy_created' | 'openstack_rbac_policy_deleted' | 'openstack_router_interface_added' | 'openstack_router_interface_removed' | 'openstack_router_updated' | 'openstack_subnet_host_routes_changed' | 'openstack_security_group_cleaned' | 'openstack_security_group_created' | 'openstack_security_group_deleted' | 'openstack_security_group_imported' | 'openstack_security_group_pulled' | 'openstack_security_group_rule_cleaned' | 'openstack_security_group_rule_created' | 'openstack_security_group_rule_deleted' | 'openstack_security_group_rule_imported' | 'openstack_security_group_rule_updated' | 'openstack_security_group_rules_changed' | 'openstack_security_group_updated' | 'openstack_security_group_added_remotely' | 'openstack_security_group_removed_remotely' | 'openstack_security_group_added_locally' | 'openstack_security_group_removed_locally' | 'openstack_server_group_cleaned' | 'openstack_server_group_created' | 'openstack_server_group_deleted' | 'openstack_server_group_imported' | 'openstack_server_group_pulled' | 'openstack_subnet_cleaned' | 'openstack_subnet_created' | 'openstack_subnet_deleted' | 'openstack_subnet_imported' | 'openstack_subnet_pulled' | 'openstack_subnet_updated' | 'openstack_tenant_federated_role_granted' | 'openstack_tenant_federated_role_revoked' | 'openstack_tenant_quota_limit_updated' | 'payment_added' | 'payment_created' | 'payment_removed' | 'policy_action_unsupported' | 'policy_created' | 'policy_deleted' | 'policy_notification' | 'policy_updated' | 'project_creation_succeeded' | 'project_deletion_succeeded' | 'project_deletion_triggered' | 'project_update_request_approved' | 'project_update_request_created' | 'project_update_request_rejected' | 'project_end_date_change_request_approved' | 'project_end_date_change_request_created' | 'project_end_date_change_request_rejected' | 'project_update_succeeded' | 'project_permission_review_created' | 'project_permission_review_closed' | 'proposal_applicant_responded' | 'proposal_award_changed' | 'proposal_edited_for_applicant' | 'proposal_automatic_decision_deferred' | 'proposal_budget_overridden' | 'proposal_canceled' | 'proposal_change_request_closed' | 'proposal_changes_requested' | 'proposal_changes_submitted' | 'proposal_assessment_picked' | 'proposal_contribution_approval_extended' | 'proposal_contribution_approved' | 'proposal_contribution_deadline_extended' | 'proposal_contribution_reopened' | 'proposal_contribution_returned' | 'proposal_contribution_submitted' | 'proposal_document_added' | 'proposal_created' | 'proposal_draft_carried_over' | 'proposal_document_removed' | 'proposal_decision_held' | 'proposal_decision_published' | 'proposal_decision_reopened' | 'proposal_evaluator_assigned' | 'proposal_evaluator_revoked' | 'proposal_panel_changed' | 'proposal_rejected_at_round_completion' | 'proposal_report_released' | 'proposal_run_closed' | 'proposal_run_opened' | 'proposal_step_completed' | 'proposal_step_gate_overridden' | 'proposal_step_revised' | 'proposal_step_skipped' | 'proposal_step_started' | 'proposal_step_withdrawn' | 'proposal_steps_decided_in_bulk' | 'proposal_submitted' | 'proposal_workflow_advanced' | 'proposal_workflow_notification_sent' | 'proposal_notification_sent' | 'proposal_reviewers_notified' | 'round_closed' | 'round_decision_started' | 'round_evaluation_started' | 'round_results_adopted' | 'round_report_reopened' | 'round_report_submitted' | 'round_results_published' | 'round_step_opened' | 'round_allocated_in_submission_order' | 'round_undecided_proposals_rejected' | 'query_executed' | 'increase_of_customer_credit_due_to_affiliate_fee' | 'reduction_of_customer_credit' | 'reduction_of_customer_credit_due_to_minimal_consumption' | 'reduction_of_customer_expected_consumption' | 'reduction_of_project_credit' | 'reduction_of_project_credit_due_to_minimal_consumption' | 'reduction_of_project_expected_consumption' | 'request_downscaling' | 'request_pausing' | 'request_slurm_resource_downscaling' | 'request_slurm_resource_pausing' | 'reset_downscaling' | 'reset_member_restriction' | 'reset_pausing' | 'resource_assign_floating_ip_failed' | 'resource_assign_floating_ip_scheduled' | 'resource_assign_floating_ip_succeeded' | 'resource_attach_failed' | 'resource_attach_scheduled' | 'resource_attach_succeeded' | 'resource_backup_creation_failed' | 'resource_backup_creation_scheduled' | 'resource_backup_creation_succeeded' | 'resource_backup_deletion_failed' | 'resource_backup_deletion_scheduled' | 'resource_backup_deletion_succeeded' | 'resource_backup_restoration_failed' | 'resource_backup_restoration_scheduled' | 'resource_backup_restoration_succeeded' | 'resource_change_flavor_failed' | 'resource_change_flavor_scheduled' | 'resource_change_flavor_succeeded' | 'resource_creation_failed' | 'resource_creation_scheduled' | 'resource_creation_succeeded' | 'resource_deletion_failed' | 'resource_deletion_scheduled' | 'resource_deletion_succeeded' | 'resource_detach_failed' | 'resource_detach_scheduled' | 'resource_detach_succeeded' | 'resource_extend_failed' | 'resource_extend_scheduled' | 'resource_extend_succeeded' | 'resource_extend_volume_failed' | 'resource_extend_volume_scheduled' | 'resource_extend_volume_succeeded' | 'resource_hard_reboot_failed' | 'resource_hard_reboot_scheduled' | 'resource_hard_reboot_succeeded' | 'resource_import_succeeded' | 'resource_pull_failed' | 'resource_pull_scheduled' | 'resource_pull_succeeded' | 'resource_rescue_failed' | 'resource_rescue_scheduled' | 'resource_rescue_succeeded' | 'resource_restart_failed' | 'resource_restart_scheduled' | 'resource_restart_succeeded' | 'resource_retype_failed' | 'resource_retype_scheduled' | 'resource_retype_succeeded' | 'resource_robot_account_created' | 'resource_robot_account_deleted' | 'resource_robot_account_state_changed' | 'resource_robot_account_updated' | 'resource_start_failed' | 'resource_start_scheduled' | 'resource_start_succeeded' | 'resource_stop_failed' | 'resource_stop_scheduled' | 'resource_stop_succeeded' | 'resource_unassign_floating_ip_failed' | 'resource_unassign_floating_ip_scheduled' | 'resource_unassign_floating_ip_succeeded' | 'resource_unrescue_failed' | 'resource_unrescue_scheduled' | 'resource_unrescue_succeeded' | 'resource_update_allowed_address_pairs_failed' | 'resource_update_allowed_address_pairs_scheduled' | 'resource_update_allowed_address_pairs_succeeded' | 'resource_update_floating_ips_failed' | 'resource_update_floating_ips_scheduled' | 'resource_update_floating_ips_succeeded' | 'resource_update_metadata_failed' | 'resource_update_metadata_scheduled' | 'resource_update_metadata_succeeded' | 'resource_update_ports_failed' | 'resource_update_ports_scheduled' | 'resource_update_ports_succeeded' | 'resource_update_security_groups_failed' | 'resource_update_security_groups_scheduled' | 'resource_update_security_groups_succeeded' | 'resource_update_succeeded' | 'restrict_members' | 'review_accepted' | 'review_assigned' | 'review_canceled' | 'review_declined' | 'review_rejected' | 'review_submitted' | 'reviewer_workload_limit_overridden' | 'reviewer_invitation_force_accepted' | 'review_assignment_force_unblocked' | 'review_assignments_closed_on_leaving_pool' | 'reviewer_standing_changed' | 'reviewer_publication_requested' | 'reviewer_publication_approved' | 'reviewer_publication_rejected' | 'role_cloned' | 'role_concealed' | 'role_definition_created' | 'role_definition_deleted' | 'role_definition_updated' | 'role_disabled' | 'role_enabled' | 'role_granted' | 'role_revealed' | 'role_revoked' | 'role_updated' | 'roll_back_customer_credit' | 'roll_back_project_credit' | 'service_account_api_key_rotated' | 'service_account_created' | 'service_account_deleted' | 'service_account_updated' | 'set_to_zero_overdue_credit' | 'slurm_policy_evaluation' | 'ssh_key_creation_succeeded' | 'ssh_key_deletion_succeeded' | 'terminate_resources' | 'token_created' | 'token_lifetime_updated' | 'token_viewed' | 'update_of_affiliate_by_staff' | 'update_of_credit_by_staff' | 'update_of_project_credit_by_staff' | 'automatic_credit_adjustment' | 'user_activated' | 'user_blocked' | 'user_creation_succeeded' | 'user_data_accessed' | 'user_deactivated' | 'user_deactivated_no_roles' | 'user_deletion_succeeded' | 'user_details_update_succeeded' | 'user_has_been_created_by_staff' | 'user_password_updated' | 'user_password_updated_by_staff' | 'user_password_removed_by_staff' | 'matrix_password_generated' | 'matrix_recovery_key_escrowed' | 'matrix_recovery_key_viewed' | 'matrix_encryption_reset_started' | 'user_update_succeeded' | 'user_group_invitation_updated' | 'user_invitation_created' | 'user_invitation_resent' | 'user_invitation_approved' | 'user_invitation_rejected' | 'user_invitation_canceled' | 'user_invitation_accepted' | 'user_invitation_updated' | 'user_invitation_deleted' | 'terms_of_service_consent_granted' | 'terms_of_service_consent_revoked' | 'terms_of_service_replaced' | 'user_terms_of_service_accepted' | 'cookie_consent_updated' | 'chat_session_accessed' | 'chat_thread_accessed' | 'chat_injection_detected' | 'chat_pii_detected' | 'chat_feedback_submitted' | 'chat_user_footprint_viewed' | 'chat_access_explained' | 'mcp_tool_called' | 'feedback_survey_answered' | 'feedback_report_created' | 'feedback_report_deleted' | 'feedback_reports_exported' | 'feedback_report_backend_id_set' | 'onboarding_verification_deleted' | 'onboarding_verification_deleted_by_task' | 'pat_created' | 'feature_rule_created' | 'feature_rule_updated' | 'feature_rule_deleted' | 'micro_app_setting_updated' | 'pat_revoked' | 'pat_rotated' | 'pat_expired' | 'pat_used_from_new_ip' | 'pat_access_denied_from_ip' | 'pat_network_acl_updated' | 'pat_bindings_updated' | 'dedicated_user_created' | 'service_account_signed_in' | 'pat_authentication_rejected' | 'oauth_consent_granted' | 'oauth_consent_denied' | 'oauth_connected_app_revoked' | 'oidc_token_revoked' | 'oidc_token_refresh_failed' | 'passkey_registered' | 'passkey_renamed' | 'passkey_revoked' | 'passkey_revoked_by_staff' | 'passkey_authentication_succeeded' | 'passkey_authentication_failed' | 'reauthentication_granted' | 'reauthentication_failed' | 'reauthentication_refused' | 'reauthentication_grant_used' | 'reauthentication_waived' | 'dr_operation_timed_out' | 'event_consumer_registered_with_broad_credential' | 'event_consumer_webhook_updated' | 'event_consumer_resync_requested' | 'dr_rpo_breached' | 'dr_rpo_restored' | 'dr_validation_completed' | 'dr_validation_failed' | 'dr_gate_waiting' | 'dr_gate_cleared' | 'dr_gate_timed_out' | 'infosystem_created' | 'infosystem_updated' | 'infosystem_deleted' | 'infosystem_component_created' | 'infosystem_component_updated' | 'infosystem_component_deleted' | 'infosystem_resource_bound' | 'infosystem_resource_unbound' | 'infosystem_dependency_created' | 'infosystem_dependency_detected' | 'infosystem_dependency_confirmed' | 'infosystem_dependency_dismissed' | 'infosystem_dependency_updated' | 'infosystem_dependency_deleted' | 'infosystem_dependency_unbacked' | 'infosystem_dependency_backed' | 'infosystem_offering_promise_updated' | 'dr_policy_updated' | 'dr_store_created' | 'dr_store_updated' | 'dr_store_deleted' | 'dr_profile_created' | 'dr_profile_updated' | 'dr_profile_deleted' | 'dr_gate_created' | 'dr_gate_updated' | 'dr_gate_deleted' | 'dr_operation_requested' | 'dr_operation_claimed' | 'dr_operation_completed' | 'dr_operation_failed' | 'dr_operation_abort_requested' | 'dr_operation_aborted' | 'dr_status_link_created' | 'dr_status_link_revoked'>;
     };
 };
 
@@ -15168,7 +15241,7 @@ export type EventSubscriptionRequest = {
     observable_objects?: Array<EventSubscriptionObservableObjectRequest>;
 };
 
-export type EventTypesEnum = 'access_subnet_creation_succeeded' | 'access_subnet_deletion_succeeded' | 'access_subnet_update_succeeded' | 'offering_access_subnet_creation_succeeded' | 'offering_access_subnet_deletion_succeeded' | 'offering_access_subnet_update_succeeded' | 'allowed_offerings_have_been_updated' | 'admin_object_created' | 'admin_object_deleted' | 'admin_object_updated' | 'attachment_created' | 'attachment_deleted' | 'attachment_updated' | 'auth_logged_in_with_saml2' | 'auth_logged_in_with_username' | 'auth_logged_in_with_oauth' | 'auth_logged_in_with_valimo' | 'auth_logged_in_to_admin_site' | 'auth_logged_out' | 'auth_logged_out_with_saml2' | 'auth_login_failed_with_username' | 'auth_login_failed_with_oauth' | 'auth_login_failed_with_saml2' | 'auth_login_failed_with_valimo' | 'auth_login_failed_to_admin_site' | 'block_creation_of_new_resources' | 'block_modification_of_existing_resources' | 'call_document_added' | 'call_document_removed' | 'expert_assignments_activated' | 'create_of_affiliate_by_staff' | 'create_of_credit_by_staff' | 'create_of_project_credit_by_staff' | 'credit_reclassified_as_paid' | 'credit_topped_up' | 'custom_notification' | 'customer_creation_succeeded' | 'customer_deletion_succeeded' | 'customer_update_succeeded' | 'customer_permission_review_created' | 'customer_permission_review_closed' | 'droplet_resize_scheduled' | 'droplet_resize_succeeded' | 'freeipa_profile_created' | 'freeipa_profile_deleted' | 'freeipa_profile_disabled' | 'freeipa_profile_enabled' | 'granted_credit_expired' | 'invoice_canceled' | 'invoice_created' | 'invoice_item_created' | 'invoice_item_deleted' | 'invoice_item_updated' | 'invoice_paid' | 'issue_creation_succeeded' | 'issue_deletion_succeeded' | 'issue_update_succeeded' | 'marketplace_offering_component_created' | 'marketplace_offering_component_deleted' | 'marketplace_offering_component_updated' | 'marketplace_offering_created' | 'marketplace_offering_deleted' | 'marketplace_offering_merge_created' | 'marketplace_offering_merge_executed' | 'marketplace_offering_merge_failed' | 'marketplace_offering_merge_undone' | 'marketplace_offering_merge_verification_failed' | 'marketplace_offering_updated' | 'marketplace_offering_options_updated' | 'marketplace_offering_resource_options_updated' | 'marketplace_offering_user_created' | 'marketplace_offering_user_creation_failed' | 'marketplace_offering_user_updated' | 'marketplace_offering_user_deleted' | 'marketplace_offering_user_initial_password_set' | 'marketplace_offering_user_initial_password_revealed' | 'marketplace_offering_user_initial_password_cleared' | 'marketplace_offering_user_restriction_updated' | 'marketplace_provider_project_group_gid_updated' | 'marketplace_order_approved' | 'marketplace_order_completed' | 'marketplace_order_created' | 'marketplace_order_failed' | 'marketplace_order_rejected' | 'marketplace_order_terminated' | 'marketplace_order_unlinked' | 'marketplace_plan_archived' | 'marketplace_plan_component_current_price_updated' | 'marketplace_plan_component_future_price_updated' | 'marketplace_plan_component_quota_updated' | 'marketplace_plan_created' | 'marketplace_plan_updated' | 'marketplace_plan_deleted' | 'marketplace_resource_create_canceled' | 'marketplace_resource_create_failed' | 'marketplace_resource_create_requested' | 'marketplace_resource_create_succeeded' | 'marketplace_resource_downscaled' | 'marketplace_resource_erred_on_backend' | 'marketplace_resource_paused' | 'marketplace_resource_grace_period_started' | 'marketplace_resource_grace_period_ended' | 'marketplace_resource_grace_period_cancelled' | 'marketplace_resource_terminate_canceled' | 'marketplace_resource_terminate_failed' | 'marketplace_resource_terminate_requested' | 'marketplace_resource_terminate_succeeded' | 'marketplace_resource_unlinked' | 'marketplace_resource_update_canceled' | 'marketplace_resource_update_end_date_succeeded' | 'marketplace_resource_api_key_requested' | 'marketplace_resource_api_key_rotated' | 'marketplace_resource_api_key_paused' | 'marketplace_resource_api_key_resumed' | 'marketplace_resource_api_key_updated' | 'marketplace_resource_api_key_deleted' | 'marketplace_resource_api_key_failed' | 'marketplace_resource_api_key_revealed' | 'marketplace_resource_option_secret_set' | 'marketplace_resource_option_secret_revealed' | 'marketplace_resource_s3_object_downloaded' | 'marketplace_resource_s3_storage_changed' | 'marketplace_resource_update_failed' | 'marketplace_resource_update_limits_failed' | 'marketplace_resource_update_limits_succeeded' | 'marketplace_resource_spending_limits_updated' | 'marketplace_resource_plan_switched' | 'marketplace_resource_project_created' | 'marketplace_resource_project_recovered' | 'marketplace_resource_project_removed' | 'marketplace_resource_update_requested' | 'marketplace_resource_update_succeeded' | 'marketplace_resource_limit_change_request_created' | 'marketplace_resource_limit_change_request_approved' | 'marketplace_resource_limit_change_request_rejected' | 'marketplace_resource_end_date_change_request_created' | 'marketplace_resource_end_date_change_request_approved' | 'marketplace_resource_end_date_change_request_rejected' | 'marketplace_resource_end_date_change_request_canceled' | 'maintenance_announcement_cancelled' | 'maintenance_announcement_completed' | 'maintenance_announcement_created' | 'maintenance_announcement_deleted' | 'maintenance_announcement_scheduled' | 'maintenance_announcement_started' | 'maintenance_announcement_unscheduled' | 'maintenance_announcement_updated' | 'notify_external_user' | 'notify_organization_owners' | 'notify_project_team' | 'openstack_floating_ip_attached' | 'openstack_floating_ip_connected' | 'openstack_floating_ip_description_updated' | 'openstack_floating_ip_detached' | 'openstack_floating_ip_disconnected' | 'openstack_instance_security_groups_changed' | 'openstack_network_cleaned' | 'openstack_network_created' | 'openstack_network_deleted' | 'openstack_network_imported' | 'openstack_network_pulled' | 'openstack_network_updated' | 'openstack_load_balancer_created' | 'openstack_load_balancer_updated' | 'openstack_load_balancer_deleted' | 'openstack_load_balancer_security_groups_changed' | 'openstack_listener_created' | 'openstack_listener_updated' | 'openstack_listener_deleted' | 'openstack_pool_created' | 'openstack_pool_updated' | 'openstack_pool_deleted' | 'openstack_pool_member_created' | 'openstack_pool_member_updated' | 'openstack_pool_member_deleted' | 'openstack_port_cleaned' | 'openstack_port_created' | 'openstack_port_deleted' | 'openstack_port_imported' | 'openstack_port_pulled' | 'openstack_port_updated' | 'openstack_port_security_enabled' | 'openstack_port_security_disabled' | 'openstack_port_allowed_address_pairs_changed' | 'openstack_port_security_groups_changed' | 'openstack_rbac_policy_created' | 'openstack_rbac_policy_deleted' | 'openstack_router_interface_added' | 'openstack_router_interface_removed' | 'openstack_router_updated' | 'openstack_subnet_host_routes_changed' | 'openstack_security_group_cleaned' | 'openstack_security_group_created' | 'openstack_security_group_deleted' | 'openstack_security_group_imported' | 'openstack_security_group_pulled' | 'openstack_security_group_rule_cleaned' | 'openstack_security_group_rule_created' | 'openstack_security_group_rule_deleted' | 'openstack_security_group_rule_imported' | 'openstack_security_group_rule_updated' | 'openstack_security_group_rules_changed' | 'openstack_security_group_updated' | 'openstack_security_group_added_remotely' | 'openstack_security_group_removed_remotely' | 'openstack_security_group_added_locally' | 'openstack_security_group_removed_locally' | 'openstack_server_group_cleaned' | 'openstack_server_group_created' | 'openstack_server_group_deleted' | 'openstack_server_group_imported' | 'openstack_server_group_pulled' | 'openstack_subnet_cleaned' | 'openstack_subnet_created' | 'openstack_subnet_deleted' | 'openstack_subnet_imported' | 'openstack_subnet_pulled' | 'openstack_subnet_updated' | 'openstack_tenant_federated_role_granted' | 'openstack_tenant_federated_role_revoked' | 'openstack_tenant_quota_limit_updated' | 'payment_added' | 'payment_created' | 'payment_removed' | 'policy_action_unsupported' | 'policy_created' | 'policy_deleted' | 'policy_notification' | 'policy_updated' | 'project_creation_succeeded' | 'project_deletion_succeeded' | 'project_deletion_triggered' | 'project_update_request_approved' | 'project_update_request_created' | 'project_update_request_rejected' | 'project_end_date_change_request_approved' | 'project_end_date_change_request_created' | 'project_end_date_change_request_rejected' | 'project_update_succeeded' | 'project_permission_review_created' | 'project_permission_review_closed' | 'proposal_applicant_responded' | 'proposal_award_changed' | 'proposal_edited_for_applicant' | 'proposal_automatic_decision_deferred' | 'proposal_budget_overridden' | 'proposal_canceled' | 'proposal_change_request_closed' | 'proposal_changes_requested' | 'proposal_changes_submitted' | 'proposal_assessment_picked' | 'proposal_contribution_deadline_extended' | 'proposal_contribution_reopened' | 'proposal_contribution_submitted' | 'proposal_document_added' | 'proposal_created' | 'proposal_draft_carried_over' | 'proposal_document_removed' | 'proposal_decision_held' | 'proposal_decision_published' | 'proposal_decision_reopened' | 'proposal_evaluator_assigned' | 'proposal_evaluator_revoked' | 'proposal_panel_changed' | 'proposal_rejected_at_round_completion' | 'proposal_report_released' | 'proposal_run_closed' | 'proposal_run_opened' | 'proposal_step_completed' | 'proposal_step_revised' | 'proposal_step_skipped' | 'proposal_step_started' | 'proposal_step_withdrawn' | 'proposal_steps_decided_in_bulk' | 'proposal_submitted' | 'proposal_workflow_advanced' | 'proposal_workflow_notification_sent' | 'proposal_notification_sent' | 'proposal_reviewers_notified' | 'round_closed' | 'round_decision_started' | 'round_evaluation_started' | 'round_results_adopted' | 'round_report_reopened' | 'round_report_submitted' | 'round_results_published' | 'round_step_opened' | 'round_allocated_in_submission_order' | 'round_undecided_proposals_rejected' | 'query_executed' | 'increase_of_customer_credit_due_to_affiliate_fee' | 'reduction_of_customer_credit' | 'reduction_of_customer_credit_due_to_minimal_consumption' | 'reduction_of_customer_expected_consumption' | 'reduction_of_project_credit' | 'reduction_of_project_credit_due_to_minimal_consumption' | 'reduction_of_project_expected_consumption' | 'request_downscaling' | 'request_pausing' | 'request_slurm_resource_downscaling' | 'request_slurm_resource_pausing' | 'reset_downscaling' | 'reset_member_restriction' | 'reset_pausing' | 'resource_assign_floating_ip_failed' | 'resource_assign_floating_ip_scheduled' | 'resource_assign_floating_ip_succeeded' | 'resource_attach_failed' | 'resource_attach_scheduled' | 'resource_attach_succeeded' | 'resource_backup_creation_failed' | 'resource_backup_creation_scheduled' | 'resource_backup_creation_succeeded' | 'resource_backup_deletion_failed' | 'resource_backup_deletion_scheduled' | 'resource_backup_deletion_succeeded' | 'resource_backup_restoration_failed' | 'resource_backup_restoration_scheduled' | 'resource_backup_restoration_succeeded' | 'resource_change_flavor_failed' | 'resource_change_flavor_scheduled' | 'resource_change_flavor_succeeded' | 'resource_creation_failed' | 'resource_creation_scheduled' | 'resource_creation_succeeded' | 'resource_deletion_failed' | 'resource_deletion_scheduled' | 'resource_deletion_succeeded' | 'resource_detach_failed' | 'resource_detach_scheduled' | 'resource_detach_succeeded' | 'resource_extend_failed' | 'resource_extend_scheduled' | 'resource_extend_succeeded' | 'resource_extend_volume_failed' | 'resource_extend_volume_scheduled' | 'resource_extend_volume_succeeded' | 'resource_hard_reboot_failed' | 'resource_hard_reboot_scheduled' | 'resource_hard_reboot_succeeded' | 'resource_import_succeeded' | 'resource_pull_failed' | 'resource_pull_scheduled' | 'resource_pull_succeeded' | 'resource_rescue_failed' | 'resource_rescue_scheduled' | 'resource_rescue_succeeded' | 'resource_restart_failed' | 'resource_restart_scheduled' | 'resource_restart_succeeded' | 'resource_retype_failed' | 'resource_retype_scheduled' | 'resource_retype_succeeded' | 'resource_robot_account_created' | 'resource_robot_account_deleted' | 'resource_robot_account_state_changed' | 'resource_robot_account_updated' | 'resource_start_failed' | 'resource_start_scheduled' | 'resource_start_succeeded' | 'resource_stop_failed' | 'resource_stop_scheduled' | 'resource_stop_succeeded' | 'resource_unassign_floating_ip_failed' | 'resource_unassign_floating_ip_scheduled' | 'resource_unassign_floating_ip_succeeded' | 'resource_unrescue_failed' | 'resource_unrescue_scheduled' | 'resource_unrescue_succeeded' | 'resource_update_allowed_address_pairs_failed' | 'resource_update_allowed_address_pairs_scheduled' | 'resource_update_allowed_address_pairs_succeeded' | 'resource_update_floating_ips_failed' | 'resource_update_floating_ips_scheduled' | 'resource_update_floating_ips_succeeded' | 'resource_update_metadata_failed' | 'resource_update_metadata_scheduled' | 'resource_update_metadata_succeeded' | 'resource_update_ports_failed' | 'resource_update_ports_scheduled' | 'resource_update_ports_succeeded' | 'resource_update_security_groups_failed' | 'resource_update_security_groups_scheduled' | 'resource_update_security_groups_succeeded' | 'resource_update_succeeded' | 'restrict_members' | 'review_accepted' | 'review_assigned' | 'review_canceled' | 'review_declined' | 'review_rejected' | 'review_submitted' | 'reviewer_workload_limit_overridden' | 'reviewer_invitation_force_accepted' | 'review_assignment_force_unblocked' | 'review_assignments_closed_on_leaving_pool' | 'reviewer_standing_changed' | 'reviewer_publication_requested' | 'reviewer_publication_approved' | 'reviewer_publication_rejected' | 'role_cloned' | 'role_concealed' | 'role_definition_created' | 'role_definition_deleted' | 'role_definition_updated' | 'role_disabled' | 'role_enabled' | 'role_granted' | 'role_revealed' | 'role_revoked' | 'role_updated' | 'roll_back_customer_credit' | 'roll_back_project_credit' | 'service_account_created' | 'service_account_deleted' | 'service_account_updated' | 'set_to_zero_overdue_credit' | 'slurm_policy_evaluation' | 'ssh_key_creation_succeeded' | 'ssh_key_deletion_succeeded' | 'terminate_resources' | 'token_created' | 'token_lifetime_updated' | 'token_viewed' | 'update_of_affiliate_by_staff' | 'update_of_credit_by_staff' | 'update_of_project_credit_by_staff' | 'automatic_credit_adjustment' | 'user_activated' | 'user_blocked' | 'user_creation_succeeded' | 'user_data_accessed' | 'user_deactivated' | 'user_deactivated_no_roles' | 'user_deletion_succeeded' | 'user_details_update_succeeded' | 'user_has_been_created_by_staff' | 'user_password_updated' | 'user_password_updated_by_staff' | 'user_password_removed_by_staff' | 'matrix_password_generated' | 'matrix_recovery_key_escrowed' | 'matrix_recovery_key_viewed' | 'matrix_encryption_reset_started' | 'user_update_succeeded' | 'user_group_invitation_updated' | 'user_invitation_created' | 'user_invitation_resent' | 'user_invitation_approved' | 'user_invitation_rejected' | 'user_invitation_canceled' | 'user_invitation_accepted' | 'user_invitation_updated' | 'user_invitation_deleted' | 'terms_of_service_consent_granted' | 'terms_of_service_consent_revoked' | 'terms_of_service_replaced' | 'user_terms_of_service_accepted' | 'cookie_consent_updated' | 'chat_session_accessed' | 'chat_thread_accessed' | 'chat_injection_detected' | 'chat_pii_detected' | 'chat_feedback_submitted' | 'chat_user_footprint_viewed' | 'chat_access_explained' | 'mcp_tool_called' | 'feedback_survey_answered' | 'feedback_report_created' | 'feedback_report_deleted' | 'feedback_reports_exported' | 'onboarding_verification_deleted' | 'onboarding_verification_deleted_by_task' | 'pat_created' | 'feature_rule_created' | 'feature_rule_updated' | 'feature_rule_deleted' | 'micro_app_setting_updated' | 'pat_revoked' | 'pat_rotated' | 'pat_expired' | 'pat_used_from_new_ip' | 'pat_access_denied_from_ip' | 'pat_network_acl_updated' | 'pat_bindings_updated' | 'dedicated_user_created' | 'service_account_signed_in' | 'pat_authentication_rejected' | 'oauth_consent_granted' | 'oauth_consent_denied' | 'oauth_connected_app_revoked' | 'oidc_token_revoked' | 'oidc_token_refresh_failed' | 'passkey_registered' | 'passkey_renamed' | 'passkey_revoked' | 'passkey_revoked_by_staff' | 'passkey_authentication_succeeded' | 'passkey_authentication_failed' | 'reauthentication_granted' | 'reauthentication_failed' | 'reauthentication_refused' | 'reauthentication_grant_used' | 'reauthentication_waived' | 'dr_operation_timed_out' | 'event_consumer_registered_with_broad_credential' | 'event_consumer_webhook_updated' | 'event_consumer_resync_requested' | 'dr_rpo_breached' | 'dr_rpo_restored' | 'dr_validation_completed' | 'dr_validation_failed' | 'dr_gate_waiting' | 'dr_gate_cleared' | 'dr_gate_timed_out' | 'infosystem_created' | 'infosystem_updated' | 'infosystem_deleted' | 'infosystem_component_created' | 'infosystem_component_updated' | 'infosystem_component_deleted' | 'infosystem_resource_bound' | 'infosystem_resource_unbound' | 'infosystem_dependency_created' | 'infosystem_dependency_detected' | 'infosystem_dependency_confirmed' | 'infosystem_dependency_dismissed' | 'infosystem_dependency_updated' | 'infosystem_dependency_deleted' | 'infosystem_dependency_unbacked' | 'infosystem_dependency_backed' | 'infosystem_offering_promise_updated' | 'dr_policy_updated' | 'dr_store_created' | 'dr_store_updated' | 'dr_store_deleted' | 'dr_profile_created' | 'dr_profile_updated' | 'dr_profile_deleted' | 'dr_gate_created' | 'dr_gate_updated' | 'dr_gate_deleted' | 'dr_operation_requested' | 'dr_operation_claimed' | 'dr_operation_completed' | 'dr_operation_failed' | 'dr_operation_abort_requested' | 'dr_operation_aborted' | 'dr_status_link_created' | 'dr_status_link_revoked';
+export type EventTypesEnum = 'access_subnet_creation_succeeded' | 'access_subnet_deletion_succeeded' | 'access_subnet_update_succeeded' | 'offering_access_subnet_creation_succeeded' | 'offering_access_subnet_deletion_succeeded' | 'offering_access_subnet_update_succeeded' | 'allowed_offerings_have_been_updated' | 'admin_object_created' | 'admin_object_deleted' | 'admin_object_updated' | 'attachment_created' | 'attachment_deleted' | 'attachment_updated' | 'auth_logged_in_with_saml2' | 'auth_logged_in_with_username' | 'auth_logged_in_with_oauth' | 'auth_logged_in_with_valimo' | 'auth_logged_in_to_admin_site' | 'auth_logged_out' | 'auth_logged_out_with_saml2' | 'auth_login_failed_with_username' | 'auth_login_failed_with_oauth' | 'auth_login_failed_with_saml2' | 'auth_login_failed_with_valimo' | 'auth_login_failed_to_admin_site' | 'block_creation_of_new_resources' | 'block_modification_of_existing_resources' | 'call_document_added' | 'call_document_removed' | 'expert_assignments_activated' | 'create_of_affiliate_by_staff' | 'create_of_credit_by_staff' | 'create_of_project_credit_by_staff' | 'credit_reclassified_as_paid' | 'credit_topped_up' | 'custom_notification' | 'customer_creation_succeeded' | 'customer_deletion_succeeded' | 'customer_update_succeeded' | 'customer_permission_review_created' | 'customer_permission_review_closed' | 'droplet_resize_scheduled' | 'droplet_resize_succeeded' | 'freeipa_profile_created' | 'freeipa_profile_deleted' | 'freeipa_profile_disabled' | 'freeipa_profile_enabled' | 'granted_credit_expired' | 'invoice_canceled' | 'invoice_created' | 'invoice_item_created' | 'invoice_item_deleted' | 'invoice_item_updated' | 'invoice_paid' | 'issue_creation_succeeded' | 'issue_deletion_succeeded' | 'issue_update_succeeded' | 'marketplace_offering_component_created' | 'marketplace_offering_component_deleted' | 'marketplace_offering_component_updated' | 'marketplace_offering_created' | 'marketplace_offering_deleted' | 'marketplace_offering_merge_created' | 'marketplace_offering_merge_executed' | 'marketplace_offering_merge_failed' | 'marketplace_offering_merge_undone' | 'marketplace_offering_merge_verification_failed' | 'marketplace_offering_updated' | 'marketplace_offering_options_updated' | 'marketplace_offering_resource_options_updated' | 'marketplace_offering_user_created' | 'marketplace_offering_user_creation_failed' | 'marketplace_offering_user_updated' | 'marketplace_offering_user_deleted' | 'marketplace_offering_user_initial_password_set' | 'marketplace_offering_user_initial_password_revealed' | 'marketplace_offering_user_initial_password_cleared' | 'marketplace_offering_user_restriction_updated' | 'marketplace_provider_project_group_gid_updated' | 'marketplace_order_approved' | 'marketplace_order_completed' | 'marketplace_order_created' | 'marketplace_order_failed' | 'marketplace_order_rejected' | 'marketplace_order_terminated' | 'marketplace_order_unlinked' | 'marketplace_plan_archived' | 'marketplace_plan_component_current_price_updated' | 'marketplace_plan_component_future_price_updated' | 'marketplace_plan_component_quota_updated' | 'marketplace_plan_created' | 'marketplace_plan_updated' | 'marketplace_plan_deleted' | 'marketplace_resource_create_canceled' | 'marketplace_resource_create_failed' | 'marketplace_resource_create_requested' | 'marketplace_resource_create_succeeded' | 'marketplace_resource_downscaled' | 'marketplace_resource_erred_on_backend' | 'marketplace_resource_paused' | 'marketplace_resource_grace_period_started' | 'marketplace_resource_grace_period_ended' | 'marketplace_resource_grace_period_cancelled' | 'marketplace_resource_terminate_canceled' | 'marketplace_resource_terminate_failed' | 'marketplace_resource_terminate_requested' | 'marketplace_resource_terminate_succeeded' | 'marketplace_resource_unlinked' | 'marketplace_resource_update_canceled' | 'marketplace_resource_update_end_date_succeeded' | 'marketplace_resource_api_key_requested' | 'marketplace_resource_api_key_rotated' | 'marketplace_resource_api_key_paused' | 'marketplace_resource_api_key_resumed' | 'marketplace_resource_api_key_updated' | 'marketplace_resource_api_key_deleted' | 'marketplace_resource_api_key_failed' | 'marketplace_resource_api_key_revealed' | 'marketplace_resource_option_secret_set' | 'marketplace_resource_option_secret_revealed' | 'marketplace_resource_s3_object_downloaded' | 'marketplace_resource_s3_storage_changed' | 'marketplace_resource_update_failed' | 'marketplace_resource_update_limits_failed' | 'marketplace_resource_update_limits_succeeded' | 'marketplace_resource_spending_limits_updated' | 'marketplace_resource_plan_switched' | 'marketplace_resource_project_created' | 'marketplace_resource_project_recovered' | 'marketplace_resource_project_removed' | 'marketplace_resource_update_requested' | 'marketplace_resource_update_succeeded' | 'marketplace_resource_limit_change_request_created' | 'marketplace_resource_limit_change_request_approved' | 'marketplace_resource_limit_change_request_rejected' | 'marketplace_resource_end_date_change_request_created' | 'marketplace_resource_end_date_change_request_approved' | 'marketplace_resource_end_date_change_request_rejected' | 'marketplace_resource_end_date_change_request_canceled' | 'maintenance_announcement_cancelled' | 'maintenance_announcement_completed' | 'maintenance_announcement_created' | 'maintenance_announcement_deleted' | 'maintenance_announcement_scheduled' | 'maintenance_announcement_started' | 'maintenance_announcement_unscheduled' | 'maintenance_announcement_updated' | 'notify_external_user' | 'notify_organization_owners' | 'notify_project_team' | 'openstack_floating_ip_attached' | 'openstack_floating_ip_connected' | 'openstack_floating_ip_description_updated' | 'openstack_floating_ip_detached' | 'openstack_floating_ip_disconnected' | 'openstack_instance_security_groups_changed' | 'openstack_network_cleaned' | 'openstack_network_created' | 'openstack_network_deleted' | 'openstack_network_imported' | 'openstack_network_pulled' | 'openstack_network_updated' | 'openstack_load_balancer_created' | 'openstack_load_balancer_updated' | 'openstack_load_balancer_deleted' | 'openstack_load_balancer_security_groups_changed' | 'openstack_listener_created' | 'openstack_listener_updated' | 'openstack_listener_deleted' | 'openstack_pool_created' | 'openstack_pool_updated' | 'openstack_pool_deleted' | 'openstack_pool_member_created' | 'openstack_pool_member_updated' | 'openstack_pool_member_deleted' | 'openstack_port_cleaned' | 'openstack_port_created' | 'openstack_port_deleted' | 'openstack_port_imported' | 'openstack_port_pulled' | 'openstack_port_updated' | 'openstack_port_security_enabled' | 'openstack_port_security_disabled' | 'openstack_port_allowed_address_pairs_changed' | 'openstack_port_security_groups_changed' | 'openstack_rbac_policy_created' | 'openstack_rbac_policy_deleted' | 'openstack_router_interface_added' | 'openstack_router_interface_removed' | 'openstack_router_updated' | 'openstack_subnet_host_routes_changed' | 'openstack_security_group_cleaned' | 'openstack_security_group_created' | 'openstack_security_group_deleted' | 'openstack_security_group_imported' | 'openstack_security_group_pulled' | 'openstack_security_group_rule_cleaned' | 'openstack_security_group_rule_created' | 'openstack_security_group_rule_deleted' | 'openstack_security_group_rule_imported' | 'openstack_security_group_rule_updated' | 'openstack_security_group_rules_changed' | 'openstack_security_group_updated' | 'openstack_security_group_added_remotely' | 'openstack_security_group_removed_remotely' | 'openstack_security_group_added_locally' | 'openstack_security_group_removed_locally' | 'openstack_server_group_cleaned' | 'openstack_server_group_created' | 'openstack_server_group_deleted' | 'openstack_server_group_imported' | 'openstack_server_group_pulled' | 'openstack_subnet_cleaned' | 'openstack_subnet_created' | 'openstack_subnet_deleted' | 'openstack_subnet_imported' | 'openstack_subnet_pulled' | 'openstack_subnet_updated' | 'openstack_tenant_federated_role_granted' | 'openstack_tenant_federated_role_revoked' | 'openstack_tenant_quota_limit_updated' | 'payment_added' | 'payment_created' | 'payment_removed' | 'policy_action_unsupported' | 'policy_created' | 'policy_deleted' | 'policy_notification' | 'policy_updated' | 'project_creation_succeeded' | 'project_deletion_succeeded' | 'project_deletion_triggered' | 'project_update_request_approved' | 'project_update_request_created' | 'project_update_request_rejected' | 'project_end_date_change_request_approved' | 'project_end_date_change_request_created' | 'project_end_date_change_request_rejected' | 'project_update_succeeded' | 'project_permission_review_created' | 'project_permission_review_closed' | 'proposal_applicant_responded' | 'proposal_award_changed' | 'proposal_edited_for_applicant' | 'proposal_automatic_decision_deferred' | 'proposal_budget_overridden' | 'proposal_canceled' | 'proposal_change_request_closed' | 'proposal_changes_requested' | 'proposal_changes_submitted' | 'proposal_assessment_picked' | 'proposal_contribution_approval_extended' | 'proposal_contribution_approved' | 'proposal_contribution_deadline_extended' | 'proposal_contribution_reopened' | 'proposal_contribution_returned' | 'proposal_contribution_submitted' | 'proposal_document_added' | 'proposal_created' | 'proposal_draft_carried_over' | 'proposal_document_removed' | 'proposal_decision_held' | 'proposal_decision_published' | 'proposal_decision_reopened' | 'proposal_evaluator_assigned' | 'proposal_evaluator_revoked' | 'proposal_panel_changed' | 'proposal_rejected_at_round_completion' | 'proposal_report_released' | 'proposal_run_closed' | 'proposal_run_opened' | 'proposal_step_completed' | 'proposal_step_gate_overridden' | 'proposal_step_revised' | 'proposal_step_skipped' | 'proposal_step_started' | 'proposal_step_withdrawn' | 'proposal_steps_decided_in_bulk' | 'proposal_submitted' | 'proposal_workflow_advanced' | 'proposal_workflow_notification_sent' | 'proposal_notification_sent' | 'proposal_reviewers_notified' | 'round_closed' | 'round_decision_started' | 'round_evaluation_started' | 'round_results_adopted' | 'round_report_reopened' | 'round_report_submitted' | 'round_results_published' | 'round_step_opened' | 'round_allocated_in_submission_order' | 'round_undecided_proposals_rejected' | 'query_executed' | 'increase_of_customer_credit_due_to_affiliate_fee' | 'reduction_of_customer_credit' | 'reduction_of_customer_credit_due_to_minimal_consumption' | 'reduction_of_customer_expected_consumption' | 'reduction_of_project_credit' | 'reduction_of_project_credit_due_to_minimal_consumption' | 'reduction_of_project_expected_consumption' | 'request_downscaling' | 'request_pausing' | 'request_slurm_resource_downscaling' | 'request_slurm_resource_pausing' | 'reset_downscaling' | 'reset_member_restriction' | 'reset_pausing' | 'resource_assign_floating_ip_failed' | 'resource_assign_floating_ip_scheduled' | 'resource_assign_floating_ip_succeeded' | 'resource_attach_failed' | 'resource_attach_scheduled' | 'resource_attach_succeeded' | 'resource_backup_creation_failed' | 'resource_backup_creation_scheduled' | 'resource_backup_creation_succeeded' | 'resource_backup_deletion_failed' | 'resource_backup_deletion_scheduled' | 'resource_backup_deletion_succeeded' | 'resource_backup_restoration_failed' | 'resource_backup_restoration_scheduled' | 'resource_backup_restoration_succeeded' | 'resource_change_flavor_failed' | 'resource_change_flavor_scheduled' | 'resource_change_flavor_succeeded' | 'resource_creation_failed' | 'resource_creation_scheduled' | 'resource_creation_succeeded' | 'resource_deletion_failed' | 'resource_deletion_scheduled' | 'resource_deletion_succeeded' | 'resource_detach_failed' | 'resource_detach_scheduled' | 'resource_detach_succeeded' | 'resource_extend_failed' | 'resource_extend_scheduled' | 'resource_extend_succeeded' | 'resource_extend_volume_failed' | 'resource_extend_volume_scheduled' | 'resource_extend_volume_succeeded' | 'resource_hard_reboot_failed' | 'resource_hard_reboot_scheduled' | 'resource_hard_reboot_succeeded' | 'resource_import_succeeded' | 'resource_pull_failed' | 'resource_pull_scheduled' | 'resource_pull_succeeded' | 'resource_rescue_failed' | 'resource_rescue_scheduled' | 'resource_rescue_succeeded' | 'resource_restart_failed' | 'resource_restart_scheduled' | 'resource_restart_succeeded' | 'resource_retype_failed' | 'resource_retype_scheduled' | 'resource_retype_succeeded' | 'resource_robot_account_created' | 'resource_robot_account_deleted' | 'resource_robot_account_state_changed' | 'resource_robot_account_updated' | 'resource_start_failed' | 'resource_start_scheduled' | 'resource_start_succeeded' | 'resource_stop_failed' | 'resource_stop_scheduled' | 'resource_stop_succeeded' | 'resource_unassign_floating_ip_failed' | 'resource_unassign_floating_ip_scheduled' | 'resource_unassign_floating_ip_succeeded' | 'resource_unrescue_failed' | 'resource_unrescue_scheduled' | 'resource_unrescue_succeeded' | 'resource_update_allowed_address_pairs_failed' | 'resource_update_allowed_address_pairs_scheduled' | 'resource_update_allowed_address_pairs_succeeded' | 'resource_update_floating_ips_failed' | 'resource_update_floating_ips_scheduled' | 'resource_update_floating_ips_succeeded' | 'resource_update_metadata_failed' | 'resource_update_metadata_scheduled' | 'resource_update_metadata_succeeded' | 'resource_update_ports_failed' | 'resource_update_ports_scheduled' | 'resource_update_ports_succeeded' | 'resource_update_security_groups_failed' | 'resource_update_security_groups_scheduled' | 'resource_update_security_groups_succeeded' | 'resource_update_succeeded' | 'restrict_members' | 'review_accepted' | 'review_assigned' | 'review_canceled' | 'review_declined' | 'review_rejected' | 'review_submitted' | 'reviewer_workload_limit_overridden' | 'reviewer_invitation_force_accepted' | 'review_assignment_force_unblocked' | 'review_assignments_closed_on_leaving_pool' | 'reviewer_standing_changed' | 'reviewer_publication_requested' | 'reviewer_publication_approved' | 'reviewer_publication_rejected' | 'role_cloned' | 'role_concealed' | 'role_definition_created' | 'role_definition_deleted' | 'role_definition_updated' | 'role_disabled' | 'role_enabled' | 'role_granted' | 'role_revealed' | 'role_revoked' | 'role_updated' | 'roll_back_customer_credit' | 'roll_back_project_credit' | 'service_account_api_key_rotated' | 'service_account_created' | 'service_account_deleted' | 'service_account_updated' | 'set_to_zero_overdue_credit' | 'slurm_policy_evaluation' | 'ssh_key_creation_succeeded' | 'ssh_key_deletion_succeeded' | 'terminate_resources' | 'token_created' | 'token_lifetime_updated' | 'token_viewed' | 'update_of_affiliate_by_staff' | 'update_of_credit_by_staff' | 'update_of_project_credit_by_staff' | 'automatic_credit_adjustment' | 'user_activated' | 'user_blocked' | 'user_creation_succeeded' | 'user_data_accessed' | 'user_deactivated' | 'user_deactivated_no_roles' | 'user_deletion_succeeded' | 'user_details_update_succeeded' | 'user_has_been_created_by_staff' | 'user_password_updated' | 'user_password_updated_by_staff' | 'user_password_removed_by_staff' | 'matrix_password_generated' | 'matrix_recovery_key_escrowed' | 'matrix_recovery_key_viewed' | 'matrix_encryption_reset_started' | 'user_update_succeeded' | 'user_group_invitation_updated' | 'user_invitation_created' | 'user_invitation_resent' | 'user_invitation_approved' | 'user_invitation_rejected' | 'user_invitation_canceled' | 'user_invitation_accepted' | 'user_invitation_updated' | 'user_invitation_deleted' | 'terms_of_service_consent_granted' | 'terms_of_service_consent_revoked' | 'terms_of_service_replaced' | 'user_terms_of_service_accepted' | 'cookie_consent_updated' | 'chat_session_accessed' | 'chat_thread_accessed' | 'chat_injection_detected' | 'chat_pii_detected' | 'chat_feedback_submitted' | 'chat_user_footprint_viewed' | 'chat_access_explained' | 'mcp_tool_called' | 'feedback_survey_answered' | 'feedback_report_created' | 'feedback_report_deleted' | 'feedback_reports_exported' | 'feedback_report_backend_id_set' | 'onboarding_verification_deleted' | 'onboarding_verification_deleted_by_task' | 'pat_created' | 'feature_rule_created' | 'feature_rule_updated' | 'feature_rule_deleted' | 'micro_app_setting_updated' | 'pat_revoked' | 'pat_rotated' | 'pat_expired' | 'pat_used_from_new_ip' | 'pat_access_denied_from_ip' | 'pat_network_acl_updated' | 'pat_bindings_updated' | 'dedicated_user_created' | 'service_account_signed_in' | 'pat_authentication_rejected' | 'oauth_consent_granted' | 'oauth_consent_denied' | 'oauth_connected_app_revoked' | 'oidc_token_revoked' | 'oidc_token_refresh_failed' | 'passkey_registered' | 'passkey_renamed' | 'passkey_revoked' | 'passkey_revoked_by_staff' | 'passkey_authentication_succeeded' | 'passkey_authentication_failed' | 'reauthentication_granted' | 'reauthentication_failed' | 'reauthentication_refused' | 'reauthentication_grant_used' | 'reauthentication_waived' | 'dr_operation_timed_out' | 'event_consumer_registered_with_broad_credential' | 'event_consumer_webhook_updated' | 'event_consumer_resync_requested' | 'dr_rpo_breached' | 'dr_rpo_restored' | 'dr_validation_completed' | 'dr_validation_failed' | 'dr_gate_waiting' | 'dr_gate_cleared' | 'dr_gate_timed_out' | 'infosystem_created' | 'infosystem_updated' | 'infosystem_deleted' | 'infosystem_component_created' | 'infosystem_component_updated' | 'infosystem_component_deleted' | 'infosystem_resource_bound' | 'infosystem_resource_unbound' | 'infosystem_dependency_created' | 'infosystem_dependency_detected' | 'infosystem_dependency_confirmed' | 'infosystem_dependency_dismissed' | 'infosystem_dependency_updated' | 'infosystem_dependency_deleted' | 'infosystem_dependency_unbacked' | 'infosystem_dependency_backed' | 'infosystem_offering_promise_updated' | 'dr_policy_updated' | 'dr_store_created' | 'dr_store_updated' | 'dr_store_deleted' | 'dr_profile_created' | 'dr_profile_updated' | 'dr_profile_deleted' | 'dr_gate_created' | 'dr_gate_updated' | 'dr_gate_deleted' | 'dr_operation_requested' | 'dr_operation_claimed' | 'dr_operation_completed' | 'dr_operation_failed' | 'dr_operation_abort_requested' | 'dr_operation_aborted' | 'dr_status_link_created' | 'dr_status_link_revoked';
 
 export type ExecuteActionErrorResponse = {
     error: string;
@@ -15603,6 +15676,17 @@ export type ExportTypeCompatibility = {
 };
 
 export type ExportTypeEnum = 'periodic' | 'on_deletion' | 'manual';
+
+export type ExtendContributionApprovalRequest = {
+    /**
+     * The pending approval to give another due date.
+     */
+    approval_uuid: string;
+    /**
+     * When the approver is to answer by, in the future.
+     */
+    due_at: string;
+};
 
 export type ExtendContributionRequest = {
     /**
@@ -16146,6 +16230,59 @@ export type FeedbackReport = {
     readonly closed_at: string | null;
 };
 
+export type FeedbackReportBackendIdImportRequest = {
+    rows: Array<FeedbackReportBackendIdRowRequest>;
+    dry_run?: boolean;
+    /**
+     * Replace a different id a report already has.
+     */
+    overwrite?: boolean;
+};
+
+export type FeedbackReportBackendIdImportResult = {
+    dry_run: boolean;
+    rows: Array<FeedbackReportBackendIdImportRowResult>;
+    /**
+     * Number of rows per status.
+     */
+    counts: {
+        [key: string]: number;
+    };
+};
+
+export type FeedbackReportBackendIdImportRowResult = {
+    /**
+     * The row's position, from 0.
+     */
+    index: number;
+    uuid: string;
+    backend_id: string;
+    /**
+     * The report's id before the import.
+     */
+    current_backend_id: string;
+    status: FeedbackReportBackendIdImportRowResultStatusEnum;
+    applied: boolean;
+    error: string;
+};
+
+export type FeedbackReportBackendIdImportRowResultStatusEnum = 'set' | 'unchanged' | 'conflict' | 'unknown' | 'invalid';
+
+export type FeedbackReportBackendIdRequest = {
+    /**
+     * The vendor's ticket id; blank clears it.
+     */
+    backend_id: string;
+};
+
+export type FeedbackReportBackendIdRowRequest = {
+    uuid: string;
+    /**
+     * Blank leaves the report as it is.
+     */
+    backend_id: string;
+};
+
 export type FeedbackReportBulkDeleteRequest = {
     uuids: Array<string>;
 };
@@ -16229,6 +16366,7 @@ export type FeedbackReportStaff = {
     duplicate_of?: string | null;
     readonly issue_uuid: string | null;
     readonly issue_key: string;
+    readonly backend_id: string;
 };
 
 export type FeedbackReportStateEnum = 'new' | 'triaged' | 'planned' | 'done' | 'wont_fix' | 'duplicate';
@@ -16272,6 +16410,7 @@ export type FeedbackReportTriage = {
     duplicate_of?: string | null;
     readonly issue_uuid: string | null;
     readonly issue_key: string;
+    readonly backend_id: string;
 };
 
 export type FeedbackRequest = {
@@ -22799,7 +22938,7 @@ export type NamedUuidRequest = {
     uuid: string;
 };
 
-export type NeededEnum = 'contribute' | 'review' | 'complete' | 'assign' | 'decide' | 'respond' | 'accept_award' | 'advance' | 'release_report' | 'confirm_no_coi' | 'answer_assignment' | 'answer_invitation' | 'accept_delegation' | 'submit_changes' | 'write_round_report' | 'open_round_step' | 'complete_round_step' | 'answer_offering_request';
+export type NeededEnum = 'contribute' | 'approve' | 'review' | 'complete' | 'assign' | 'decide' | 'respond' | 'accept_award' | 'advance' | 'release_report' | 'confirm_no_coi' | 'answer_assignment' | 'answer_invitation' | 'accept_delegation' | 'submit_changes' | 'write_round_report' | 'open_round_step' | 'complete_round_step' | 'answer_offering_request';
 
 export type NestedAgentProcessor = {
     readonly uuid: string;
@@ -24085,8 +24224,6 @@ export type NotifyProposalsResponse = {
      */
     skipped_proposals: Array<SkippedProposal>;
 };
-
-export type NotifySystemEnum = 'AdminAnnouncement' | 'BroadcastMessage';
 
 export type NullEnum = never;
 
@@ -31751,6 +31888,10 @@ export type PatchedCallWorkflowStepRequest = {
      */
     input_steps?: Array<string>;
     /**
+     * One of the input steps, whose contributors, other than the author, approve this step's contribution or return it to be revised before the step completes. The step takes one contribution, written by a person.
+     */
+    approved_by_step?: string | null;
+    /**
      * Assessment step: once completed, its report can be released to the applicant, such as a consolidated report or final feedback.
      */
     release_to_applicant?: boolean;
@@ -38013,6 +38154,22 @@ export type ProposalWorkflowStepInstance = {
      * On an eligibility (administrative check) step of the evaluation: the latest results of the automatic administrative checks the call runs, for whoever does the check to weigh. They decide nothing. Null on other steps, and for readers outside the call team -- never the applicant team.
      */
     readonly administrative_checks: Array<ProposalAdministrativeCheckResult> | null;
+    /**
+     * The call's step whose contributors approve this step's contribution before it completes; null when nobody does.
+     */
+    readonly approved_by_step_uuid: string | null;
+    /**
+     * What the active step lacks that the caller may complete it without by giving gate_override_reason, e.g. '2 of 3 required reviews submitted'. Null when it lacks nothing of the kind, when no work is in yet, and for anyone but the call's managers and organizers, and staff.
+     */
+    readonly override_needed: string | null;
+    /**
+     * Why the call's managers completed the step without all of its work or approvals; null for readers outside the call team.
+     */
+    readonly gate_override_reason: string | null;
+    /**
+     * What was missing when they did; null on the same terms.
+     */
+    readonly gate_override_detail: string | null;
 };
 
 export type ProposalWorkflowStepInstanceStatusEnum = 'pending' | 'active' | 'completed' | 'expired' | 'skipped' | 'withdrawn';
@@ -42036,7 +42193,7 @@ export type RejectedPoint = {
     reason: string;
 };
 
-export type RejectionCauseEnum = 'declined' | 'expired' | 'withdrawn' | 'proposal_decided';
+export type RejectionCauseEnum = 'declined' | 'expired' | 'withdrawn' | 'proposal_decided' | 'step_completed';
 
 export type RelationshipTypeEnum = 'employment' | 'consulting' | 'equity' | 'board' | 'royalties' | 'gifts' | 'other';
 
@@ -44441,6 +44598,21 @@ export type RetentionPolicyRequest = {
     daily_days?: number | null;
 };
 
+export type ReturnContributionRequest = {
+    /**
+     * The submitted contribution to return.
+     */
+    contribution_uuid: string;
+    /**
+     * What is to change, for its author. Never shown to the applicant.
+     */
+    comment: string;
+    /**
+     * Comments on single questions of the step's form.
+     */
+    question_comments?: Array<ContributionQuestionCommentRequest>;
+};
+
 export type ReviewCommentRequest = {
     /**
      * Optional comment for review
@@ -44929,7 +45101,7 @@ export type ReviewerReportRow = {
      */
     reviews_withdrawn: number;
     /**
-     * Closed unsubmitted when the proposal was accepted, rejected or canceled.
+     * Closed unsubmitted when the proposal was accepted, rejected or canceled, or when its step was completed without them.
      */
     reviews_closed_on_decision: number;
     /**
@@ -45016,7 +45188,7 @@ export type ReviewerReportTotals = {
      */
     reviews_withdrawn: number;
     /**
-     * Closed unsubmitted when the proposal was accepted, rejected or canceled.
+     * Closed unsubmitted when the proposal was accepted, rejected or canceled, or when its step was completed without them.
      */
     reviews_closed_on_decision: number;
     /**
@@ -49437,6 +49609,14 @@ export type StepContribution = {
      * The latest time the call's managers reopened the contribution. Null when they never did, and for a reader not told of it: the applicant team, and its contributor's peers unless they work from it.
      */
     reopening: StepContributionReopening | null;
+    /**
+     * Who approves the contribution before its step completes, and their word on it, earlier versions' included. Empty on a step whose contribution nobody approves, and for a reader who is neither its author, nor an approver, nor of the call team.
+     */
+    readonly approvals: Array<ContributionApproval>;
+    /**
+     * Whether the caller may approve the contribution, or return it, now.
+     */
+    readonly can_approve: boolean;
 };
 
 export type StepContributionReopening = {
@@ -49557,6 +49737,14 @@ export type StepContributionWithAnswers = {
      * The latest time the call's managers reopened the contribution. Null when they never did, and for a reader not told of it: the applicant team, and its contributor's peers unless they work from it.
      */
     reopening: StepContributionReopening | null;
+    /**
+     * Who approves the contribution before its step completes, and their word on it, earlier versions' included. Empty on a step whose contribution nobody approves, and for a reader who is neither its author, nor an approver, nor of the call team.
+     */
+    readonly approvals: Array<ContributionApproval>;
+    /**
+     * Whether the caller may approve the contribution, or return it, now.
+     */
+    readonly can_approve: boolean;
     readonly user_uuid: string | null;
     readonly user_full_name: string | null;
     readonly user_image: string | null;
@@ -53350,6 +53538,10 @@ export type WorkflowDescriptionStep = {
     duration_in_days: number | null;
     run_condition: WorkflowDescriptionRunCondition | null;
     input_steps: Array<string>;
+    /**
+     * The input step whose contributors approve this step's contribution before it completes; null when nobody does.
+     */
+    approved_by_step: string | null;
     is_allocation_decision: boolean;
     decides_automatically: boolean;
     /**
@@ -55443,7 +55635,6 @@ export type ConstanceSettingsRequestForm = {
     DISCLAIMER_AREA_TEXT?: string;
     ABOUT_US_PAGE_ENABLED?: boolean;
     ABOUT_US_PAGE_CONTENT?: string;
-    SITE_ADDRESS?: string;
     SITE_EMAIL?: string;
     SITE_PHONE?: string;
     CURRENCY_NAME?: string;
@@ -55452,7 +55643,6 @@ export type ConstanceSettingsRequestForm = {
     MARKDOWN_IMAGE_MAX_SIZE_MB?: number;
     ANONYMOUS_USER_CAN_VIEW_OFFERINGS?: boolean;
     SHOW_OFFERING_COVER_IMAGE?: boolean;
-    ANONYMOUS_USER_CAN_VIEW_PLANS?: boolean;
     RESTRICTED_OFFERING_VISIBILITY_MODE?: OfferingVisibilityModeEnum;
     SERVICE_ACCESS_MODE?: ServiceAccessModeEnum;
     OPENPORTAL_MEMBERSHIP_SYNC_MODE?: OpenPortalMembershipSyncModeEnum;
@@ -55475,10 +55665,8 @@ export type ConstanceSettingsRequestForm = {
     SCRIPT_RUN_MODE?: ScriptRunModeEnum;
     DOCKER_CLIENT?: string;
     DOCKER_RUN_OPTIONS?: string;
-    DOCKER_SCRIPT_DIR?: string;
     DOCKER_REMOVE_CONTAINER?: boolean;
     DOCKER_IMAGES?: string;
-    DOCKER_VOLUME_NAME?: string;
     K8S_NAMESPACE?: string;
     K8S_CONFIG_PATH?: string;
     K8S_JOB_TIMEOUT?: number;
@@ -55611,9 +55799,6 @@ export type ConstanceSettingsRequestForm = {
     COI_DETECTION_ENABLED?: boolean;
     COI_DISCLOSURE_REQUIRED?: boolean;
     AUTOMATED_MATCHING_ENABLED?: boolean;
-    COI_COAUTHORSHIP_LOOKBACK_YEARS?: number;
-    COI_COAUTHORSHIP_THRESHOLD_PAPERS?: number;
-    COI_INSTITUTIONAL_LOOKBACK_YEARS?: number;
     USER_TABLE_COLUMNS?: string;
     AUTO_APPROVE_USER_TOS?: boolean;
     FREEIPA_ENABLED?: boolean;
@@ -55645,7 +55830,6 @@ export type ConstanceSettingsRequestForm = {
     SCIM_PULL_SOURCE_NAME?: string;
     KEYCLOAK_ICON?: Blob | File | null;
     COUNTRIES?: Array<string>;
-    OIDC_AUTH_URL?: string;
     OIDC_INTROSPECTION_URL?: string;
     OIDC_CLIENT_ID?: string;
     OIDC_CLIENT_SECRET?: string;
@@ -55672,7 +55856,6 @@ export type ConstanceSettingsRequestForm = {
     ENFORCE_MANDATORY_USER_ATTRIBUTES?: boolean;
     MAINTENANCE_ANNOUNCEMENT_NOTIFY_BEFORE_MINUTES?: number;
     MAINTENANCE_ANNOUNCEMENT_TRAILING_BUFFER_MINUTES?: number;
-    MAINTENANCE_ANNOUNCEMENT_NOTIFY_SYSTEM?: Array<NotifySystemEnum | BlankEnum>;
     NOTIFICATIONS_MATCH_BY_ADDRESS?: boolean;
     ENFORCE_USER_CONSENT_FOR_OFFERINGS?: boolean;
     ENFORCE_OFFERING_USER_PROFILE_COMPLETENESS?: boolean;
@@ -55758,10 +55941,7 @@ export type ConstanceSettingsRequestForm = {
     USER_DATA_ACCESS_LOG_RETENTION_DAYS?: number;
     USER_DATA_ACCESS_LOG_SELF_ACCESS?: boolean;
     ARROW_AUTO_RECONCILIATION?: boolean;
-    ARROW_SYNC_INTERVAL_HOURS?: number;
     ARROW_CONSUMPTION_SYNC_ENABLED?: boolean;
-    ARROW_CONSUMPTION_SYNC_INTERVAL_HOURS?: number;
-    ARROW_BILLING_CHECK_INTERVAL_HOURS?: number;
     METRICS_LATE_DATA_DAYS?: number;
     METRICS_MAX_SERIES_PER_RESOURCE_METRIC?: number;
     METRICS_MAX_POINTS_PER_REQUEST?: number;
@@ -55820,14 +56000,14 @@ export type ConstanceSettingsRequestForm = {
     PASSWORD_FAILURES_PER_ADDRESS_COOLOFF_MINUTES?: number;
     REAUTHENTICATION_GRANT_LIFETIME_SECONDS?: number;
     REAUTHENTICATION_REVEAL_REUSE_SECONDS?: number;
+    MCP_ENABLED?: boolean;
+    MCP_RESOURCE_URLS?: string;
+    EVENT_CONSUMER_EPHEMERAL_IDLE_HOURS?: number;
     PAT_ENABLED?: boolean;
     PAT_MAX_LIFETIME_DAYS?: number;
     PAT_MAX_TOKENS_PER_USER?: number;
     PAT_MAX_ACL_ENTRIES?: number;
     PAT_MAX_AUDIT_EVENTS_PER_HOUR?: number;
-    MCP_ENABLED?: boolean;
-    MCP_RESOURCE_URLS?: string;
-    EVENT_CONSUMER_EPHEMERAL_IDLE_HOURS?: number;
 };
 
 export type ConstanceSettingsRequestMultipart = {
@@ -55838,7 +56018,6 @@ export type ConstanceSettingsRequestMultipart = {
     DISCLAIMER_AREA_TEXT?: string;
     ABOUT_US_PAGE_ENABLED?: boolean;
     ABOUT_US_PAGE_CONTENT?: string;
-    SITE_ADDRESS?: string;
     SITE_EMAIL?: string;
     SITE_PHONE?: string;
     CURRENCY_NAME?: string;
@@ -55847,7 +56026,6 @@ export type ConstanceSettingsRequestMultipart = {
     MARKDOWN_IMAGE_MAX_SIZE_MB?: number;
     ANONYMOUS_USER_CAN_VIEW_OFFERINGS?: boolean;
     SHOW_OFFERING_COVER_IMAGE?: boolean;
-    ANONYMOUS_USER_CAN_VIEW_PLANS?: boolean;
     RESTRICTED_OFFERING_VISIBILITY_MODE?: OfferingVisibilityModeEnum;
     SERVICE_ACCESS_MODE?: ServiceAccessModeEnum;
     OPENPORTAL_MEMBERSHIP_SYNC_MODE?: OpenPortalMembershipSyncModeEnum;
@@ -55870,10 +56048,8 @@ export type ConstanceSettingsRequestMultipart = {
     SCRIPT_RUN_MODE?: ScriptRunModeEnum;
     DOCKER_CLIENT?: string;
     DOCKER_RUN_OPTIONS?: string;
-    DOCKER_SCRIPT_DIR?: string;
     DOCKER_REMOVE_CONTAINER?: boolean;
     DOCKER_IMAGES?: string;
-    DOCKER_VOLUME_NAME?: string;
     K8S_NAMESPACE?: string;
     K8S_CONFIG_PATH?: string;
     K8S_JOB_TIMEOUT?: number;
@@ -56006,9 +56182,6 @@ export type ConstanceSettingsRequestMultipart = {
     COI_DETECTION_ENABLED?: boolean;
     COI_DISCLOSURE_REQUIRED?: boolean;
     AUTOMATED_MATCHING_ENABLED?: boolean;
-    COI_COAUTHORSHIP_LOOKBACK_YEARS?: number;
-    COI_COAUTHORSHIP_THRESHOLD_PAPERS?: number;
-    COI_INSTITUTIONAL_LOOKBACK_YEARS?: number;
     USER_TABLE_COLUMNS?: string;
     AUTO_APPROVE_USER_TOS?: boolean;
     FREEIPA_ENABLED?: boolean;
@@ -56040,7 +56213,6 @@ export type ConstanceSettingsRequestMultipart = {
     SCIM_PULL_SOURCE_NAME?: string;
     KEYCLOAK_ICON?: Blob | File | null;
     COUNTRIES?: Array<string>;
-    OIDC_AUTH_URL?: string;
     OIDC_INTROSPECTION_URL?: string;
     OIDC_CLIENT_ID?: string;
     OIDC_CLIENT_SECRET?: string;
@@ -56067,7 +56239,6 @@ export type ConstanceSettingsRequestMultipart = {
     ENFORCE_MANDATORY_USER_ATTRIBUTES?: boolean;
     MAINTENANCE_ANNOUNCEMENT_NOTIFY_BEFORE_MINUTES?: number;
     MAINTENANCE_ANNOUNCEMENT_TRAILING_BUFFER_MINUTES?: number;
-    MAINTENANCE_ANNOUNCEMENT_NOTIFY_SYSTEM?: Array<NotifySystemEnum | BlankEnum>;
     NOTIFICATIONS_MATCH_BY_ADDRESS?: boolean;
     ENFORCE_USER_CONSENT_FOR_OFFERINGS?: boolean;
     ENFORCE_OFFERING_USER_PROFILE_COMPLETENESS?: boolean;
@@ -56153,10 +56324,7 @@ export type ConstanceSettingsRequestMultipart = {
     USER_DATA_ACCESS_LOG_RETENTION_DAYS?: number;
     USER_DATA_ACCESS_LOG_SELF_ACCESS?: boolean;
     ARROW_AUTO_RECONCILIATION?: boolean;
-    ARROW_SYNC_INTERVAL_HOURS?: number;
     ARROW_CONSUMPTION_SYNC_ENABLED?: boolean;
-    ARROW_CONSUMPTION_SYNC_INTERVAL_HOURS?: number;
-    ARROW_BILLING_CHECK_INTERVAL_HOURS?: number;
     METRICS_LATE_DATA_DAYS?: number;
     METRICS_MAX_SERIES_PER_RESOURCE_METRIC?: number;
     METRICS_MAX_POINTS_PER_REQUEST?: number;
@@ -56215,14 +56383,14 @@ export type ConstanceSettingsRequestMultipart = {
     PASSWORD_FAILURES_PER_ADDRESS_COOLOFF_MINUTES?: number;
     REAUTHENTICATION_GRANT_LIFETIME_SECONDS?: number;
     REAUTHENTICATION_REVEAL_REUSE_SECONDS?: number;
+    MCP_ENABLED?: boolean;
+    MCP_RESOURCE_URLS?: string;
+    EVENT_CONSUMER_EPHEMERAL_IDLE_HOURS?: number;
     PAT_ENABLED?: boolean;
     PAT_MAX_LIFETIME_DAYS?: number;
     PAT_MAX_TOKENS_PER_USER?: number;
     PAT_MAX_ACL_ENTRIES?: number;
     PAT_MAX_AUDIT_EVENTS_PER_HOUR?: number;
-    MCP_ENABLED?: boolean;
-    MCP_RESOURCE_URLS?: string;
-    EVENT_CONSUMER_EPHEMERAL_IDLE_HOURS?: number;
 };
 
 export type PaymentRequestForm = {
@@ -57525,7 +57693,7 @@ export type ExpertiseCategoryOEnum = '-code' | '-level' | '-name' | 'code' | 'le
 
 export type FeedbackCollectorOEnum = '-created' | '-name' | '-priority' | 'created' | 'name' | 'priority';
 
-export type FeedbackReportStaffOEnum = '-assignee_full_name' | '-backend_version' | '-closed_at' | '-collector_name' | '-created' | '-route_name' | '-sentiment' | '-state' | '-user_full_name' | 'assignee_full_name' | 'backend_version' | 'closed_at' | 'collector_name' | 'created' | 'route_name' | 'sentiment' | 'state' | 'user_full_name';
+export type FeedbackReportStaffOEnum = '-assignee_full_name' | '-backend_id' | '-backend_version' | '-closed_at' | '-collector_name' | '-created' | '-route_name' | '-sentiment' | '-state' | '-user_full_name' | 'assignee_full_name' | 'backend_id' | 'backend_version' | 'closed_at' | 'collector_name' | 'created' | 'route_name' | 'sentiment' | 'state' | 'user_full_name';
 
 export type FeedbackRequestOEnum = '-answered_at' | '-created' | '-prompt_count' | '-state' | 'answered_at' | 'created' | 'prompt_count' | 'state';
 
@@ -71852,6 +72020,7 @@ export type FeedbackReportsListData = {
     path?: never;
     query?: {
         assignee_uuid?: string;
+        backend_id?: string;
         backend_version?: Array<string>;
         collector_uuid?: string;
         created_after?: string;
@@ -71862,6 +72031,7 @@ export type FeedbackReportsListData = {
          */
         duplicate_of_uuid?: Array<string>;
         frontend_version?: Array<string>;
+        has_backend_id?: boolean;
         has_screenshot?: boolean;
         micro_app?: string;
         /**
@@ -71900,6 +72070,7 @@ export type FeedbackReportsCountData = {
     path?: never;
     query?: {
         assignee_uuid?: string;
+        backend_id?: string;
         backend_version?: Array<string>;
         collector_uuid?: string;
         created_after?: string;
@@ -71910,6 +72081,7 @@ export type FeedbackReportsCountData = {
          */
         duplicate_of_uuid?: Array<string>;
         frontend_version?: Array<string>;
+        has_backend_id?: boolean;
         has_screenshot?: boolean;
         micro_app?: string;
         /**
@@ -72020,6 +72192,21 @@ export type FeedbackReportsEscalateResponses = {
 
 export type FeedbackReportsEscalateResponse = FeedbackReportsEscalateResponses[keyof FeedbackReportsEscalateResponses];
 
+export type FeedbackReportsSetBackendIdData = {
+    body: FeedbackReportBackendIdRequest;
+    path: {
+        uuid: string;
+    };
+    query?: never;
+    url: '/api/feedback-reports/{uuid}/set_backend_id/';
+};
+
+export type FeedbackReportsSetBackendIdResponses = {
+    200: FeedbackReportStaff;
+};
+
+export type FeedbackReportsSetBackendIdResponse = FeedbackReportsSetBackendIdResponses[keyof FeedbackReportsSetBackendIdResponses];
+
 export type FeedbackReportsBulkDeleteData = {
     body: FeedbackReportBulkDeleteRequest;
     path?: never;
@@ -72038,6 +72225,7 @@ export type FeedbackReportsExportData = {
     path?: never;
     query?: {
         assignee_uuid?: string;
+        backend_id?: string;
         backend_version?: Array<string>;
         collector_uuid?: string;
         created_after?: string;
@@ -72048,6 +72236,7 @@ export type FeedbackReportsExportData = {
          */
         duplicate_of_uuid?: Array<string>;
         frontend_version?: Array<string>;
+        has_backend_id?: boolean;
         has_screenshot?: boolean;
         micro_app?: string;
         /**
@@ -72078,6 +72267,7 @@ export type FeedbackReportsFacetsListData = {
     path?: never;
     query?: {
         assignee_uuid?: string;
+        backend_id?: string;
         backend_version?: Array<string>;
         collector_uuid?: string;
         created_after?: string;
@@ -72100,6 +72290,7 @@ export type FeedbackReportsFacetsListData = {
          */
         facet_q?: string;
         frontend_version?: Array<string>;
+        has_backend_id?: boolean;
         has_screenshot?: boolean;
         micro_app?: string;
         /**
@@ -72124,6 +72315,19 @@ export type FeedbackReportsFacetsListResponses = {
 };
 
 export type FeedbackReportsFacetsListResponse = FeedbackReportsFacetsListResponses[keyof FeedbackReportsFacetsListResponses];
+
+export type FeedbackReportsImportBackendIdsData = {
+    body: FeedbackReportBackendIdImportRequest;
+    path?: never;
+    query?: never;
+    url: '/api/feedback-reports/import_backend_ids/';
+};
+
+export type FeedbackReportsImportBackendIdsResponses = {
+    200: FeedbackReportBackendIdImportResult;
+};
+
+export type FeedbackReportsImportBackendIdsResponse = FeedbackReportsImportBackendIdsResponses[keyof FeedbackReportsImportBackendIdsResponses];
 
 export type FeedbackRequestsListData = {
     body?: never;
@@ -127929,6 +128133,21 @@ export type ProposalProposalsAdvanceWorkflowStepResponses = {
 
 export type ProposalProposalsAdvanceWorkflowStepResponse = ProposalProposalsAdvanceWorkflowStepResponses[keyof ProposalProposalsAdvanceWorkflowStepResponses];
 
+export type ProposalProposalsApproveContributionData = {
+    body: ApproveContributionRequest;
+    path: {
+        uuid: string;
+    };
+    query?: never;
+    url: '/api/proposal-proposals/{uuid}/approve_contribution/';
+};
+
+export type ProposalProposalsApproveContributionResponses = {
+    200: ContributionApprovalResponse;
+};
+
+export type ProposalProposalsApproveContributionResponse = ProposalProposalsApproveContributionResponses[keyof ProposalProposalsApproveContributionResponses];
+
 export type ProposalProposalsApproveRoleAssignmentData = {
     body: ProposalRoleAssignmentActionRequest;
     path: {
@@ -128591,6 +128810,21 @@ export type ProposalProposalsExtendContributionResponses = {
 };
 
 export type ProposalProposalsExtendContributionResponse = ProposalProposalsExtendContributionResponses[keyof ProposalProposalsExtendContributionResponses];
+
+export type ProposalProposalsExtendContributionApprovalData = {
+    body: ExtendContributionApprovalRequest;
+    path: {
+        uuid: string;
+    };
+    query?: never;
+    url: '/api/proposal-proposals/{uuid}/extend_contribution_approval/';
+};
+
+export type ProposalProposalsExtendContributionApprovalResponses = {
+    200: StepContribution;
+};
+
+export type ProposalProposalsExtendContributionApprovalResponse = ProposalProposalsExtendContributionApprovalResponses[keyof ProposalProposalsExtendContributionApprovalResponses];
 
 export type ProposalProposalsInviteSuggestedReviewersData = {
     body: SuggestedReviewersActionRequest;
@@ -129433,6 +129667,21 @@ export type ProposalProposalsResourceUploadAnswerFileResponses = {
 };
 
 export type ProposalProposalsResourceUploadAnswerFileResponse = ProposalProposalsResourceUploadAnswerFileResponses[keyof ProposalProposalsResourceUploadAnswerFileResponses];
+
+export type ProposalProposalsReturnContributionData = {
+    body: ReturnContributionRequest;
+    path: {
+        uuid: string;
+    };
+    query?: never;
+    url: '/api/proposal-proposals/{uuid}/return_contribution/';
+};
+
+export type ProposalProposalsReturnContributionResponses = {
+    200: ContributionApprovalResponse;
+};
+
+export type ProposalProposalsReturnContributionResponse = ProposalProposalsReturnContributionResponses[keyof ProposalProposalsReturnContributionResponses];
 
 export type ProposalProposalsReviewerSuggestionCandidatesListData = {
     body?: never;
