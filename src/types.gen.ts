@@ -38326,6 +38326,10 @@ export type ProposalWorkflowStepInstance = {
      */
     readonly released_at: string | null;
     /**
+     * Whether the caller holds the role that completes the step, while it is active. False for staff and those overseeing the call who do not hold it, though they may complete the step too.
+     */
+    readonly is_completer: boolean;
+    /**
      * Whether the caller may release the step's report to the applicant now: its completer or those overseeing the call, once the step is completed and not yet released.
      */
     readonly can_release: boolean;
@@ -77830,7 +77834,7 @@ export type KeycloakGroupsListData = {
          * Number of results to return per page.
          */
         page_size?: number;
-        role?: string;
+        role?: number;
         scope_type?: string;
         scope_uuid?: string;
     };
@@ -77855,7 +77859,7 @@ export type KeycloakGroupsCountData = {
          * Number of results to return per page.
          */
         page_size?: number;
-        role?: string;
+        role?: number;
         scope_type?: string;
         scope_uuid?: string;
     };
@@ -116889,6 +116893,9 @@ export type OpenstackFloatingIpsListData = {
     body?: never;
     path?: never;
     query?: {
+        /**
+         * Address
+         */
         address?: string;
         /**
          * Backend ID
@@ -117000,6 +117007,9 @@ export type OpenstackFloatingIpsCountData = {
     body?: never;
     path?: never;
     query?: {
+        /**
+         * Address
+         */
         address?: string;
         /**
          * Backend ID
