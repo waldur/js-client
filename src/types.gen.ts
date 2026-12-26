@@ -38427,6 +38427,10 @@ export type ProposalWorkflowStepInstance = {
      */
     readonly override_needed: string | null;
     /**
+     * For whoever may complete the active step: it is short of what it asks for and nothing has been submitted to it yet, so it can only be declined, not even completed with gate_override_reason. False for everyone else.
+     */
+    readonly nothing_submitted: boolean;
+    /**
      * Why the call's managers completed the step without all of its work or approvals; null for readers outside the call team.
      */
     readonly gate_override_reason: string | null;
