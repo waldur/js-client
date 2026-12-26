@@ -1384,6 +1384,10 @@ export type AllocationPlanRow = {
     proposal_name: string;
     proposal_slug: string;
     submitted_at: string | null;
+    /**
+     * The proposal's evaluation track; the proposals of one with a priority come first. Null without one, or when the caller is not shown it.
+     */
+    evaluation_track_name: string | null;
     score: number | null;
     threshold: number | null;
     award: Array<AllocationPlanAward>;
@@ -15065,6 +15069,10 @@ export type EvaluationTrack = {
      * The track of a proposal nobody picks one for, once it is confirmed to resubmit an earlier one.
      */
     for_resubmissions?: boolean;
+    /**
+     * The track's proposals come before those of a track with a higher number or none, in the round's ranking and in the allocation in submission order. Left out when the track has none.
+     */
+    priority?: number;
 };
 
 export type EvaluationTrackRequest = {
@@ -15081,6 +15089,10 @@ export type EvaluationTrackRequest = {
      * The track of a proposal nobody picks one for, once it is confirmed to resubmit an earlier one.
      */
     for_resubmissions?: boolean;
+    /**
+     * The track's proposals come before those of a track with a higher number or none, in the round's ranking and in the allocation in submission order. Left out when the track has none.
+     */
+    priority?: number;
 };
 
 export type Event = {
@@ -37624,6 +37636,14 @@ export type ProposalRanking = {
     proposal_state: ProposalStates;
     readonly proposal_panel_uuid: string | null;
     readonly proposal_panel_name: string | null;
+    /**
+     * The proposal's evaluation track. Null without one, and for readers who are not shown it on the proposal.
+     */
+    readonly evaluation_track_name: string | null;
+    /**
+     * The priority of the proposal's evaluation track: the list has its proposals before those with a higher number or none, unless ordered otherwise. Null without one, as evaluation_track_name is.
+     */
+    readonly evaluation_track_priority: number | null;
     /**
      * The round report the ranking belongs to; empty for the round's overall ranking.
      */
