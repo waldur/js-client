@@ -23778,6 +23778,10 @@ export type NestedRequestedOffering = {
      */
     optional_to_accept?: boolean;
     /**
+     * Whether a proposal may hold at most one request for this offering, and its award at most one item on it. Cannot be switched on while a draft proposal holds several requests for the offering.
+     */
+    single_request_per_proposal?: boolean;
+    /**
      * The form asked on each resource request for this offering; null when the offering asks no questions of a request.
      */
     readonly request_checklist: string | null;
@@ -23799,6 +23803,10 @@ export type NestedRequestedOfferingRequest = {
      * Whether an applicant may decline what is awarded on this offering while accepting the rest of the award, in the award response. A declined item is not provisioned.
      */
     optional_to_accept?: boolean;
+    /**
+     * Whether a proposal may hold at most one request for this offering, and its award at most one item on it. Cannot be switched on while a draft proposal holds several requests for the offering.
+     */
+    single_request_per_proposal?: boolean;
 };
 
 export type NestedResourceProjectPermission = {
@@ -34457,6 +34465,10 @@ export type PatchedRequestedOfferingRequest = {
      */
     optional_to_accept?: boolean;
     /**
+     * Whether a proposal may hold at most one request for this offering, and its award at most one item on it. Cannot be switched on while a draft proposal holds several requests for the offering.
+     */
+    single_request_per_proposal?: boolean;
+    /**
      * The form asked on each resource request for this offering, a resource_request checklist; null asks nothing. Set or changed only while no proposal has a request on the offering.
      */
     request_checklist?: string | null;
@@ -39504,6 +39516,10 @@ export type ProviderRequestedOffering = {
      */
     optional_to_accept?: boolean;
     /**
+     * Whether a proposal may hold at most one request for this offering, and its award at most one item on it. Cannot be switched on while a draft proposal holds several requests for the offering.
+     */
+    single_request_per_proposal?: boolean;
+    /**
      * The form asked on each resource request for this offering; null when the offering asks no questions of a request.
      */
     readonly request_checklist: string | null;
@@ -43291,6 +43307,10 @@ export type RequestedOffering = {
      */
     optional_to_accept?: boolean;
     /**
+     * Whether a proposal may hold at most one request for this offering, and its award at most one item on it. Cannot be switched on while a draft proposal holds several requests for the offering.
+     */
+    single_request_per_proposal?: boolean;
+    /**
      * The form asked on each resource request for this offering, a resource_request checklist; null asks nothing. Set or changed only while no proposal has a request on the offering.
      */
     request_checklist?: string | null;
@@ -43349,6 +43369,10 @@ export type RequestedOfferingRequest = {
      */
     optional_to_accept?: boolean;
     /**
+     * Whether a proposal may hold at most one request for this offering, and its award at most one item on it. Cannot be switched on while a draft proposal holds several requests for the offering.
+     */
+    single_request_per_proposal?: boolean;
+    /**
      * The form asked on each resource request for this offering, a resource_request checklist; null asks nothing. Set or changed only while no proposal has a request on the offering.
      */
     request_checklist?: string | null;
@@ -43368,6 +43392,13 @@ export type RequestedOfferingRoundsRequest = {
      * The rounds whose proposals may request the offering, by UUID. Empty: every round of the call, as for an offering added before rounds could be chosen.
      */
     rounds: Array<string>;
+};
+
+export type RequestedOfferingSingleRequestRequest = {
+    /**
+     * Whether a proposal may hold at most one request for this offering, and its award at most one item on it. Cannot be switched on while a draft proposal holds several requests for the offering.
+     */
+    single_request_per_proposal: boolean;
 };
 
 export type RequestedOfferingStates = 'requested' | 'accepted' | 'canceled';
@@ -133314,6 +133345,22 @@ export type ProposalProtectedCallsOfferingRoundsResponses = {
 };
 
 export type ProposalProtectedCallsOfferingRoundsResponse = ProposalProtectedCallsOfferingRoundsResponses[keyof ProposalProtectedCallsOfferingRoundsResponses];
+
+export type ProposalProtectedCallsOfferingSingleRequestPerProposalData = {
+    body: RequestedOfferingSingleRequestRequest;
+    path: {
+        obj_uuid: string;
+        uuid: string;
+    };
+    query?: never;
+    url: '/api/proposal-protected-calls/{uuid}/offerings/{obj_uuid}/single_request_per_proposal/';
+};
+
+export type ProposalProtectedCallsOfferingSingleRequestPerProposalResponses = {
+    200: RequestedOffering;
+};
+
+export type ProposalProtectedCallsOfferingSingleRequestPerProposalResponse = ProposalProtectedCallsOfferingSingleRequestPerProposalResponses[keyof ProposalProtectedCallsOfferingSingleRequestPerProposalResponses];
 
 export type ProposalProtectedCallsPanelsListData = {
     body?: never;
