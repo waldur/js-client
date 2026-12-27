@@ -374,6 +374,11 @@ export type AdministrativeCheckConfigRequest = {
     };
 };
 
+export type AdoptPackRequest = {
+    offering: string;
+    pack: string;
+};
+
 export type AdoptProviderAccountsRequest = {
     /**
      * User UUID (hex) to the username that survives adoption. Only needed for users reported by the 'username_conflicts' action.
@@ -22587,6 +22592,10 @@ export type MetricDefinition = {
     max_attribute_values?: number;
     retention_policy?: string | null;
     /**
+     * How many days back a point may be timestamped; empty uses the global window. Must be shorter than raw points are kept.
+     */
+    late_data_days?: number | null;
+    /**
      * Service provider the definition is private to; empty is global.
      */
     owner_customer?: string | null;
@@ -22614,6 +22623,10 @@ export type MetricDefinitionRequest = {
      */
     max_attribute_values?: number;
     retention_policy?: string | null;
+    /**
+     * How many days back a point may be timestamped; empty uses the global window. Must be shorter than raw points are kept.
+     */
+    late_data_days?: number | null;
     /**
      * Service provider the definition is private to; empty is global.
      */
@@ -22652,6 +22665,56 @@ export type MetricGoalRequest = {
 };
 
 export type MetricKindEnum = 'gauge' | 'counter';
+
+export type MetricPack = {
+    readonly uuid: string;
+    /**
+     * Stable name integrations refer to the pack by.
+     */
+    key: string;
+    name: string;
+    description?: string;
+    /**
+     * Global catalog definitions the pack adopts.
+     */
+    definitions?: Array<string>;
+    readonly definition_details: Array<MetricPackDefinition>;
+    readonly created: string;
+};
+
+export type MetricPackDefinition = {
+    readonly uuid: string;
+    /**
+     * Name services report against. Cannot be changed.
+     */
+    readonly key: string;
+    readonly name: string;
+    /**
+     * UCUM unit, for example h, % or {learners}.
+     */
+    readonly unit: string;
+    kind: MetricKindEnum;
+    /**
+     * Attribute names a point may carry, for example course.
+     */
+    readonly attribute_keys: {
+        [key: string]: unknown;
+    };
+    state: MetricDefinitionStateEnum;
+};
+
+export type MetricPackRequest = {
+    /**
+     * Stable name integrations refer to the pack by.
+     */
+    key: string;
+    name: string;
+    description?: string;
+    /**
+     * Global catalog definitions the pack adopts.
+     */
+    definitions?: Array<string>;
+};
 
 export type MetricPointReportRequest = MetricPointRequest | Array<MetricPointRequest>;
 
@@ -33039,6 +33102,10 @@ export type PatchedMetricDefinitionRequest = {
     max_attribute_values?: number;
     retention_policy?: string | null;
     /**
+     * How many days back a point may be timestamped; empty uses the global window. Must be shorter than raw points are kept.
+     */
+    late_data_days?: number | null;
+    /**
      * Service provider the definition is private to; empty is global.
      */
     owner_customer?: string | null;
@@ -33054,6 +33121,19 @@ export type PatchedMetricGoalRequest = {
     comparator?: ComparatorEnum;
     value?: string;
     period?: MetricGoalPeriodEnum;
+};
+
+export type PatchedMetricPackRequest = {
+    /**
+     * Stable name integrations refer to the pack by.
+     */
+    key?: string;
+    name?: string;
+    description?: string;
+    /**
+     * Global catalog definitions the pack adopts.
+     */
+    definitions?: Array<string>;
 };
 
 export type PatchedMicroAppSettingRequest = {
@@ -82635,6 +82715,131 @@ export type MarketplaceMetricGoalsUpdateResponses = {
 
 export type MarketplaceMetricGoalsUpdateResponse = MarketplaceMetricGoalsUpdateResponses[keyof MarketplaceMetricGoalsUpdateResponses];
 
+export type MarketplaceMetricPacksListData = {
+    body?: never;
+    path?: never;
+    query?: {
+        key?: string;
+        name?: string;
+        /**
+         * A page number within the paginated result set.
+         */
+        page?: number;
+        /**
+         * Number of results to return per page.
+         */
+        page_size?: number;
+    };
+    url: '/api/marketplace-metric-packs/';
+};
+
+export type MarketplaceMetricPacksListResponses = {
+    200: Array<MetricPack>;
+};
+
+export type MarketplaceMetricPacksListResponse = MarketplaceMetricPacksListResponses[keyof MarketplaceMetricPacksListResponses];
+
+export type MarketplaceMetricPacksCountData = {
+    body?: never;
+    path?: never;
+    query?: {
+        key?: string;
+        name?: string;
+        /**
+         * A page number within the paginated result set.
+         */
+        page?: number;
+        /**
+         * Number of results to return per page.
+         */
+        page_size?: number;
+    };
+    url: '/api/marketplace-metric-packs/';
+};
+
+export type MarketplaceMetricPacksCountResponses = {
+    /**
+     * No response body
+     */
+    200: unknown;
+};
+
+export type MarketplaceMetricPacksCreateData = {
+    body: MetricPackRequest;
+    path?: never;
+    query?: never;
+    url: '/api/marketplace-metric-packs/';
+};
+
+export type MarketplaceMetricPacksCreateResponses = {
+    201: MetricPack;
+};
+
+export type MarketplaceMetricPacksCreateResponse = MarketplaceMetricPacksCreateResponses[keyof MarketplaceMetricPacksCreateResponses];
+
+export type MarketplaceMetricPacksDestroyData = {
+    body?: never;
+    path: {
+        uuid: string;
+    };
+    query?: never;
+    url: '/api/marketplace-metric-packs/{uuid}/';
+};
+
+export type MarketplaceMetricPacksDestroyResponses = {
+    /**
+     * No response body
+     */
+    204: void;
+};
+
+export type MarketplaceMetricPacksDestroyResponse = MarketplaceMetricPacksDestroyResponses[keyof MarketplaceMetricPacksDestroyResponses];
+
+export type MarketplaceMetricPacksRetrieveData = {
+    body?: never;
+    path: {
+        uuid: string;
+    };
+    query?: never;
+    url: '/api/marketplace-metric-packs/{uuid}/';
+};
+
+export type MarketplaceMetricPacksRetrieveResponses = {
+    200: MetricPack;
+};
+
+export type MarketplaceMetricPacksRetrieveResponse = MarketplaceMetricPacksRetrieveResponses[keyof MarketplaceMetricPacksRetrieveResponses];
+
+export type MarketplaceMetricPacksPartialUpdateData = {
+    body?: PatchedMetricPackRequest;
+    path: {
+        uuid: string;
+    };
+    query?: never;
+    url: '/api/marketplace-metric-packs/{uuid}/';
+};
+
+export type MarketplaceMetricPacksPartialUpdateResponses = {
+    200: MetricPack;
+};
+
+export type MarketplaceMetricPacksPartialUpdateResponse = MarketplaceMetricPacksPartialUpdateResponses[keyof MarketplaceMetricPacksPartialUpdateResponses];
+
+export type MarketplaceMetricPacksUpdateData = {
+    body: MetricPackRequest;
+    path: {
+        uuid: string;
+    };
+    query?: never;
+    url: '/api/marketplace-metric-packs/{uuid}/';
+};
+
+export type MarketplaceMetricPacksUpdateResponses = {
+    200: MetricPack;
+};
+
+export type MarketplaceMetricPacksUpdateResponse = MarketplaceMetricPacksUpdateResponses[keyof MarketplaceMetricPacksUpdateResponses];
+
 export type MarketplaceMetricPointsCreateData = {
     body?: MetricPointReportRequest;
     path?: never;
@@ -83913,6 +84118,32 @@ export type MarketplaceOfferingMetricsResumeResponses = {
 };
 
 export type MarketplaceOfferingMetricsResumeResponse = MarketplaceOfferingMetricsResumeResponses[keyof MarketplaceOfferingMetricsResumeResponses];
+
+export type MarketplaceOfferingMetricsAdoptPackData = {
+    body: AdoptPackRequest;
+    path?: never;
+    query?: {
+        definition_uuid?: string;
+        key?: string;
+        offering_uuid?: string;
+        /**
+         * A page number within the paginated result set.
+         */
+        page?: number;
+        /**
+         * Number of results to return per page.
+         */
+        page_size?: number;
+        state?: OfferingMetricStateEnum;
+    };
+    url: '/api/marketplace-offering-metrics/adopt_pack/';
+};
+
+export type MarketplaceOfferingMetricsAdoptPackResponses = {
+    200: Array<OfferingMetric>;
+};
+
+export type MarketplaceOfferingMetricsAdoptPackResponse = MarketplaceOfferingMetricsAdoptPackResponses[keyof MarketplaceOfferingMetricsAdoptPackResponses];
 
 export type MarketplaceOfferingPermissionsListData = {
     body?: never;
