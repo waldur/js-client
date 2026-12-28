@@ -19963,6 +19963,14 @@ export type LoadScienceDomainPresetResponse = {
     created_subdomains: number;
     skipped_domains: number;
     skipped_subdomains: number;
+    /**
+     * Skipped because the portal already had them: the domains with the code and the name the preset gives them.
+     */
+    already_loaded: Array<ScienceDomainPresetLoadedDomain>;
+    /**
+     * Skipped because something else holds the code: a domain, with all its sub-domains, when a domain with another name does, and a sub-domain when one under another domain does. A sub-domain the same domain has under another name is skipped but not listed.
+     */
+    conflicts: Array<ScienceDomainPresetConflict>;
 };
 
 export type LockStats = {
@@ -36408,6 +36416,10 @@ export type Project = {
      * Answers to the customer's project-metadata checklist (read-only): the latest answer per question.
      */
     readonly project_metadata: Array<ProjectMetadataAnswer>;
+    /**
+     * Active roles on the project, one entry per user and role. Null when the current user may not list the project's team. Loaded only when requested with field=team.
+     */
+    readonly team: Array<ProjectTeamMember> | null;
     billing_price_estimate: NestedPriceEstimate;
     readonly project_credit: number | null;
     readonly marketplace_resource_count: {
@@ -37134,6 +37146,15 @@ export type ProjectStorageReport = {
     daily_reports?: {
         [key: string]: DailyStorageReport;
     };
+};
+
+export type ProjectTeamMember = {
+    user_uuid: string;
+    user_full_name: string;
+    user_username: string;
+    user_email: string;
+    role_name: string;
+    role_uuid: string;
 };
 
 export type ProjectTemplate = {
@@ -47844,6 +47865,35 @@ export type ScienceDomainPreset = {
     description: string;
 };
 
+export type ScienceDomainPresetConflict = {
+    code: string;
+    /**
+     * Name of the domain or sub-domain that already holds the code, the first by name if several do.
+     */
+    existing_name: string;
+    /**
+     * Code of the domain the existing sub-domain is under. Null when the conflict is about a domain.
+     */
+    existing_domain_code: string | null;
+    /**
+     * Name of the domain the existing sub-domain is under. Null when the conflict is about a domain.
+     */
+    existing_domain_name: string | null;
+    /**
+     * Name the preset gives to the domain or sub-domain with this code.
+     */
+    preset_name: string;
+};
+
+export type ScienceDomainPresetLoadedDomain = {
+    code: string;
+    name: string;
+    /**
+     * Number of the preset's sub-domains the domain already had, matched by code whatever their names.
+     */
+    loaded_subdomains_count: number;
+};
+
 export type ScienceDomainRequest = {
     /**
      * Domain code (e.g. '1'). Auto-derived if left blank.
@@ -58427,7 +58477,7 @@ export type ProviderOfferingCustomerFieldEnum = 'abbreviation' | 'email' | 'name
 
 export type OfferingDependentChangeEnum = 'offering_withdrawn' | 'offering_deleted' | 'offering_team_dropped' | 'plan_archived' | 'plan_deleted' | 'component_removed' | 'component_changed';
 
-export type ProjectFieldEnum = 'affiliation' | 'affiliation_code' | 'affiliation_name' | 'affiliation_uuid' | 'awarded_proposal' | 'backend_id' | 'billing_price_estimate' | 'created' | 'customer' | 'customer_abbreviation' | 'customer_display_billing_info_in_projects' | 'customer_grace_period_days' | 'customer_name' | 'customer_native_name' | 'customer_project_billing_visibility' | 'customer_slug' | 'customer_uuid' | 'description' | 'effective_end_date' | 'end_date' | 'end_date_requested_by' | 'end_date_updated_at' | 'grace_period_days' | 'has_metrics' | 'image' | 'is_in_grace_period' | 'is_industry' | 'is_removed' | 'kind' | 'marketplace_resource_count' | 'max_service_accounts' | 'name' | 'oecd_fos_2007_code' | 'oecd_fos_2007_label' | 'project_credit' | 'project_metadata' | 'resources_count' | 'science_domain_code' | 'science_domain_name' | 'science_domain_uuid' | 'science_sub_domain' | 'science_sub_domain_code' | 'science_sub_domain_name' | 'slug' | 'staff_notes' | 'start_date' | 'termination_metadata' | 'type' | 'type_name' | 'type_uuid' | 'url' | 'user_affiliations' | 'user_assurance_levels' | 'user_email_patterns' | 'user_identity_sources' | 'user_nationalities' | 'user_organization_types' | 'uuid';
+export type ProjectFieldEnum = 'affiliation' | 'affiliation_code' | 'affiliation_name' | 'affiliation_uuid' | 'awarded_proposal' | 'backend_id' | 'billing_price_estimate' | 'created' | 'customer' | 'customer_abbreviation' | 'customer_display_billing_info_in_projects' | 'customer_grace_period_days' | 'customer_name' | 'customer_native_name' | 'customer_project_billing_visibility' | 'customer_slug' | 'customer_uuid' | 'description' | 'effective_end_date' | 'end_date' | 'end_date_requested_by' | 'end_date_updated_at' | 'grace_period_days' | 'has_metrics' | 'image' | 'is_in_grace_period' | 'is_industry' | 'is_removed' | 'kind' | 'marketplace_resource_count' | 'max_service_accounts' | 'name' | 'oecd_fos_2007_code' | 'oecd_fos_2007_label' | 'project_credit' | 'project_metadata' | 'resources_count' | 'science_domain_code' | 'science_domain_name' | 'science_domain_uuid' | 'science_sub_domain' | 'science_sub_domain_code' | 'science_sub_domain_name' | 'slug' | 'staff_notes' | 'start_date' | 'team' | 'termination_metadata' | 'type' | 'type_name' | 'type_uuid' | 'url' | 'user_affiliations' | 'user_assurance_levels' | 'user_email_patterns' | 'user_identity_sources' | 'user_nationalities' | 'user_organization_types' | 'uuid';
 
 export type UserFieldEnum = 'active_isds' | 'address' | 'affiliations' | 'agree_with_policy' | 'agreement_date' | 'attribute_sources' | 'birth_date' | 'can_use_personal_access_tokens' | 'civil_number' | 'cookie_consent' | 'country_of_residence' | 'date_joined' | 'deactivation_reason' | 'description' | 'details' | 'eduperson_assurance' | 'email' | 'first_name' | 'full_name' | 'gender' | 'has_active_session' | 'has_passkey' | 'has_usable_password' | 'identity_provider_fields' | 'identity_provider_label' | 'identity_provider_management_url' | 'identity_provider_name' | 'identity_source' | 'image' | 'ip_address' | 'is_active' | 'is_admin_deactivated' | 'is_identity_manager' | 'is_service_account' | 'is_staff' | 'is_support' | 'job_title' | 'last_name' | 'managed_isds' | 'nationalities' | 'nationality' | 'native_name' | 'notifications_enabled' | 'organization' | 'organization_address' | 'organization_country' | 'organization_registry_code' | 'organization_type' | 'organization_vat_code' | 'passkey_count' | 'permissions' | 'personal_title' | 'phone_number' | 'place_of_birth' | 'preferred_language' | 'primary_gid' | 'registration_method' | 'requested_email' | 'should_protect_user_details' | 'slug' | 'token' | 'token_expires_at' | 'token_lifetime' | 'uid_number' | 'url' | 'username' | 'uuid';
 
@@ -71797,6 +71847,10 @@ export type EventsListData = {
          */
         related_user_uuid?: string;
         /**
+         * Role UUID. Matches changes to the role's definition, not its grants.
+         */
+        role_uuid?: string;
+        /**
          * Filter by scope URL.
          */
         scope?: string;
@@ -71863,6 +71917,10 @@ export type EventsCountData = {
          * Filter events related to a user: Feed scope, actor (context.user_uuid), or affected user (context.affected_user_uuid), or an invitation addressed to their email. Combined with OR. Staff/support may target any user; others only themselves.
          */
         related_user_uuid?: string;
+        /**
+         * Role UUID. Matches changes to the role's definition, not its grants.
+         */
+        role_uuid?: string;
         /**
          * Filter by scope URL.
          */
@@ -102609,6 +102667,10 @@ export type MarketplaceServiceProvidersCustomerProjectsListData = {
          */
         slug?: string;
         /**
+         * Staff notes contain the given text. Only staff and support users may filter by it; for others it matches nothing.
+         */
+        staff_notes?: string;
+        /**
          * Return projects whose start date is on or after the given date.
          */
         start_date_after?: string;
@@ -102621,7 +102683,7 @@ export type MarketplaceServiceProvidersCustomerProjectsListData = {
          */
         started?: boolean;
         /**
-         * Role name or UUID; narrows user_uuid_with_active_role to that role and its organization copies.
+         * Role name or UUID, with its organization copies. Narrows user_uuid_with_active_role to that role; on its own, projects where anyone holds it. Only teams the current user may list are searched.
          */
         user_role?: string;
         /**
@@ -102776,6 +102838,10 @@ export type MarketplaceServiceProvidersCustomerProjectsCountData = {
          */
         slug?: string;
         /**
+         * Staff notes contain the given text. Only staff and support users may filter by it; for others it matches nothing.
+         */
+        staff_notes?: string;
+        /**
          * Return projects whose start date is on or after the given date.
          */
         start_date_after?: string;
@@ -102788,7 +102854,7 @@ export type MarketplaceServiceProvidersCustomerProjectsCountData = {
          */
         started?: boolean;
         /**
-         * Role name or UUID; narrows user_uuid_with_active_role to that role and its organization copies.
+         * Role name or UUID, with its organization copies. Narrows user_uuid_with_active_role to that role; on its own, projects where anyone holds it. Only teams the current user may list are searched.
          */
         user_role?: string;
         /**
@@ -104552,6 +104618,10 @@ export type MarketplaceServiceProvidersProjectsListData = {
          */
         slug?: string;
         /**
+         * Staff notes contain the given text. Only staff and support users may filter by it; for others it matches nothing.
+         */
+        staff_notes?: string;
+        /**
          * Return projects whose start date is on or after the given date.
          */
         start_date_after?: string;
@@ -104564,7 +104634,7 @@ export type MarketplaceServiceProvidersProjectsListData = {
          */
         started?: boolean;
         /**
-         * Role name or UUID; narrows user_uuid_with_active_role to that role and its organization copies.
+         * Role name or UUID, with its organization copies. Narrows user_uuid_with_active_role to that role; on its own, projects where anyone holds it. Only teams the current user may list are searched.
          */
         user_role?: string;
         /**
@@ -104715,6 +104785,10 @@ export type MarketplaceServiceProvidersProjectsCountData = {
          */
         slug?: string;
         /**
+         * Staff notes contain the given text. Only staff and support users may filter by it; for others it matches nothing.
+         */
+        staff_notes?: string;
+        /**
          * Return projects whose start date is on or after the given date.
          */
         start_date_after?: string;
@@ -104727,7 +104801,7 @@ export type MarketplaceServiceProvidersProjectsCountData = {
          */
         started?: boolean;
         /**
-         * Role name or UUID; narrows user_uuid_with_active_role to that role and its organization copies.
+         * Role name or UUID, with its organization copies. Narrows user_uuid_with_active_role to that role; on its own, projects where anyone holds it. Only teams the current user may list are searched.
          */
         user_role?: string;
         /**
@@ -115575,6 +115649,10 @@ export type OpenportalUnmanagedProjectsListData = {
          */
         slug?: string;
         /**
+         * Staff notes contain the given text. Only staff and support users may filter by it; for others it matches nothing.
+         */
+        staff_notes?: string;
+        /**
          * Return projects whose start date is on or after the given date.
          */
         start_date_after?: string;
@@ -115587,7 +115665,7 @@ export type OpenportalUnmanagedProjectsListData = {
          */
         started?: boolean;
         /**
-         * Role name or UUID; narrows user_uuid_with_active_role to that role and its organization copies.
+         * Role name or UUID, with its organization copies. Narrows user_uuid_with_active_role to that role; on its own, projects where anyone holds it. Only teams the current user may list are searched.
          */
         user_role?: string;
         /**
@@ -115748,6 +115826,10 @@ export type OpenportalUnmanagedProjectsCountData = {
          */
         slug?: string;
         /**
+         * Staff notes contain the given text. Only staff and support users may filter by it; for others it matches nothing.
+         */
+        staff_notes?: string;
+        /**
          * Return projects whose start date is on or after the given date.
          */
         start_date_after?: string;
@@ -115760,7 +115842,7 @@ export type OpenportalUnmanagedProjectsCountData = {
          */
         started?: boolean;
         /**
-         * Role name or UUID; narrows user_uuid_with_active_role to that role and its organization copies.
+         * Role name or UUID, with its organization copies. Narrows user_uuid_with_active_role to that role; on its own, projects where anyone holds it. Only teams the current user may list are searched.
          */
         user_role?: string;
         /**
@@ -116097,6 +116179,10 @@ export type OpenportalUnmanagedProjectsHistoryListData = {
          */
         slug?: string;
         /**
+         * Staff notes contain the given text. Only staff and support users may filter by it; for others it matches nothing.
+         */
+        staff_notes?: string;
+        /**
          * Return projects whose start date is on or after the given date.
          */
         start_date_after?: string;
@@ -116109,7 +116195,7 @@ export type OpenportalUnmanagedProjectsHistoryListData = {
          */
         started?: boolean;
         /**
-         * Role name or UUID; narrows user_uuid_with_active_role to that role and its organization copies.
+         * Role name or UUID, with its organization copies. Narrows user_uuid_with_active_role to that role; on its own, projects where anyone holds it. Only teams the current user may list are searched.
          */
         user_role?: string;
         /**
@@ -126554,6 +126640,10 @@ export type ProjectsListData = {
          */
         slug?: string;
         /**
+         * Staff notes contain the given text. Only staff and support users may filter by it; for others it matches nothing.
+         */
+        staff_notes?: string;
+        /**
          * Return projects whose start date is on or after the given date.
          */
         start_date_after?: string;
@@ -126566,7 +126656,7 @@ export type ProjectsListData = {
          */
         started?: boolean;
         /**
-         * Role name or UUID; narrows user_uuid_with_active_role to that role and its organization copies.
+         * Role name or UUID, with its organization copies. Narrows user_uuid_with_active_role to that role; on its own, projects where anyone holds it. Only teams the current user may list are searched.
          */
         user_role?: string;
         /**
@@ -126727,6 +126817,10 @@ export type ProjectsCountData = {
          */
         slug?: string;
         /**
+         * Staff notes contain the given text. Only staff and support users may filter by it; for others it matches nothing.
+         */
+        staff_notes?: string;
+        /**
          * Return projects whose start date is on or after the given date.
          */
         start_date_after?: string;
@@ -126739,7 +126833,7 @@ export type ProjectsCountData = {
          */
         started?: boolean;
         /**
-         * Role name or UUID; narrows user_uuid_with_active_role to that role and its organization copies.
+         * Role name or UUID, with its organization copies. Narrows user_uuid_with_active_role to that role; on its own, projects where anyone holds it. Only teams the current user may list are searched.
          */
         user_role?: string;
         /**
@@ -127239,6 +127333,10 @@ export type ProjectsHistoryListData = {
          */
         slug?: string;
         /**
+         * Staff notes contain the given text. Only staff and support users may filter by it; for others it matches nothing.
+         */
+        staff_notes?: string;
+        /**
          * Return projects whose start date is on or after the given date.
          */
         start_date_after?: string;
@@ -127251,7 +127349,7 @@ export type ProjectsHistoryListData = {
          */
         started?: boolean;
         /**
-         * Role name or UUID; narrows user_uuid_with_active_role to that role and its organization copies.
+         * Role name or UUID, with its organization copies. Narrows user_uuid_with_active_role to that role; on its own, projects where anyone holds it. Only teams the current user may list are searched.
          */
         user_role?: string;
         /**
