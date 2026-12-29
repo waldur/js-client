@@ -37289,7 +37289,7 @@ export type ProjectUsageReport = {
      */
     project: string;
     /**
-     * The unit of the usage figures. Absent from a cached report from before units, whose figures have 3600 counts to the unit.
+     * The unit of the usage figures. Absent from a cached report from before units whose award is not known: its figures have 3600 counts to the unit.
      */
     usage_unit?: UsageUnit;
     /**
