@@ -9358,6 +9358,7 @@ export type ConstanceSettings = {
     ONBOARDING_DNB_TOKEN_URL?: string;
     ONBOARDING_DNB_CLIENT_ID?: string;
     ONBOARDING_DNB_CLIENT_SECRET?: string;
+    OS_NOTIFICATIONS_ENABLED?: boolean;
     DEACTIVATE_USER_IF_NO_ROLES?: boolean;
     INVITATION_DISABLE_MULTIPLE_ROLES?: boolean;
     ONLY_ONE_PROJECT_MANAGER?: boolean;
@@ -9741,6 +9742,7 @@ export type ConstanceSettingsRequest = {
     ONBOARDING_DNB_TOKEN_URL?: string;
     ONBOARDING_DNB_CLIENT_ID?: string;
     ONBOARDING_DNB_CLIENT_SECRET?: string;
+    OS_NOTIFICATIONS_ENABLED?: boolean;
     DEACTIVATE_USER_IF_NO_ROLES?: boolean;
     INVITATION_DISABLE_MULTIPLE_ROLES?: boolean;
     ONLY_ONE_PROJECT_MANAGER?: boolean;
@@ -31255,6 +31257,11 @@ export type OrganizationalUser = {
 
 export type OriginEnum = 'selector' | 'manual';
 
+export type OsNotificationConfig = {
+    enabled: boolean;
+    vapid_public_key: string | null;
+};
+
 export type OutcomeEnum = 'eligible' | 'ineligible' | 'feasible' | 'infeasible' | 'reviewed' | 'approved' | 'declined' | 'accepted' | 'submitted' | 'done' | 'rejected' | 'expired' | 'no_response';
 
 export type OutcomeSetEnum = 'eligibility' | 'feasibility' | 'reviewed' | 'approval' | 'acceptance' | 'submitted' | 'done' | 'per_offering';
@@ -37281,6 +37288,16 @@ export type ProjectUsageReport = {
      * ProjectIdentifier string e.g. "aiproject.brics"
      */
     project: string;
+    /**
+     * The unit of the usage figures. Absent from a cached report from before units, whose figures have 3600 counts to the unit.
+     */
+    usage_unit?: UsageUnit;
+    /**
+     * component_name → its unit. A component that is not listed is in usage_unit.
+     */
+    component_units?: {
+        [key: string]: UsageUnit;
+    };
     /**
      * "YYYY-MM-DD" → DailyProjectUsageReportJson
      */
@@ -52111,6 +52128,17 @@ export type UsageTimeseriesBucket = {
     readonly usage_terminated: number;
 };
 
+export type UsageUnit = {
+    /**
+     * e.g. "NHR", "GPUHR" or "GBP"
+     */
+    name: string;
+    /**
+     * How many counts (the seconds of a Usage) make one unit: 3600 for a unit of time, 1000000 for a currency.
+     */
+    counts_per_unit: number;
+};
+
 export type User = {
     readonly url: string;
     readonly uuid: string;
@@ -53683,6 +53711,28 @@ export type WebHookRequest = {
     event_groups?: Array<EventGroupsEnum>;
     destination_url: string;
     content_type?: WebHookContentTypeEnum;
+};
+
+export type WebPushKeysRequest = {
+    p256dh: string;
+    auth: string;
+};
+
+export type WebPushSubscribeRequest = {
+    endpoint: string;
+    keys: WebPushKeysRequest;
+    user_agent?: string;
+};
+
+export type WebPushSubscription = {
+    readonly uuid: string;
+    readonly endpoint: string;
+    readonly created: string;
+    readonly last_seen_at: string;
+};
+
+export type WebPushUnsubscribeRequest = {
+    endpoint: string;
 };
 
 export type WebShellTicket = {
@@ -56369,6 +56419,7 @@ export type ConstanceSettingsRequestForm = {
     ONBOARDING_DNB_TOKEN_URL?: string;
     ONBOARDING_DNB_CLIENT_ID?: string;
     ONBOARDING_DNB_CLIENT_SECRET?: string;
+    OS_NOTIFICATIONS_ENABLED?: boolean;
     DEACTIVATE_USER_IF_NO_ROLES?: boolean;
     INVITATION_DISABLE_MULTIPLE_ROLES?: boolean;
     ONLY_ONE_PROJECT_MANAGER?: boolean;
@@ -56752,6 +56803,7 @@ export type ConstanceSettingsRequestMultipart = {
     ONBOARDING_DNB_TOKEN_URL?: string;
     ONBOARDING_DNB_CLIENT_ID?: string;
     ONBOARDING_DNB_CLIENT_SECRET?: string;
+    OS_NOTIFICATIONS_ENABLED?: boolean;
     DEACTIVATE_USER_IF_NO_ROLES?: boolean;
     INVITATION_DISABLE_MULTIPLE_ROLES?: boolean;
     ONLY_ONE_PROJECT_MANAGER?: boolean;
@@ -124923,6 +124975,56 @@ export type OrganizationGroupsUpdateResponses = {
 };
 
 export type OrganizationGroupsUpdateResponse = OrganizationGroupsUpdateResponses[keyof OrganizationGroupsUpdateResponses];
+
+export type OsNotificationsConfigRetrieveData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/os-notifications/config/';
+};
+
+export type OsNotificationsConfigRetrieveResponses = {
+    200: OsNotificationConfig;
+};
+
+export type OsNotificationsConfigRetrieveResponse = OsNotificationsConfigRetrieveResponses[keyof OsNotificationsConfigRetrieveResponses];
+
+export type OsNotificationsSubscriptionsCreateData = {
+    body: WebPushSubscribeRequest;
+    path?: never;
+    query?: never;
+    url: '/api/os-notifications/subscriptions/';
+};
+
+export type OsNotificationsSubscriptionsCreateErrors = {
+    /**
+     * OS notifications are not enabled.
+     */
+    404: unknown;
+};
+
+export type OsNotificationsSubscriptionsCreateResponses = {
+    200: WebPushSubscription;
+    201: WebPushSubscription;
+};
+
+export type OsNotificationsSubscriptionsCreateResponse = OsNotificationsSubscriptionsCreateResponses[keyof OsNotificationsSubscriptionsCreateResponses];
+
+export type OsNotificationsSubscriptionsUnsubscribeData = {
+    body: WebPushUnsubscribeRequest;
+    path?: never;
+    query?: never;
+    url: '/api/os-notifications/subscriptions/unsubscribe/';
+};
+
+export type OsNotificationsSubscriptionsUnsubscribeResponses = {
+    /**
+     * No response body
+     */
+    204: void;
+};
+
+export type OsNotificationsSubscriptionsUnsubscribeResponse = OsNotificationsSubscriptionsUnsubscribeResponses[keyof OsNotificationsSubscriptionsUnsubscribeResponses];
 
 export type OtlpV1MetricsData = {
     body?: {
