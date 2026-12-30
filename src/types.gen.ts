@@ -21368,6 +21368,10 @@ export type MergedPluginOptions = {
      */
     bill_inactive_instances?: boolean;
     /**
+     * Bill GPUs by usage. The GPU model and count are read from pci_passthrough:alias in the server's flavor, for example B200_180G:1. Each model needs a usage component whose type is that name (B200_180G). Stopped servers keep their GPUs and stay billed for them, whatever bill_inactive_instances says; offloaded servers do not.
+     */
+    bill_flavor_gpus?: boolean;
+    /**
      * Rancher deployment mode
      */
     deployment_mode?: DeploymentModeEnum;
@@ -21914,6 +21918,10 @@ export type MergedPluginOptionsRequest = {
      * Bill the cores, RAM and other compute of instances that are not running (SHUTOFF, SUSPENDED, SHELVED, SHELVED_OFFLOADED) under usage-based billing (default: true). Storage is billed either way.
      */
     bill_inactive_instances?: boolean;
+    /**
+     * Bill GPUs by usage. The GPU model and count are read from pci_passthrough:alias in the server's flavor, for example B200_180G:1. Each model needs a usage component whose type is that name (B200_180G). Stopped servers keep their GPUs and stay billed for them, whatever bill_inactive_instances says; offloaded servers do not.
+     */
+    bill_flavor_gpus?: boolean;
     /**
      * Rancher deployment mode
      */
@@ -26175,6 +26183,13 @@ export type OfferingPauseRequest = {
     paused_reason?: string;
 };
 
+export type OfferingPciAliases = {
+    /**
+     * PCI device aliases, such as GPU models, that flavors of the offering's cloud request.
+     */
+    readonly pci_aliases: Array<string>;
+};
+
 export type OfferingPermission = {
     readonly url: string;
     /**
@@ -28030,6 +28045,12 @@ export type OpenStackFlavor = {
      * Root disk size in MiB
      */
     disk: number;
+    /**
+     * Number of PCI devices, such as GPUs, by alias.
+     */
+    readonly pci_aliases: {
+        [key: string]: number;
+    };
     backend_id: string;
     readonly display_name: string;
 };
@@ -48171,6 +48192,24 @@ export type SendNotificationResponse = {
 
 export type SentimentEnum = 'positive' | 'negative' | 'idea';
 
+export type ServerComponentUsage = {
+    readonly uuid: string;
+    /**
+     * Server ID in Nova.
+     */
+    readonly server_id: string;
+    /**
+     * Name of the server when it was last billed.
+     */
+    readonly server_name: string;
+    readonly usage: string;
+    readonly resource_uuid: string;
+    readonly plan_uuid: string | null;
+    readonly component_type: string;
+    readonly measured_unit: string;
+    readonly billing_period: string;
+};
+
 export type ServerInfo = {
     auth_url: string;
     identity_api_version: string;
@@ -58635,7 +58674,7 @@ export type OpenStackBackupFieldEnum = 'access_url' | 'backend_id' | 'created' |
 
 export type ExternalNetworkFieldEnum = 'backend_id' | 'description' | 'is_default' | 'is_shared' | 'name' | 'settings' | 'status' | 'subnets' | 'url' | 'uuid';
 
-export type OpenStackFlavorFieldEnum = 'backend_id' | 'cores' | 'disk' | 'display_name' | 'name' | 'ram' | 'settings' | 'url' | 'uuid';
+export type OpenStackFlavorFieldEnum = 'backend_id' | 'cores' | 'disk' | 'display_name' | 'name' | 'pci_aliases' | 'ram' | 'settings' | 'url' | 'uuid';
 
 export type OpenStackFlavorOEnum = '-cores' | '-disk' | '-ram' | 'cores' | 'disk' | 'ram';
 
@@ -87365,6 +87404,121 @@ export type MarketplaceOpenstackInstanceMetricsUpdateNowResponses = {
 };
 
 export type MarketplaceOpenstackInstanceMetricsUpdateNowResponse = MarketplaceOpenstackInstanceMetricsUpdateNowResponses[keyof MarketplaceOpenstackInstanceMetricsUpdateNowResponses];
+
+export type MarketplaceOpenstackOfferingPciAliasesRetrieveData = {
+    body?: never;
+    path: {
+        uuid: string;
+    };
+    query?: never;
+    url: '/api/marketplace-openstack-offering-pci-aliases/{uuid}/';
+};
+
+export type MarketplaceOpenstackOfferingPciAliasesRetrieveResponses = {
+    200: OfferingPciAliases;
+};
+
+export type MarketplaceOpenstackOfferingPciAliasesRetrieveResponse = MarketplaceOpenstackOfferingPciAliasesRetrieveResponses[keyof MarketplaceOpenstackOfferingPciAliasesRetrieveResponses];
+
+export type MarketplaceOpenstackServerUsagesListData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Billing period month
+         */
+        billing_period_month?: number;
+        /**
+         * Billing period year
+         */
+        billing_period_year?: number;
+        /**
+         * Component type
+         */
+        component_type?: string;
+        /**
+         * A page number within the paginated result set.
+         */
+        page?: number;
+        /**
+         * Number of results to return per page.
+         */
+        page_size?: number;
+        /**
+         * Plan UUID
+         */
+        plan_uuid?: string;
+        /**
+         * Resource UUID
+         */
+        resource_uuid?: string;
+    };
+    url: '/api/marketplace-openstack-server-usages/';
+};
+
+export type MarketplaceOpenstackServerUsagesListResponses = {
+    200: Array<ServerComponentUsage>;
+};
+
+export type MarketplaceOpenstackServerUsagesListResponse = MarketplaceOpenstackServerUsagesListResponses[keyof MarketplaceOpenstackServerUsagesListResponses];
+
+export type MarketplaceOpenstackServerUsagesCountData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Billing period month
+         */
+        billing_period_month?: number;
+        /**
+         * Billing period year
+         */
+        billing_period_year?: number;
+        /**
+         * Component type
+         */
+        component_type?: string;
+        /**
+         * A page number within the paginated result set.
+         */
+        page?: number;
+        /**
+         * Number of results to return per page.
+         */
+        page_size?: number;
+        /**
+         * Plan UUID
+         */
+        plan_uuid?: string;
+        /**
+         * Resource UUID
+         */
+        resource_uuid?: string;
+    };
+    url: '/api/marketplace-openstack-server-usages/';
+};
+
+export type MarketplaceOpenstackServerUsagesCountResponses = {
+    /**
+     * No response body
+     */
+    200: unknown;
+};
+
+export type MarketplaceOpenstackServerUsagesRetrieveData = {
+    body?: never;
+    path: {
+        uuid: string;
+    };
+    query?: never;
+    url: '/api/marketplace-openstack-server-usages/{uuid}/';
+};
+
+export type MarketplaceOpenstackServerUsagesRetrieveResponses = {
+    200: ServerComponentUsage;
+};
+
+export type MarketplaceOpenstackServerUsagesRetrieveResponse = MarketplaceOpenstackServerUsagesRetrieveResponses[keyof MarketplaceOpenstackServerUsagesRetrieveResponses];
 
 export type MarketplaceOrdersListData = {
     body?: never;
