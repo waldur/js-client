@@ -5604,6 +5604,10 @@ export type CallProposalFieldConfig = {
      * How many pages a supporting document in PDF may have, checked when it is attached and when the proposal is submitted. Empty sets no limit; documents in other formats are not counted.
      */
     supporting_documents_max_pdf_pages?: number | null;
+    /**
+     * The call's own labels. A change touches only the labels it names; a blank one returns the field to the default label.
+     */
+    labels?: ProposalFieldLabels;
 };
 
 export type CallProposalFieldConfigRequest = {
@@ -5624,6 +5628,10 @@ export type CallProposalFieldConfigRequest = {
      * How many pages a supporting document in PDF may have, checked when it is attached and when the proposal is submitted. Empty sets no limit; documents in other formats are not counted.
      */
     supporting_documents_max_pdf_pages?: number | null;
+    /**
+     * The call's own labels. A change touches only the labels it names; a blank one returns the field to the default label.
+     */
+    labels?: ProposalFieldLabelsRequest;
 };
 
 export type CallProposalRole = {
@@ -37728,6 +37736,26 @@ export type ProposalDocumentationRequest = {
 export type ProposalFeedbackRequest = {
     proposal_uuid: string;
     feedback: string;
+};
+
+export type ProposalFieldLabels = {
+    name?: string;
+    project_summary?: string;
+    description?: string;
+    science_fields?: string;
+    supporting_documentation?: string;
+    contact_emails?: string;
+    panel?: string;
+};
+
+export type ProposalFieldLabelsRequest = {
+    name?: string;
+    project_summary?: string;
+    description?: string;
+    science_fields?: string;
+    supporting_documentation?: string;
+    contact_emails?: string;
+    panel?: string;
 };
 
 export type ProposalFieldMetadata = {
