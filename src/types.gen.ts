@@ -9366,7 +9366,7 @@ export type ConstanceSettings = {
     ONBOARDING_DNB_TOKEN_URL?: string;
     ONBOARDING_DNB_CLIENT_ID?: string;
     ONBOARDING_DNB_CLIENT_SECRET?: string;
-    OS_NOTIFICATIONS_ENABLED?: boolean;
+    PUSH_NOTIFICATIONS_ENABLED?: boolean;
     DEACTIVATE_USER_IF_NO_ROLES?: boolean;
     INVITATION_DISABLE_MULTIPLE_ROLES?: boolean;
     ONLY_ONE_PROJECT_MANAGER?: boolean;
@@ -9750,7 +9750,7 @@ export type ConstanceSettingsRequest = {
     ONBOARDING_DNB_TOKEN_URL?: string;
     ONBOARDING_DNB_CLIENT_ID?: string;
     ONBOARDING_DNB_CLIENT_SECRET?: string;
-    OS_NOTIFICATIONS_ENABLED?: boolean;
+    PUSH_NOTIFICATIONS_ENABLED?: boolean;
     DEACTIVATE_USER_IF_NO_ROLES?: boolean;
     INVITATION_DISABLE_MULTIPLE_ROLES?: boolean;
     ONLY_ONE_PROJECT_MANAGER?: boolean;
@@ -24349,6 +24349,10 @@ export type NotificationPreviewDraftRequest = {
     mail_type?: string;
     variant?: string;
     /**
+     * The event of a mail sent without a rule, as the workflow description names it in `always_sent`. Tells apart the mails that share a mail type; `mail_type` and `variant` choose among those one event sends.
+     */
+    event?: string;
+    /**
      * A round of the call whose schedule gives the example deadline; the latest round by default.
      */
     round?: string | null;
@@ -24368,6 +24372,10 @@ export type NotificationPreviewSendRequest = {
     days_before?: number;
     mail_type?: string;
     variant?: string;
+    /**
+     * The event of a mail sent without a rule, as the workflow description names it in `always_sent`. Tells apart the mails that share a mail type; `mail_type` and `variant` choose among those one event sends.
+     */
+    event?: string;
     /**
      * A round of the call whose schedule gives the example deadline; the latest round by default.
      */
@@ -56486,7 +56494,7 @@ export type ConstanceSettingsRequestForm = {
     ONBOARDING_DNB_TOKEN_URL?: string;
     ONBOARDING_DNB_CLIENT_ID?: string;
     ONBOARDING_DNB_CLIENT_SECRET?: string;
-    OS_NOTIFICATIONS_ENABLED?: boolean;
+    PUSH_NOTIFICATIONS_ENABLED?: boolean;
     DEACTIVATE_USER_IF_NO_ROLES?: boolean;
     INVITATION_DISABLE_MULTIPLE_ROLES?: boolean;
     ONLY_ONE_PROJECT_MANAGER?: boolean;
@@ -56870,7 +56878,7 @@ export type ConstanceSettingsRequestMultipart = {
     ONBOARDING_DNB_TOKEN_URL?: string;
     ONBOARDING_DNB_CLIENT_ID?: string;
     ONBOARDING_DNB_CLIENT_SECRET?: string;
-    OS_NOTIFICATIONS_ENABLED?: boolean;
+    PUSH_NOTIFICATIONS_ENABLED?: boolean;
     DEACTIVATE_USER_IF_NO_ROLES?: boolean;
     INVITATION_DISABLE_MULTIPLE_ROLES?: boolean;
     ONLY_ONE_PROJECT_MANAGER?: boolean;
@@ -133656,6 +133664,10 @@ export type ProposalProtectedCallsNotificationPreviewRetrieveData = {
     };
     query?: {
         days_before?: number;
+        /**
+         * The event of a mail sent without a rule, as the workflow description names it in `always_sent`. Tells apart the mails that share a mail type; `mail_type` and `variant` choose among those one event sends.
+         */
+        event?: string;
         mail_type?: string;
         recipient?: RecipientEnum;
         /**

@@ -37486,7 +37486,7 @@ export const proposalProtectedCallsNotificationOverridesUpdate = <ThrowOnError e
 /**
  * Preview a mail of the call
  *
- * The mail a notification rule's cell -- step, trigger and recipient -- or a mail type would send, rendered with the real templates and the call's own wording, on a synthetic proposal of the call: subject, text and HTML. Nothing is sent or kept, and no real person is named. For those who configure the call, staff and support.
+ * The mail a notification rule's cell -- step, trigger and recipient -- a mail sent without a rule, or a mail type would send, rendered with the real templates and the call's own wording, on a synthetic proposal of the call: subject, text and HTML. Nothing is sent or kept, and no real person is named. For those who configure the call, staff and support.
  */
 export const proposalProtectedCallsNotificationPreviewRetrieve = <ThrowOnError extends boolean = true>(options: Options<ProposalProtectedCallsNotificationPreviewRetrieveData, ThrowOnError>) => (options.client ?? client).get<ProposalProtectedCallsNotificationPreviewRetrieveResponses, unknown, ThrowOnError>({
     security: [
