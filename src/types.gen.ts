@@ -10846,6 +10846,18 @@ export type Customer = {
      * When enabled, project invitations are sent and can be accepted before the project's start date. Turning this on sends invitations that are already waiting. Turning it off does not withdraw invitations already sent. Resource orders still wait for the start date. An invitation sent early stays valid until the invitation lifetime has passed after the start date.
      */
     allow_project_invitations_before_start?: boolean;
+    /**
+     * Every quarter, the people who may remove members of a project confirm who still belongs to it. A project's own setting wins.
+     */
+    membership_review_enabled?: boolean;
+    /**
+     * Show a due membership review as a pop-up when a reviewer opens the project, once per session.
+     */
+    membership_review_popup?: boolean;
+    /**
+     * Email reviewers when a membership review is due and when it is overdue.
+     */
+    membership_review_emails?: boolean;
     user_email_patterns?: Array<string>;
     user_affiliations?: Array<string>;
     user_identity_sources?: Array<string>;
@@ -11282,6 +11294,36 @@ export type CustomerMemberSummary = {
     average_members_per_org: number;
 };
 
+export type CustomerMembershipReview = {
+    /**
+     * Every quarter, the people who may remove members of a project confirm who still belongs to it. A project's own setting wins.
+     */
+    membership_review_enabled?: boolean;
+    /**
+     * Show a due membership review as a pop-up when a reviewer opens the project, once per session.
+     */
+    membership_review_popup?: boolean;
+    /**
+     * Email reviewers when a membership review is due and when it is overdue.
+     */
+    membership_review_emails?: boolean;
+};
+
+export type CustomerMembershipReviewRequest = {
+    /**
+     * Every quarter, the people who may remove members of a project confirm who still belongs to it. A project's own setting wins.
+     */
+    membership_review_enabled?: boolean;
+    /**
+     * Show a due membership review as a pop-up when a reviewer opens the project, once per session.
+     */
+    membership_review_popup?: boolean;
+    /**
+     * Email reviewers when a membership review is due and when it is overdue.
+     */
+    membership_review_emails?: boolean;
+};
+
 export type CustomerOecdCodeStats = {
     /**
      * Name from the record
@@ -11346,6 +11388,14 @@ export type CustomerPermissionReview = {
     readonly is_pending: boolean;
     readonly created: string;
     readonly closed: string | null;
+    /**
+     * Who was on the team when the review was completed.
+     */
+    readonly confirmed_members: Array<ReviewedMember>;
+    /**
+     * Who lost their role while the review was open.
+     */
+    readonly removed_members: Array<ReviewedMember>;
     readonly customer_uuid: string;
     readonly customer_name: string;
 };
@@ -11401,6 +11451,18 @@ export type CustomerRequest = {
      * When enabled, project invitations are sent and can be accepted before the project's start date. Turning this on sends invitations that are already waiting. Turning it off does not withdraw invitations already sent. Resource orders still wait for the start date. An invitation sent early stays valid until the invitation lifetime has passed after the start date.
      */
     allow_project_invitations_before_start?: boolean;
+    /**
+     * Every quarter, the people who may remove members of a project confirm who still belongs to it. A project's own setting wins.
+     */
+    membership_review_enabled?: boolean;
+    /**
+     * Show a due membership review as a pop-up when a reviewer opens the project, once per session.
+     */
+    membership_review_popup?: boolean;
+    /**
+     * Email reviewers when a membership review is due and when it is overdue.
+     */
+    membership_review_emails?: boolean;
     user_email_patterns?: Array<string>;
     user_affiliations?: Array<string>;
     user_identity_sources?: Array<string>;
@@ -29960,7 +30022,6 @@ export type OpenStackTenantRequest = {
      * Volume type name to use when creating volumes.
      */
     default_volume_type_name?: string;
-    security_groups?: Array<OpenStackTenantSecurityGroupRequest>;
     skip_creation_of_default_subnet?: boolean;
     skip_creation_of_default_router?: boolean;
 };
@@ -32514,6 +32575,18 @@ export type PatchedCustomerRequest = {
      * When enabled, project invitations are sent and can be accepted before the project's start date. Turning this on sends invitations that are already waiting. Turning it off does not withdraw invitations already sent. Resource orders still wait for the start date. An invitation sent early stays valid until the invitation lifetime has passed after the start date.
      */
     allow_project_invitations_before_start?: boolean;
+    /**
+     * Every quarter, the people who may remove members of a project confirm who still belongs to it. A project's own setting wins.
+     */
+    membership_review_enabled?: boolean;
+    /**
+     * Show a due membership review as a pop-up when a reviewer opens the project, once per session.
+     */
+    membership_review_popup?: boolean;
+    /**
+     * Email reviewers when a membership review is due and when it is overdue.
+     */
+    membership_review_emails?: boolean;
     user_email_patterns?: Array<string>;
     user_affiliations?: Array<string>;
     user_identity_sources?: Array<string>;
@@ -33742,7 +33815,6 @@ export type PatchedOpenStackTenantRequest = {
      * Volume type name to use when creating volumes.
      */
     default_volume_type_name?: string;
-    security_groups?: Array<OpenStackTenantSecurityGroupRequest>;
     skip_creation_of_default_subnet?: boolean;
     skip_creation_of_default_router?: boolean;
 };
@@ -33912,6 +33984,10 @@ export type PatchedProjectRequest = {
     end_date?: string | null;
     oecd_fos_2007_code?: OecdFos2007CodeEnum | BlankEnum | NullEnum | null;
     is_industry?: boolean;
+    /**
+     * Review project members every quarter. Empty follows the organization.
+     */
+    membership_review_enabled?: boolean | null;
     image?: Blob | File | null;
     /**
      * Project type
@@ -34097,7 +34173,6 @@ export type PatchedProtectedCallRequest = {
      * Name given to the project an accepted proposal creates. Placeholders: {proposal_name}, {proposal_slug}, {call_prefix}, {call_slug}, {call_name}, {round_start}, {round_slug}, {org_slug}, {year}. Empty means {call_prefix} - {round_start} - {proposal_name}.
      */
     project_name_template?: string | null;
-    created_by?: string | null;
     reference_code?: string;
     /**
      * Compliance checklist that proposals must complete before submission
@@ -36386,6 +36461,14 @@ export type Project = {
      */
     readonly oecd_fos_2007_label: string;
     is_industry?: boolean;
+    /**
+     * Review project members every quarter. Empty follows the organization.
+     */
+    membership_review_enabled?: boolean | null;
+    /**
+     * The organization's setting, followed while the project's own is empty.
+     */
+    readonly customer_membership_review_enabled: boolean;
     image?: string | null;
     /**
      * Maximum number of service accounts allowed
@@ -37017,8 +37100,24 @@ export type ProjectPermissionReview = {
     readonly is_pending: boolean;
     readonly created: string;
     readonly closed: string | null;
+    /**
+     * Who was on the team when the review was completed.
+     */
+    readonly confirmed_members: Array<ReviewedMember>;
+    /**
+     * Who lost their role while the review was open.
+     */
+    readonly removed_members: Array<ReviewedMember>;
     readonly project_uuid: string;
     readonly project_name: string;
+    /**
+     * Still pending a month after it opened. From then on it also reaches the people in the organization who may remove members.
+     */
+    readonly is_overdue: boolean;
+    /**
+     * Whether the organization shows the review as a pop-up.
+     */
+    readonly show_popup: boolean;
 };
 
 export type ProjectPosixGroup = {
@@ -37093,6 +37192,10 @@ export type ProjectRequest = {
     end_date?: string | null;
     oecd_fos_2007_code?: OecdFos2007CodeEnum | BlankEnum | NullEnum | null;
     is_industry?: boolean;
+    /**
+     * Review project members every quarter. Empty follows the organization.
+     */
+    membership_review_enabled?: boolean | null;
     image?: Blob | File | null;
     /**
      * Project type
@@ -45273,6 +45376,12 @@ export type ReviewSubmitRequest = {
      * Reviewer confirmed absence of conflict of interest with this proposal.
      */
     coi_confirmed?: boolean;
+};
+
+export type ReviewedMember = {
+    readonly uuid: string;
+    readonly full_name: string;
+    readonly email: string;
 };
 
 export type ReviewerAffiliation = {
@@ -55183,6 +55292,18 @@ export type CustomerRequestForm = {
      * When enabled, project invitations are sent and can be accepted before the project's start date. Turning this on sends invitations that are already waiting. Turning it off does not withdraw invitations already sent. Resource orders still wait for the start date. An invitation sent early stays valid until the invitation lifetime has passed after the start date.
      */
     allow_project_invitations_before_start?: boolean;
+    /**
+     * Every quarter, the people who may remove members of a project confirm who still belongs to it. A project's own setting wins.
+     */
+    membership_review_enabled?: boolean;
+    /**
+     * Show a due membership review as a pop-up when a reviewer opens the project, once per session.
+     */
+    membership_review_popup?: boolean;
+    /**
+     * Email reviewers when a membership review is due and when it is overdue.
+     */
+    membership_review_emails?: boolean;
     user_email_patterns?: Array<string>;
     user_affiliations?: Array<string>;
     user_identity_sources?: Array<string>;
@@ -55300,6 +55421,18 @@ export type CustomerRequestMultipart = {
      * When enabled, project invitations are sent and can be accepted before the project's start date. Turning this on sends invitations that are already waiting. Turning it off does not withdraw invitations already sent. Resource orders still wait for the start date. An invitation sent early stays valid until the invitation lifetime has passed after the start date.
      */
     allow_project_invitations_before_start?: boolean;
+    /**
+     * Every quarter, the people who may remove members of a project confirm who still belongs to it. A project's own setting wins.
+     */
+    membership_review_enabled?: boolean;
+    /**
+     * Show a due membership review as a pop-up when a reviewer opens the project, once per session.
+     */
+    membership_review_popup?: boolean;
+    /**
+     * Email reviewers when a membership review is due and when it is overdue.
+     */
+    membership_review_emails?: boolean;
     user_email_patterns?: Array<string>;
     user_affiliations?: Array<string>;
     user_identity_sources?: Array<string>;
@@ -55417,6 +55550,18 @@ export type PatchedCustomerRequestForm = {
      * When enabled, project invitations are sent and can be accepted before the project's start date. Turning this on sends invitations that are already waiting. Turning it off does not withdraw invitations already sent. Resource orders still wait for the start date. An invitation sent early stays valid until the invitation lifetime has passed after the start date.
      */
     allow_project_invitations_before_start?: boolean;
+    /**
+     * Every quarter, the people who may remove members of a project confirm who still belongs to it. A project's own setting wins.
+     */
+    membership_review_enabled?: boolean;
+    /**
+     * Show a due membership review as a pop-up when a reviewer opens the project, once per session.
+     */
+    membership_review_popup?: boolean;
+    /**
+     * Email reviewers when a membership review is due and when it is overdue.
+     */
+    membership_review_emails?: boolean;
     user_email_patterns?: Array<string>;
     user_affiliations?: Array<string>;
     user_identity_sources?: Array<string>;
@@ -55534,6 +55679,18 @@ export type PatchedCustomerRequestMultipart = {
      * When enabled, project invitations are sent and can be accepted before the project's start date. Turning this on sends invitations that are already waiting. Turning it off does not withdraw invitations already sent. Resource orders still wait for the start date. An invitation sent early stays valid until the invitation lifetime has passed after the start date.
      */
     allow_project_invitations_before_start?: boolean;
+    /**
+     * Every quarter, the people who may remove members of a project confirm who still belongs to it. A project's own setting wins.
+     */
+    membership_review_enabled?: boolean;
+    /**
+     * Show a due membership review as a pop-up when a reviewer opens the project, once per session.
+     */
+    membership_review_popup?: boolean;
+    /**
+     * Email reviewers when a membership review is due and when it is overdue.
+     */
+    membership_review_emails?: boolean;
     user_email_patterns?: Array<string>;
     user_affiliations?: Array<string>;
     user_identity_sources?: Array<string>;
@@ -56179,6 +56336,10 @@ export type ProjectRequestForm = {
     end_date?: string | null;
     oecd_fos_2007_code?: OecdFos2007CodeEnum | BlankEnum | NullEnum | null;
     is_industry?: boolean;
+    /**
+     * Review project members every quarter. Empty follows the organization.
+     */
+    membership_review_enabled?: boolean | null;
     image?: Blob | File | null;
     /**
      * Project type
@@ -56240,6 +56401,10 @@ export type ProjectRequestMultipart = {
     end_date?: string | null;
     oecd_fos_2007_code?: OecdFos2007CodeEnum | BlankEnum | NullEnum | null;
     is_industry?: boolean;
+    /**
+     * Review project members every quarter. Empty follows the organization.
+     */
+    membership_review_enabled?: boolean | null;
     image?: Blob | File | null;
     /**
      * Project type
@@ -56297,6 +56462,10 @@ export type PatchedProjectRequestForm = {
     end_date?: string | null;
     oecd_fos_2007_code?: OecdFos2007CodeEnum | BlankEnum | NullEnum | null;
     is_industry?: boolean;
+    /**
+     * Review project members every quarter. Empty follows the organization.
+     */
+    membership_review_enabled?: boolean | null;
     image?: Blob | File | null;
     /**
      * Project type
@@ -56354,6 +56523,10 @@ export type PatchedProjectRequestMultipart = {
     end_date?: string | null;
     oecd_fos_2007_code?: OecdFos2007CodeEnum | BlankEnum | NullEnum | null;
     is_industry?: boolean;
+    /**
+     * Review project members every quarter. Empty follows the organization.
+     */
+    membership_review_enabled?: boolean | null;
     image?: Blob | File | null;
     /**
      * Project type
@@ -57635,7 +57808,6 @@ export type PatchedProtectedCallRequestForm = {
      * Name given to the project an accepted proposal creates. Placeholders: {proposal_name}, {proposal_slug}, {call_prefix}, {call_slug}, {call_name}, {round_start}, {round_slug}, {org_slug}, {year}. Empty means {call_prefix} - {round_start} - {proposal_name}.
      */
     project_name_template?: string | null;
-    created_by?: string | null;
     reference_code?: string;
     /**
      * Compliance checklist that proposals must complete before submission
@@ -57825,7 +57997,6 @@ export type PatchedProtectedCallRequestMultipart = {
      * Name given to the project an accepted proposal creates. Placeholders: {proposal_name}, {proposal_slug}, {call_prefix}, {call_slug}, {call_name}, {round_start}, {round_slug}, {org_slug}, {year}. Empty means {call_prefix} - {round_start} - {proposal_name}.
      */
     project_name_template?: string | null;
-    created_by?: string | null;
     reference_code?: string;
     /**
      * Compliance checklist that proposals must complete before submission
@@ -58480,7 +58651,7 @@ export type CustomerPermissionReviewOEnum = '-closed' | '-created' | 'closed' | 
 
 export type CustomerQuotasQuotaNameEnum = 'estimated_price' | 'nc_resource_count' | 'os_cpu_count' | 'os_ram_size' | 'os_storage_size' | 'vpc_cpu_count' | 'vpc_floating_ip_count' | 'vpc_instance_count' | 'vpc_ram_size' | 'vpc_storage_size';
 
-export type CustomerFieldEnum = 'abbreviation' | 'access_subnets' | 'accounting_start_date' | 'address' | 'agreement_number' | 'allow_project_invitations_before_start' | 'apartment_nr' | 'archived' | 'backend_id' | 'bank_account' | 'bank_name' | 'billing_price_estimate' | 'blocked' | 'call_managing_organization_uuid' | 'city' | 'contact_details' | 'country' | 'country_name' | 'created' | 'customer_credit' | 'customer_unallocated_credit' | 'default_affiliations' | 'default_tax_percent' | 'description' | 'display_billing_info_in_projects' | 'display_name' | 'domain' | 'email' | 'grace_period_days' | 'has_active_helpdesk' | 'has_affiliate_links' | 'homepage' | 'house_nr' | 'household' | 'image' | 'invoice_emails' | 'is_private_person' | 'is_service_provider' | 'is_service_provider_manager_only' | 'latitude' | 'longitude' | 'max_service_accounts' | 'name' | 'native_name' | 'notification_emails' | 'organization_groups' | 'parish' | 'payment_profiles' | 'phone_number' | 'postal' | 'project_billing_visibility' | 'project_metadata_checklist' | 'project_slug_template' | 'projects_count' | 'registration_code' | 'service_provider' | 'service_provider_uuid' | 'slug' | 'sponsor_number' | 'state' | 'street' | 'url' | 'user_affiliations' | 'user_assurance_levels' | 'user_email_patterns' | 'user_identity_sources' | 'user_nationalities' | 'user_organization_types' | 'users_count' | 'uuid' | 'vat_code' | 'vat_code_verified' | 'vat_percent' | 'vat_rule';
+export type CustomerFieldEnum = 'abbreviation' | 'access_subnets' | 'accounting_start_date' | 'address' | 'agreement_number' | 'allow_project_invitations_before_start' | 'apartment_nr' | 'archived' | 'backend_id' | 'bank_account' | 'bank_name' | 'billing_price_estimate' | 'blocked' | 'call_managing_organization_uuid' | 'city' | 'contact_details' | 'country' | 'country_name' | 'created' | 'customer_credit' | 'customer_unallocated_credit' | 'default_affiliations' | 'default_tax_percent' | 'description' | 'display_billing_info_in_projects' | 'display_name' | 'domain' | 'email' | 'grace_period_days' | 'has_active_helpdesk' | 'has_affiliate_links' | 'homepage' | 'house_nr' | 'household' | 'image' | 'invoice_emails' | 'is_private_person' | 'is_service_provider' | 'is_service_provider_manager_only' | 'latitude' | 'longitude' | 'max_service_accounts' | 'membership_review_emails' | 'membership_review_enabled' | 'membership_review_popup' | 'name' | 'native_name' | 'notification_emails' | 'organization_groups' | 'parish' | 'payment_profiles' | 'phone_number' | 'postal' | 'project_billing_visibility' | 'project_metadata_checklist' | 'project_slug_template' | 'projects_count' | 'registration_code' | 'service_provider' | 'service_provider_uuid' | 'slug' | 'sponsor_number' | 'state' | 'street' | 'url' | 'user_affiliations' | 'user_assurance_levels' | 'user_email_patterns' | 'user_identity_sources' | 'user_nationalities' | 'user_organization_types' | 'users_count' | 'uuid' | 'vat_code' | 'vat_code_verified' | 'vat_percent' | 'vat_rule';
 
 export type CustomerUserFieldEnum = 'email' | 'expiration_time' | 'full_name' | 'image' | 'projects' | 'role_name' | 'url' | 'username' | 'uuid';
 
@@ -58604,7 +58775,7 @@ export type ProviderOfferingCustomerFieldEnum = 'abbreviation' | 'email' | 'name
 
 export type OfferingDependentChangeEnum = 'offering_withdrawn' | 'offering_deleted' | 'offering_team_dropped' | 'plan_archived' | 'plan_deleted' | 'component_removed' | 'component_changed';
 
-export type ProjectFieldEnum = 'affiliation' | 'affiliation_code' | 'affiliation_name' | 'affiliation_uuid' | 'awarded_proposal' | 'backend_id' | 'billing_price_estimate' | 'created' | 'customer' | 'customer_abbreviation' | 'customer_display_billing_info_in_projects' | 'customer_grace_period_days' | 'customer_name' | 'customer_native_name' | 'customer_project_billing_visibility' | 'customer_slug' | 'customer_uuid' | 'description' | 'effective_end_date' | 'end_date' | 'end_date_requested_by' | 'end_date_updated_at' | 'grace_period_days' | 'has_metrics' | 'image' | 'is_in_grace_period' | 'is_industry' | 'is_removed' | 'kind' | 'marketplace_resource_count' | 'max_service_accounts' | 'name' | 'oecd_fos_2007_code' | 'oecd_fos_2007_label' | 'project_credit' | 'project_metadata' | 'resources_count' | 'science_domain_code' | 'science_domain_name' | 'science_domain_uuid' | 'science_sub_domain' | 'science_sub_domain_code' | 'science_sub_domain_name' | 'slug' | 'staff_notes' | 'start_date' | 'team' | 'termination_metadata' | 'type' | 'type_name' | 'type_uuid' | 'url' | 'user_affiliations' | 'user_assurance_levels' | 'user_email_patterns' | 'user_identity_sources' | 'user_nationalities' | 'user_organization_types' | 'uuid';
+export type ProjectFieldEnum = 'affiliation' | 'affiliation_code' | 'affiliation_name' | 'affiliation_uuid' | 'awarded_proposal' | 'backend_id' | 'billing_price_estimate' | 'created' | 'customer' | 'customer_abbreviation' | 'customer_display_billing_info_in_projects' | 'customer_grace_period_days' | 'customer_membership_review_enabled' | 'customer_name' | 'customer_native_name' | 'customer_project_billing_visibility' | 'customer_slug' | 'customer_uuid' | 'description' | 'effective_end_date' | 'end_date' | 'end_date_requested_by' | 'end_date_updated_at' | 'grace_period_days' | 'has_metrics' | 'image' | 'is_in_grace_period' | 'is_industry' | 'is_removed' | 'kind' | 'marketplace_resource_count' | 'max_service_accounts' | 'membership_review_enabled' | 'name' | 'oecd_fos_2007_code' | 'oecd_fos_2007_label' | 'project_credit' | 'project_metadata' | 'resources_count' | 'science_domain_code' | 'science_domain_name' | 'science_domain_uuid' | 'science_sub_domain' | 'science_sub_domain_code' | 'science_sub_domain_name' | 'slug' | 'staff_notes' | 'start_date' | 'team' | 'termination_metadata' | 'type' | 'type_name' | 'type_uuid' | 'url' | 'user_affiliations' | 'user_assurance_levels' | 'user_email_patterns' | 'user_identity_sources' | 'user_nationalities' | 'user_organization_types' | 'uuid';
 
 export type UserFieldEnum = 'active_isds' | 'address' | 'affiliations' | 'agree_with_policy' | 'agreement_date' | 'attribute_sources' | 'birth_date' | 'can_use_personal_access_tokens' | 'civil_number' | 'cookie_consent' | 'country_of_residence' | 'date_joined' | 'deactivation_reason' | 'description' | 'details' | 'eduperson_assurance' | 'email' | 'first_name' | 'full_name' | 'gender' | 'has_active_session' | 'has_passkey' | 'has_usable_password' | 'identity_provider_fields' | 'identity_provider_label' | 'identity_provider_management_url' | 'identity_provider_name' | 'identity_source' | 'image' | 'ip_address' | 'is_active' | 'is_admin_deactivated' | 'is_identity_manager' | 'is_service_account' | 'is_staff' | 'is_support' | 'job_title' | 'last_name' | 'managed_isds' | 'nationalities' | 'nationality' | 'native_name' | 'notifications_enabled' | 'organization' | 'organization_address' | 'organization_country' | 'organization_registry_code' | 'organization_type' | 'organization_vat_code' | 'passkey_count' | 'permissions' | 'personal_title' | 'phone_number' | 'place_of_birth' | 'preferred_language' | 'primary_gid' | 'registration_method' | 'requested_email' | 'should_protect_user_details' | 'slug' | 'token' | 'token_expires_at' | 'token_lifetime' | 'uid_number' | 'url' | 'username' | 'uuid';
 
@@ -69918,6 +70089,21 @@ export type CustomersListUsersCountResponses = {
      */
     200: unknown;
 };
+
+export type CustomersMembershipReviewData = {
+    body?: CustomerMembershipReviewRequest;
+    path: {
+        uuid: string;
+    };
+    query?: never;
+    url: '/api/customers/{uuid}/membership-review/';
+};
+
+export type CustomersMembershipReviewResponses = {
+    200: CustomerMembershipReview;
+};
+
+export type CustomersMembershipReviewResponse = CustomersMembershipReviewResponses[keyof CustomersMembershipReviewResponses];
 
 export type CustomersProjectDigestConfigRetrieveData = {
     body?: never;
@@ -126544,6 +126730,10 @@ export type ProjectPermissionsReviewsListData = {
     body?: never;
     path?: never;
     query?: {
+        /**
+         * Only the reviews that ask the current user
+         */
+        assigned_to_me?: boolean;
         closed?: string;
         /**
          * Is pending
@@ -126585,6 +126775,10 @@ export type ProjectPermissionsReviewsCountData = {
     body?: never;
     path?: never;
     query?: {
+        /**
+         * Only the reviews that ask the current user
+         */
+        assigned_to_me?: boolean;
         closed?: string;
         /**
          * Is pending
