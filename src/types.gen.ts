@@ -23273,7 +23273,7 @@ export type NamedUuidRequest = {
     uuid: string;
 };
 
-export type NeededEnum = 'contribute' | 'approve' | 'review' | 'complete' | 'assign' | 'decide' | 'respond' | 'accept_award' | 'advance' | 'release_report' | 'confirm_no_coi' | 'answer_assignment' | 'answer_invitation' | 'accept_delegation' | 'submit_changes' | 'write_round_report' | 'open_round_step' | 'complete_round_step' | 'answer_offering_request';
+export type NeededEnum = 'contribute' | 'approve' | 'review' | 'complete' | 'assign' | 'decide' | 'respond' | 'accept_award' | 'advance' | 'set_panel' | 'release_report' | 'confirm_no_coi' | 'answer_assignment' | 'answer_invitation' | 'accept_delegation' | 'submit_changes' | 'write_round_report' | 'open_round_step' | 'complete_round_step' | 'answer_offering_request';
 
 export type NestedAgentProcessor = {
     readonly uuid: string;
