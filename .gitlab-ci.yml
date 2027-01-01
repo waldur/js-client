@@ -4,6 +4,8 @@ include:
   - project: "waldur/waldur-pipelines"
     file: "/templates/utils/verify-generated-artifact.yml"
   - project: "waldur/waldur-pipelines"
+    file: "/templates/test/vulnerability-scan.yml"
+  - project: "waldur/waldur-pipelines"
     file: "/templates/sbom/publish-sboms-to-github-release.yml"
 
 variables:
@@ -76,6 +78,19 @@ Test Node.js usage:
     - npm install --no-audit --no-fund /tmp/waldur-js-client-*.tgz
     - node --input-type=module -e "for (const p of ['', '/client.gen', '/sdk.gen', '/types.gen']) await import('waldur-js-client' + p)"
     - node -e "require('waldur-js-client'); require('waldur-js-client/client.gen')"
+
+Scan dependencies:
+  extends: .Vulnerability scan template
+  stage: codegen
+  cache: []
+  variables:
+    LOCKFILE_PATH: "package-lock.json"
+  rules:
+    - !reference [.Vulnerability scan template, rules]
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      changes:
+        - package-lock.json
+        - .gitlab-ci.yml
 
 # The 8.1.0 client was generated from the 8.0.9 schema — the fetch had silently
 # fallen back — so it contained none of that release's 234 new operations and
