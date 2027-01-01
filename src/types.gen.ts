@@ -1868,6 +1868,19 @@ export type Answer = {
     readonly modified: string;
 };
 
+export type AnswerConflict = {
+    question_uuid: string;
+    /**
+     * The answer as it is now, as the checklist shows it, with who saved it. Null when it was cleared.
+     */
+    existing_answer: Answer | null;
+};
+
+export type AnswerConflictResponse = {
+    detail: string;
+    conflicts: Array<AnswerConflict>;
+};
+
 export type AnswerFileUploadRequest = {
     /**
      * The FILE or MULTIPLE_FILES question the file answers.
@@ -15491,6 +15504,15 @@ export type ExecuteActionResponse = {
 export type ExecutionModeEnum = 'production' | 'emulator';
 
 export type ExecutionStateEnum = 'Scheduled' | 'Processing' | 'OK' | 'Erred';
+
+export type ExpectedProjectDetailsRequest = {
+    name?: string;
+    description?: string;
+    project_summary?: string;
+    science_fields?: Array<ProposalScienceFieldRequest>;
+    requested_duration_months?: number | null;
+    contact_emails?: string;
+};
 
 export type ExpertAssignment = {
     kind: ExpertAssignmentKindEnum;
@@ -30809,7 +30831,7 @@ export type OrderBackendIdRequest = {
 
 export type OrderConsumerInfoRequest = {
     consumer_message?: string;
-    consumer_message_attachment?: Blob | File;
+    consumer_message_attachment?: Blob | File | null;
 };
 
 export type OrderCreateRequest = {
@@ -31187,7 +31209,7 @@ export type OrderPeriodUsage = {
 export type OrderProviderInfoRequest = {
     provider_message?: string;
     provider_message_url?: string;
-    provider_message_attachment?: Blob | File;
+    provider_message_attachment?: Blob | File | null;
 };
 
 export type OrderProviderRejectionRequest = {
@@ -36748,6 +36770,25 @@ export type ProjectDetail = {
     readonly unanswered_required_questions: Array<unknown>;
 };
 
+export type ProjectDetailsConflict = {
+    field: string;
+    /**
+     * The field's value as it is now.
+     */
+    value: {
+        [key: string]: unknown;
+    } | null;
+    /**
+     * Who saved it. Null when unknown or not shown to the caller.
+     */
+    saved_by_name: string | null;
+};
+
+export type ProjectDetailsConflictResponse = {
+    detail: string;
+    conflicts: Array<ProjectDetailsConflict>;
+};
+
 export type ProjectDetailsResponse = {
     checklist: ChecklistInfo;
     readonly total_projects: number;
@@ -37900,6 +37941,15 @@ export type ProposalFieldMetadata = {
 
 export type ProposalFieldStateEnum = 'hidden' | 'optional' | 'required';
 
+export type ProposalFormAnswerSubmitResponse = {
+    detail: string;
+    completion: ChecklistCompletionReviewer;
+    /**
+     * The version of each answer sent, now it is saved.
+     */
+    answers: Array<SavedAnswerVersion>;
+};
+
 export type ProposalPreviewAsRequest = {
     /**
      * One of the proposal's preview-roles: an actor key, never a user.
@@ -38506,7 +38556,7 @@ export type ProposalStatusLabel = {
 };
 
 export type ProposalUpdateProjectDetailsRequest = {
-    name: string;
+    name?: string;
     description?: string;
     project_summary?: string;
     /**
@@ -38521,6 +38571,10 @@ export type ProposalUpdateProjectDetailsRequest = {
      * Comma-separated email addresses copied on every mail to the applicant about the proposal, while its call asks for them (field_contact_emails).
      */
     contact_emails?: string;
+    /**
+     * The values the sender started from, for any of the fields sent. If one of them was changed since, nothing is saved and the request is refused with 409. A field left out is replaced whatever it holds.
+     */
+    expected?: ExpectedProjectDetailsRequest;
 };
 
 export type ProposalWithdrawRequest = {
@@ -47940,6 +47994,14 @@ export type SaveSettingsResponse = {
     message: string;
 };
 
+export type SavedAnswerVersion = {
+    question_uuid: string;
+    /**
+     * When the answer was saved, to send as expected_modified with the next change of it. Null for a cleared answer.
+     */
+    modified: string | null;
+};
+
 export type SavedFilter = {
     readonly url: string;
     readonly uuid: string;
@@ -53400,6 +53462,24 @@ export type VersionHistory = {
     };
 };
 
+export type VersionedAnswerSubmitRequest = {
+    question_uuid: string;
+    answer_data: unknown;
+    /**
+     * The modified time of the answer the sender started from, or null for a question that had none. If the answer was changed, cleared or first given since, nothing is saved and the request is refused with 409. Left out, the answer is replaced whatever it is.
+     */
+    expected_modified?: string | null;
+};
+
+export type VersionedAnswerSubmitResponse = {
+    detail: string;
+    completion: ChecklistCompletion;
+    /**
+     * The version of each answer sent, now it is saved.
+     */
+    answers: Array<SavedAnswerVersion>;
+};
+
 export type ViewEnum = 'call_team' | 'offering_team' | 'applicant' | 'participant';
 
 export type VisibilityEnum = 'private' | 'public';
@@ -55945,24 +56025,24 @@ export type PatchedOfferingGroupRequestMultipart = {
 
 export type OrderConsumerInfoRequestForm = {
     consumer_message?: string;
-    consumer_message_attachment?: Blob | File;
+    consumer_message_attachment?: Blob | File | null;
 };
 
 export type OrderConsumerInfoRequestMultipart = {
     consumer_message?: string;
-    consumer_message_attachment?: Blob | File;
+    consumer_message_attachment?: Blob | File | null;
 };
 
 export type OrderProviderInfoRequestForm = {
     provider_message?: string;
     provider_message_url?: string;
-    provider_message_attachment?: Blob | File;
+    provider_message_attachment?: Blob | File | null;
 };
 
 export type OrderProviderInfoRequestMultipart = {
     provider_message?: string;
     provider_message_url?: string;
-    provider_message_attachment?: Blob | File;
+    provider_message_attachment?: Blob | File | null;
 };
 
 export type OrderAttachmentRequestForm = {
@@ -58829,7 +58909,7 @@ export type UserOfferingConsentOEnum = '-agreement_date' | '-created' | '-modifi
 
 export type MyAssignmentBatchStatusEnum = 'sent' | 'responded' | 'expired';
 
-export type MyNotificationSectionEnum = 'booking' | 'core' | 'feedback' | 'invoices' | 'marketplace' | 'marketplace_policy' | 'marketplace_remote' | 'matrix_chat' | 'onboarding' | 'openportal' | 'proposal' | 'structure' | 'support' | 'user_actions' | 'users';
+export type MyNotificationSectionEnum = 'booking' | 'core' | 'feedback' | 'invoices' | 'marketplace' | 'marketplace_policy' | 'marketplace_remote' | 'matrix_chat' | 'onboarding' | 'openportal' | 'policy_notifications' | 'proposal' | 'structure' | 'support' | 'user_actions' | 'users';
 
 export type OnboardingJustificationOEnum = '-created' | '-modified' | '-validated_at' | 'created' | 'modified' | 'validated_at';
 
@@ -86993,7 +87073,7 @@ export type MarketplaceOfferingUsersSetValidationCompleteResponses = {
 };
 
 export type MarketplaceOfferingUsersSubmitAnswersData = {
-    body: Array<AnswerSubmitRequest>;
+    body: Array<VersionedAnswerSubmitRequest>;
     path: {
         uuid: string;
     };
@@ -87010,10 +87090,13 @@ export type MarketplaceOfferingUsersSubmitAnswersErrors = {
      * Object not found
      */
     404: unknown;
+    409: AnswerConflictResponse;
 };
 
+export type MarketplaceOfferingUsersSubmitAnswersError = MarketplaceOfferingUsersSubmitAnswersErrors[keyof MarketplaceOfferingUsersSubmitAnswersErrors];
+
 export type MarketplaceOfferingUsersSubmitAnswersResponses = {
-    200: AnswerSubmitResponse;
+    200: VersionedAnswerSubmitResponse;
 };
 
 export type MarketplaceOfferingUsersSubmitAnswersResponse = MarketplaceOfferingUsersSubmitAnswersResponses[keyof MarketplaceOfferingUsersSubmitAnswersResponses];
@@ -116882,7 +116965,7 @@ export type OpenportalUnmanagedProjectsStatsRetrieveResponses = {
 export type OpenportalUnmanagedProjectsStatsRetrieveResponse = OpenportalUnmanagedProjectsStatsRetrieveResponses[keyof OpenportalUnmanagedProjectsStatsRetrieveResponses];
 
 export type OpenportalUnmanagedProjectsSubmitAnswersData = {
-    body: Array<AnswerSubmitRequest>;
+    body: Array<VersionedAnswerSubmitRequest>;
     path: {
         uuid: string;
     };
@@ -116899,10 +116982,13 @@ export type OpenportalUnmanagedProjectsSubmitAnswersErrors = {
      * Object not found
      */
     404: unknown;
+    409: AnswerConflictResponse;
 };
 
+export type OpenportalUnmanagedProjectsSubmitAnswersError = OpenportalUnmanagedProjectsSubmitAnswersErrors[keyof OpenportalUnmanagedProjectsSubmitAnswersErrors];
+
 export type OpenportalUnmanagedProjectsSubmitAnswersResponses = {
-    200: AnswerSubmitResponse;
+    200: VersionedAnswerSubmitResponse;
 };
 
 export type OpenportalUnmanagedProjectsSubmitAnswersResponse = OpenportalUnmanagedProjectsSubmitAnswersResponses[keyof OpenportalUnmanagedProjectsSubmitAnswersResponses];
@@ -128094,7 +128180,7 @@ export type ProjectsStatsRetrieveResponses = {
 export type ProjectsStatsRetrieveResponse = ProjectsStatsRetrieveResponses[keyof ProjectsStatsRetrieveResponses];
 
 export type ProjectsSubmitAnswersData = {
-    body: Array<AnswerSubmitRequest>;
+    body: Array<VersionedAnswerSubmitRequest>;
     path: {
         uuid: string;
     };
@@ -128111,10 +128197,13 @@ export type ProjectsSubmitAnswersErrors = {
      * Object not found
      */
     404: unknown;
+    409: AnswerConflictResponse;
 };
 
+export type ProjectsSubmitAnswersError = ProjectsSubmitAnswersErrors[keyof ProjectsSubmitAnswersErrors];
+
 export type ProjectsSubmitAnswersResponses = {
-    200: AnswerSubmitResponse;
+    200: VersionedAnswerSubmitResponse;
 };
 
 export type ProjectsSubmitAnswersResponse = ProjectsSubmitAnswersResponses[keyof ProjectsSubmitAnswersResponses];
@@ -131267,7 +131356,7 @@ export type ProposalProposalsResourcePurchaseOrderSetResponses = {
 export type ProposalProposalsResourcePurchaseOrderSetResponse = ProposalProposalsResourcePurchaseOrderSetResponses[keyof ProposalProposalsResourcePurchaseOrderSetResponses];
 
 export type ProposalProposalsResourceSubmitAnswersData = {
-    body: Array<AnswerSubmitRequest>;
+    body: Array<VersionedAnswerSubmitRequest>;
     path: {
         obj_uuid: string;
         uuid: string;
@@ -131285,10 +131374,13 @@ export type ProposalProposalsResourceSubmitAnswersErrors = {
      * Request not found
      */
     404: unknown;
+    409: AnswerConflictResponse;
 };
 
+export type ProposalProposalsResourceSubmitAnswersError = ProposalProposalsResourceSubmitAnswersErrors[keyof ProposalProposalsResourceSubmitAnswersErrors];
+
 export type ProposalProposalsResourceSubmitAnswersResponses = {
-    200: AnswerSubmitResponse;
+    200: VersionedAnswerSubmitResponse;
 };
 
 export type ProposalProposalsResourceSubmitAnswersResponse = ProposalProposalsResourceSubmitAnswersResponses[keyof ProposalProposalsResourceSubmitAnswersResponses];
@@ -132022,7 +132114,7 @@ export type ProposalProposalsSubmitStepChecklistAnswersResponses = {
 export type ProposalProposalsSubmitStepChecklistAnswersResponse = ProposalProposalsSubmitStepChecklistAnswersResponses[keyof ProposalProposalsSubmitStepChecklistAnswersResponses];
 
 export type ProposalProposalsSubmitAnswersData = {
-    body: Array<AnswerSubmitRequest>;
+    body: Array<VersionedAnswerSubmitRequest>;
     path: {
         uuid: string;
     };
@@ -132039,10 +132131,13 @@ export type ProposalProposalsSubmitAnswersErrors = {
      * Object not found
      */
     404: unknown;
+    409: AnswerConflictResponse;
 };
 
+export type ProposalProposalsSubmitAnswersError = ProposalProposalsSubmitAnswersErrors[keyof ProposalProposalsSubmitAnswersErrors];
+
 export type ProposalProposalsSubmitAnswersResponses = {
-    200: ProposalChecklistAnswerSubmitResponse;
+    200: ProposalFormAnswerSubmitResponse;
 };
 
 export type ProposalProposalsSubmitAnswersResponse = ProposalProposalsSubmitAnswersResponses[keyof ProposalProposalsSubmitAnswersResponses];
@@ -132209,13 +132304,19 @@ export type ProposalProposalsUnlockablePartsRetrieveResponses = {
 export type ProposalProposalsUnlockablePartsRetrieveResponse = ProposalProposalsUnlockablePartsRetrieveResponses[keyof ProposalProposalsUnlockablePartsRetrieveResponses];
 
 export type ProposalProposalsUpdateProjectDetailsData = {
-    body: ProposalUpdateProjectDetailsRequest;
+    body?: ProposalUpdateProjectDetailsRequest;
     path: {
         uuid: string;
     };
     query?: never;
     url: '/api/proposal-proposals/{uuid}/update_project_details/';
 };
+
+export type ProposalProposalsUpdateProjectDetailsErrors = {
+    409: ProjectDetailsConflictResponse;
+};
+
+export type ProposalProposalsUpdateProjectDetailsError = ProposalProposalsUpdateProjectDetailsErrors[keyof ProposalProposalsUpdateProjectDetailsErrors];
 
 export type ProposalProposalsUpdateProjectDetailsResponses = {
     /**
