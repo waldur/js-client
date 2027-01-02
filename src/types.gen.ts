@@ -13711,6 +13711,20 @@ export type DisplayLimitConfigRequest = {
     component_type: string;
 };
 
+export type DnsZoneShareCreateRequest = {
+    /**
+     * UUID of the tenant to share the zone with, on the same cloud
+     */
+    target_tenant: string;
+};
+
+export type DnsZoneShareDeleteRequest = {
+    /**
+     * UUID of the share to remove, from the zone's shares; also a share with a project Waldur does not know.
+     */
+    share: string;
+};
+
 export type DocsSearchDisabled = {
     detail: string;
 };
@@ -21091,6 +21105,10 @@ export type MergedPluginOptions = {
      */
     lbaas_enabled?: boolean;
     /**
+     * If True, Designate DNS zones are intended to be available for tenants from this offering.
+     */
+    dns_enabled?: boolean;
+    /**
      * Interval in minutes between usage polling for this offering (default: 60)
      */
     usage_poll_interval_minutes?: number;
@@ -21641,6 +21659,10 @@ export type MergedPluginOptionsRequest = {
      * If True, Octavia LBaaS (load balancers) is intended to be available for tenants from this offering.
      */
     lbaas_enabled?: boolean;
+    /**
+     * If True, Designate DNS zones are intended to be available for tenants from this offering.
+     */
+    dns_enabled?: boolean;
     /**
      * Interval in minutes between usage polling for this offering (default: 60)
      */
@@ -27761,6 +27783,225 @@ export type OpenStackCredentialsRequest = {
     certificate?: string;
 };
 
+export type OpenStackDnsRecordSet = {
+    readonly url: string;
+    readonly uuid: string;
+    /**
+     * Name within the zone: a fully qualified name, a name relative to the zone such as www, or @ for the zone itself.
+     */
+    name: string;
+    description?: string;
+    readonly service_name: string;
+    readonly service_settings: string;
+    readonly service_settings_uuid: string;
+    readonly service_settings_state: string;
+    readonly service_settings_error_message: string;
+    readonly project: string;
+    readonly project_name: string;
+    readonly project_uuid: string;
+    readonly customer: string;
+    readonly customer_uuid: string;
+    readonly customer_name: string;
+    readonly customer_native_name: string;
+    readonly customer_abbreviation: string;
+    readonly error_message: string;
+    readonly error_traceback: string;
+    readonly resource_type: string;
+    state: CoreStates;
+    readonly created: string;
+    readonly modified: string;
+    /**
+     * DNS recordset ID in Designate
+     */
+    readonly backend_id: string | null;
+    access_url: Array<string> | string | null;
+    /**
+     * OpenStack tenant of the zone
+     */
+    readonly tenant: string;
+    readonly tenant_name: string;
+    readonly tenant_uuid: string;
+    readonly zone: string;
+    readonly zone_name: string;
+    readonly zone_uuid: string;
+    /**
+     * Record type, such as A, AAAA, CNAME, MX or TXT
+     */
+    record_type: RecordTypeEnum;
+    /**
+     * Record data, one entry per record: addresses for A and AAAA, a name for CNAME, quoted text for TXT.
+     */
+    records: Array<string>;
+    /**
+     * Time to live in seconds; empty uses the zone's
+     */
+    ttl?: number | null;
+    /**
+     * Designate status: ACTIVE, PENDING or ERROR
+     */
+    readonly backend_status: string;
+    /**
+     * SOA and apex NS recordsets belong to Designate and are read only
+     */
+    readonly is_managed: boolean;
+    /**
+     * Whether the tenant may change the recordset: not Designate's own, and in a zone shared with the tenant one the tenant created.
+     */
+    readonly is_editable: boolean;
+    /**
+     * OpenStack project that owns the recordset in Designate
+     */
+    readonly owner_project_id: string;
+    readonly marketplace_offering_uuid: string | null;
+    readonly marketplace_offering_name: string | null;
+    readonly marketplace_offering_type: string | null;
+    readonly marketplace_offering_plugin_options: {
+        [key: string]: unknown;
+    } | null;
+    readonly marketplace_category_uuid: string | null;
+    readonly marketplace_category_name: string | null;
+    readonly marketplace_resource_uuid: string | null;
+    readonly marketplace_plan_uuid: string | null;
+    readonly marketplace_resource_state: string | null;
+    readonly is_usage_based: boolean | null;
+    readonly is_limit_based: boolean | null;
+};
+
+export type OpenStackDnsRecordSetRequest = {
+    /**
+     * Name within the zone: a fully qualified name, a name relative to the zone such as www, or @ for the zone itself.
+     */
+    name: string;
+    description?: string;
+    /**
+     * Record type, such as A, AAAA, CNAME, MX or TXT
+     */
+    record_type: RecordTypeEnum;
+    /**
+     * Record data, one entry per record: addresses for A and AAAA, a name for CNAME, quoted text for TXT.
+     */
+    records: Array<string>;
+    /**
+     * Time to live in seconds; empty uses the zone's
+     */
+    ttl?: number | null;
+};
+
+export type OpenStackDnsZone = {
+    readonly url: string;
+    readonly uuid: string;
+    /**
+     * Fully qualified domain name of the zone, such as apps.example.org. The trailing dot is added when missing.
+     */
+    name: string;
+    description?: string;
+    readonly service_name: string;
+    readonly service_settings: string;
+    readonly service_settings_uuid: string;
+    readonly service_settings_state: string;
+    readonly service_settings_error_message: string;
+    readonly project: string;
+    readonly project_name: string;
+    readonly project_uuid: string;
+    readonly customer: string;
+    readonly customer_uuid: string;
+    readonly customer_name: string;
+    readonly customer_native_name: string;
+    readonly customer_abbreviation: string;
+    readonly error_message: string;
+    readonly error_traceback: string;
+    readonly resource_type: string;
+    state: CoreStates;
+    readonly created: string;
+    readonly modified: string;
+    /**
+     * DNS zone ID in Designate
+     */
+    readonly backend_id: string | null;
+    access_url: Array<string> | string | null;
+    /**
+     * OpenStack tenant this DNS zone belongs to
+     */
+    readonly tenant: string;
+    readonly tenant_name: string;
+    readonly tenant_uuid: string;
+    /**
+     * Contact address, published in the SOA record
+     */
+    email?: string;
+    /**
+     * Default time to live of the zone's records, in seconds
+     */
+    ttl?: number | null;
+    /**
+     * PRIMARY zones are served by Designate itself
+     */
+    zone_type: ZoneTypeEnum;
+    /**
+     * SOA serial, raised by Designate on every change
+     */
+    readonly serial: number | null;
+    /**
+     * Designate status: ACTIVE, PENDING or ERROR
+     */
+    readonly backend_status: string;
+    readonly recordset_count: number;
+    /**
+     * Whether the tenant owns the zone. A zone shared with the tenant by another project takes recordsets but cannot be changed or deleted.
+     */
+    readonly is_owned: boolean;
+    /**
+     * Whether Designate reports the zone shared with other projects
+     */
+    readonly is_shared: boolean;
+    /**
+     * OpenStack project that owns the zone in Designate. Another tenant's project for a zone shared with this tenant.
+     */
+    readonly owner_project_id: string;
+    readonly shares: Array<OpenStackDnsZoneShare>;
+    readonly marketplace_offering_uuid: string | null;
+    readonly marketplace_offering_name: string | null;
+    readonly marketplace_offering_type: string | null;
+    readonly marketplace_offering_plugin_options: {
+        [key: string]: unknown;
+    } | null;
+    readonly marketplace_category_uuid: string | null;
+    readonly marketplace_category_name: string | null;
+    readonly marketplace_resource_uuid: string | null;
+    readonly marketplace_plan_uuid: string | null;
+    readonly marketplace_resource_state: string | null;
+    readonly is_usage_based: boolean | null;
+    readonly is_limit_based: boolean | null;
+};
+
+export type OpenStackDnsZoneRequest = {
+    /**
+     * Fully qualified domain name of the zone, such as apps.example.org. The trailing dot is added when missing.
+     */
+    name: string;
+    description?: string;
+    /**
+     * Contact address, published in the SOA record
+     */
+    email?: string;
+    /**
+     * Default time to live of the zone's records, in seconds
+     */
+    ttl?: number | null;
+};
+
+export type OpenStackDnsZoneShare = {
+    readonly uuid: string;
+    /**
+     * OpenStack project the zone is shared with
+     */
+    readonly target_project_id: string;
+    readonly target_tenant: string | null;
+    readonly target_tenant_uuid: string | null;
+    readonly target_tenant_name: string | null;
+    readonly created: string;
+};
+
 export type OpenStackFixedIp = {
     /**
      * IP address to assign to the port
@@ -27857,6 +28098,14 @@ export type OpenStackFloatingIp = {
      */
     external_address: string | string | null;
     readonly port_fixed_ips: Array<OpenStackFixedIp>;
+    /**
+     * Host label Neutron publishes the address under, in the zone named dns_domain. Set when the floating IP is created.
+     */
+    dns_name?: string;
+    /**
+     * Designate zone, with its trailing dot, in which Neutron publishes dns_name. Set when the floating IP is created.
+     */
+    dns_domain?: string;
     readonly marketplace_offering_uuid: string | null;
     readonly marketplace_offering_name: string | null;
     readonly marketplace_offering_type: string | null;
@@ -27899,6 +28148,14 @@ export type OpenStackFloatingIpRequest = {
      * Optional router to use for external network detection
      */
     router?: string | null;
+    /**
+     * Host label Neutron publishes the address under, in the zone named dns_domain. Set when the floating IP is created.
+     */
+    dns_name?: string;
+    /**
+     * Designate zone, with its trailing dot, in which Neutron publishes dns_name. Set when the floating IP is created.
+     */
+    dns_domain?: string;
 };
 
 export type OpenStackHealthMonitor = {
@@ -33405,6 +33662,42 @@ export type PatchedOpenStackBackupRequest = {
      * Guaranteed time of backup retention. If null - keep forever.
      */
     kept_until?: string | null;
+};
+
+export type PatchedOpenStackDnsRecordSetRequest = {
+    /**
+     * Name within the zone: a fully qualified name, a name relative to the zone such as www, or @ for the zone itself.
+     */
+    name?: string;
+    description?: string;
+    /**
+     * Record type, such as A, AAAA, CNAME, MX or TXT
+     */
+    record_type?: RecordTypeEnum;
+    /**
+     * Record data, one entry per record: addresses for A and AAAA, a name for CNAME, quoted text for TXT.
+     */
+    records?: Array<string>;
+    /**
+     * Time to live in seconds; empty uses the zone's
+     */
+    ttl?: number | null;
+};
+
+export type PatchedOpenStackDnsZoneRequest = {
+    /**
+     * Fully qualified domain name of the zone, such as apps.example.org. The trailing dot is added when missing.
+     */
+    name?: string;
+    description?: string;
+    /**
+     * Contact address, published in the SOA record
+     */
+    email?: string;
+    /**
+     * Default time to live of the zone's records, in seconds
+     */
+    ttl?: number | null;
 };
 
 export type PatchedOpenStackInstanceRequest = {
@@ -42458,6 +42751,8 @@ export type ReconcileRequestRequest = {
      */
     force?: boolean;
 };
+
+export type RecordTypeEnum = 'A' | 'AAAA' | 'CAA' | 'CERT' | 'CNAME' | 'HTTPS' | 'MX' | 'NAPTR' | 'NS' | 'PTR' | 'SOA' | 'SPF' | 'SRV' | 'SSHFP' | 'SVCB' | 'TLSA' | 'TXT';
 
 export type ReevaluateResult = {
     bound: number;
@@ -54644,6 +54939,8 @@ export type ZammadWebHookReceiverRequest = {
     ticket: ZammadTicketReferenceRequest;
 };
 
+export type ZoneTypeEnum = 'PRIMARY' | 'SECONDARY';
+
 export type NamedSummary = {
     uuid: string;
     name: string;
@@ -58574,13 +58871,17 @@ export type RemoteAllocationFieldEnum = 'access_url' | 'backend_id' | 'created' 
 
 export type OpenStackBackupFieldEnum = 'access_url' | 'backend_id' | 'created' | 'customer' | 'customer_abbreviation' | 'customer_name' | 'customer_native_name' | 'customer_uuid' | 'description' | 'error_message' | 'error_traceback' | 'instance' | 'instance_floating_ips' | 'instance_marketplace_uuid' | 'instance_name' | 'instance_ports' | 'instance_security_groups' | 'is_limit_based' | 'is_usage_based' | 'kept_until' | 'marketplace_category_name' | 'marketplace_category_uuid' | 'marketplace_offering_name' | 'marketplace_offering_plugin_options' | 'marketplace_offering_type' | 'marketplace_offering_uuid' | 'marketplace_plan_uuid' | 'marketplace_resource_state' | 'marketplace_resource_uuid' | 'metadata' | 'modified' | 'name' | 'project' | 'project_name' | 'project_uuid' | 'resource_type' | 'restorations' | 'service_name' | 'service_settings' | 'service_settings_error_message' | 'service_settings_state' | 'service_settings_uuid' | 'state' | 'tenant_uuid' | 'url' | 'uuid';
 
+export type OpenStackDnsRecordSetFieldEnum = 'access_url' | 'backend_id' | 'backend_status' | 'created' | 'customer' | 'customer_abbreviation' | 'customer_name' | 'customer_native_name' | 'customer_uuid' | 'description' | 'error_message' | 'error_traceback' | 'is_editable' | 'is_limit_based' | 'is_managed' | 'is_usage_based' | 'marketplace_category_name' | 'marketplace_category_uuid' | 'marketplace_offering_name' | 'marketplace_offering_plugin_options' | 'marketplace_offering_type' | 'marketplace_offering_uuid' | 'marketplace_plan_uuid' | 'marketplace_resource_state' | 'marketplace_resource_uuid' | 'modified' | 'name' | 'owner_project_id' | 'project' | 'project_name' | 'project_uuid' | 'record_type' | 'records' | 'resource_type' | 'service_name' | 'service_settings' | 'service_settings_error_message' | 'service_settings_state' | 'service_settings_uuid' | 'state' | 'tenant' | 'tenant_name' | 'tenant_uuid' | 'ttl' | 'url' | 'uuid' | 'zone' | 'zone_name' | 'zone_uuid';
+
+export type OpenStackDnsZoneFieldEnum = 'access_url' | 'backend_id' | 'backend_status' | 'created' | 'customer' | 'customer_abbreviation' | 'customer_name' | 'customer_native_name' | 'customer_uuid' | 'description' | 'email' | 'error_message' | 'error_traceback' | 'is_limit_based' | 'is_owned' | 'is_shared' | 'is_usage_based' | 'marketplace_category_name' | 'marketplace_category_uuid' | 'marketplace_offering_name' | 'marketplace_offering_plugin_options' | 'marketplace_offering_type' | 'marketplace_offering_uuid' | 'marketplace_plan_uuid' | 'marketplace_resource_state' | 'marketplace_resource_uuid' | 'modified' | 'name' | 'owner_project_id' | 'project' | 'project_name' | 'project_uuid' | 'recordset_count' | 'resource_type' | 'serial' | 'service_name' | 'service_settings' | 'service_settings_error_message' | 'service_settings_state' | 'service_settings_uuid' | 'shares' | 'state' | 'tenant' | 'tenant_name' | 'tenant_uuid' | 'ttl' | 'url' | 'uuid' | 'zone_type';
+
 export type ExternalNetworkFieldEnum = 'backend_id' | 'description' | 'is_default' | 'is_shared' | 'name' | 'settings' | 'status' | 'subnets' | 'url' | 'uuid';
 
 export type OpenStackFlavorFieldEnum = 'backend_id' | 'cores' | 'disk' | 'display_name' | 'name' | 'pci_aliases' | 'ram' | 'settings' | 'url' | 'uuid';
 
 export type OpenStackFlavorOEnum = '-cores' | '-disk' | '-ram' | 'cores' | 'disk' | 'ram';
 
-export type OpenStackFloatingIpFieldEnum = 'access_url' | 'address' | 'backend_id' | 'backend_network_id' | 'created' | 'customer' | 'customer_abbreviation' | 'customer_name' | 'customer_native_name' | 'customer_uuid' | 'description' | 'error_message' | 'error_traceback' | 'external_address' | 'instance_name' | 'instance_url' | 'instance_uuid' | 'is_limit_based' | 'is_usage_based' | 'marketplace_category_name' | 'marketplace_category_uuid' | 'marketplace_offering_name' | 'marketplace_offering_plugin_options' | 'marketplace_offering_type' | 'marketplace_offering_uuid' | 'marketplace_plan_uuid' | 'marketplace_resource_state' | 'marketplace_resource_uuid' | 'modified' | 'name' | 'port' | 'port_fixed_ips' | 'project' | 'project_name' | 'project_uuid' | 'resource_type' | 'router' | 'runtime_state' | 'service_name' | 'service_settings' | 'service_settings_error_message' | 'service_settings_state' | 'service_settings_uuid' | 'state' | 'tenant' | 'tenant_name' | 'tenant_uuid' | 'url' | 'uuid';
+export type OpenStackFloatingIpFieldEnum = 'access_url' | 'address' | 'backend_id' | 'backend_network_id' | 'created' | 'customer' | 'customer_abbreviation' | 'customer_name' | 'customer_native_name' | 'customer_uuid' | 'description' | 'dns_domain' | 'dns_name' | 'error_message' | 'error_traceback' | 'external_address' | 'instance_name' | 'instance_url' | 'instance_uuid' | 'is_limit_based' | 'is_usage_based' | 'marketplace_category_name' | 'marketplace_category_uuid' | 'marketplace_offering_name' | 'marketplace_offering_plugin_options' | 'marketplace_offering_type' | 'marketplace_offering_uuid' | 'marketplace_plan_uuid' | 'marketplace_resource_state' | 'marketplace_resource_uuid' | 'modified' | 'name' | 'port' | 'port_fixed_ips' | 'project' | 'project_name' | 'project_uuid' | 'resource_type' | 'router' | 'runtime_state' | 'service_name' | 'service_settings' | 'service_settings_error_message' | 'service_settings_state' | 'service_settings_uuid' | 'state' | 'tenant' | 'tenant_name' | 'tenant_uuid' | 'url' | 'uuid';
 
 export type OpenStackHealthMonitorFieldEnum = 'access_url' | 'backend_id' | 'created' | 'customer' | 'customer_abbreviation' | 'customer_name' | 'customer_native_name' | 'customer_uuid' | 'delay' | 'description' | 'error_message' | 'error_traceback' | 'is_limit_based' | 'is_usage_based' | 'load_balancer_uuid' | 'marketplace_category_name' | 'marketplace_category_uuid' | 'marketplace_offering_name' | 'marketplace_offering_plugin_options' | 'marketplace_offering_type' | 'marketplace_offering_uuid' | 'marketplace_plan_uuid' | 'marketplace_resource_state' | 'marketplace_resource_uuid' | 'max_retries' | 'modified' | 'name' | 'operating_status' | 'pool' | 'pool_name' | 'pool_uuid' | 'project' | 'project_name' | 'project_uuid' | 'provisioning_status' | 'resource_type' | 'service_name' | 'service_settings' | 'service_settings_error_message' | 'service_settings_state' | 'service_settings_uuid' | 'state' | 'timeout' | 'type' | 'url' | 'uuid';
 
@@ -115897,6 +116198,751 @@ export type OpenstackBackupsUnlinkResponses = {
 
 export type OpenstackBackupsUnlinkResponse = OpenstackBackupsUnlinkResponses[keyof OpenstackBackupsUnlinkResponses];
 
+export type OpenstackDnsRecordsetsListData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Backend ID
+         */
+        backend_id?: string;
+        /**
+         * Can manage
+         */
+        can_manage?: boolean;
+        /**
+         * Customer UUID
+         */
+        customer?: string;
+        /**
+         * Customer abbreviation
+         */
+        customer_abbreviation?: string;
+        /**
+         * Customer name
+         */
+        customer_name?: string;
+        /**
+         * Customer native name
+         */
+        customer_native_name?: string;
+        /**
+         * Customer UUID
+         */
+        customer_uuid?: string;
+        /**
+         * Description
+         */
+        description?: string;
+        /**
+         * External IP
+         */
+        external_ip?: string;
+        field?: Array<OpenStackDnsRecordSetFieldEnum>;
+        /**
+         * Name
+         */
+        name?: string;
+        /**
+         * Name (exact)
+         */
+        name_exact?: string;
+        /**
+         * A page number within the paginated result set.
+         */
+        page?: number;
+        /**
+         * Number of results to return per page.
+         */
+        page_size?: number;
+        /**
+         * Project UUID
+         */
+        project?: string;
+        /**
+         * Project name
+         */
+        project_name?: string;
+        /**
+         * Project UUID
+         */
+        project_uuid?: string;
+        /**
+         * Record type
+         *
+         *
+         */
+        record_type?: RecordTypeEnum;
+        /**
+         * Service settings name
+         */
+        service_settings_name?: string;
+        /**
+         * Service settings UUID
+         */
+        service_settings_uuid?: string;
+        /**
+         * State
+         *
+         *
+         */
+        state?: Array<CoreStates>;
+        /**
+         * Tenant URL
+         */
+        tenant?: string;
+        /**
+         * Tenant UUID
+         */
+        tenant_uuid?: string;
+        /**
+         * DNS zone URL
+         */
+        zone?: string;
+        /**
+         * DNS zone UUID
+         */
+        zone_uuid?: string;
+    };
+    url: '/api/openstack-dns-recordsets/';
+};
+
+export type OpenstackDnsRecordsetsListResponses = {
+    200: Array<OpenStackDnsRecordSet>;
+};
+
+export type OpenstackDnsRecordsetsListResponse = OpenstackDnsRecordsetsListResponses[keyof OpenstackDnsRecordsetsListResponses];
+
+export type OpenstackDnsRecordsetsCountData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Backend ID
+         */
+        backend_id?: string;
+        /**
+         * Can manage
+         */
+        can_manage?: boolean;
+        /**
+         * Customer UUID
+         */
+        customer?: string;
+        /**
+         * Customer abbreviation
+         */
+        customer_abbreviation?: string;
+        /**
+         * Customer name
+         */
+        customer_name?: string;
+        /**
+         * Customer native name
+         */
+        customer_native_name?: string;
+        /**
+         * Customer UUID
+         */
+        customer_uuid?: string;
+        /**
+         * Description
+         */
+        description?: string;
+        /**
+         * External IP
+         */
+        external_ip?: string;
+        /**
+         * Name
+         */
+        name?: string;
+        /**
+         * Name (exact)
+         */
+        name_exact?: string;
+        /**
+         * A page number within the paginated result set.
+         */
+        page?: number;
+        /**
+         * Number of results to return per page.
+         */
+        page_size?: number;
+        /**
+         * Project UUID
+         */
+        project?: string;
+        /**
+         * Project name
+         */
+        project_name?: string;
+        /**
+         * Project UUID
+         */
+        project_uuid?: string;
+        /**
+         * Record type
+         *
+         *
+         */
+        record_type?: RecordTypeEnum;
+        /**
+         * Service settings name
+         */
+        service_settings_name?: string;
+        /**
+         * Service settings UUID
+         */
+        service_settings_uuid?: string;
+        /**
+         * State
+         *
+         *
+         */
+        state?: Array<CoreStates>;
+        /**
+         * Tenant URL
+         */
+        tenant?: string;
+        /**
+         * Tenant UUID
+         */
+        tenant_uuid?: string;
+        /**
+         * DNS zone URL
+         */
+        zone?: string;
+        /**
+         * DNS zone UUID
+         */
+        zone_uuid?: string;
+    };
+    url: '/api/openstack-dns-recordsets/';
+};
+
+export type OpenstackDnsRecordsetsCountResponses = {
+    /**
+     * No response body
+     */
+    200: unknown;
+};
+
+export type OpenstackDnsRecordsetsDestroyData = {
+    body?: never;
+    path: {
+        uuid: string;
+    };
+    query?: never;
+    url: '/api/openstack-dns-recordsets/{uuid}/';
+};
+
+export type OpenstackDnsRecordsetsDestroyResponses = {
+    /**
+     * No response body
+     */
+    204: void;
+};
+
+export type OpenstackDnsRecordsetsDestroyResponse = OpenstackDnsRecordsetsDestroyResponses[keyof OpenstackDnsRecordsetsDestroyResponses];
+
+export type OpenstackDnsRecordsetsRetrieveData = {
+    body?: never;
+    path: {
+        uuid: string;
+    };
+    query?: {
+        field?: Array<OpenStackDnsRecordSetFieldEnum>;
+    };
+    url: '/api/openstack-dns-recordsets/{uuid}/';
+};
+
+export type OpenstackDnsRecordsetsRetrieveResponses = {
+    200: OpenStackDnsRecordSet;
+};
+
+export type OpenstackDnsRecordsetsRetrieveResponse = OpenstackDnsRecordsetsRetrieveResponses[keyof OpenstackDnsRecordsetsRetrieveResponses];
+
+export type OpenstackDnsRecordsetsPartialUpdateData = {
+    body?: PatchedOpenStackDnsRecordSetRequest;
+    path: {
+        uuid: string;
+    };
+    query?: never;
+    url: '/api/openstack-dns-recordsets/{uuid}/';
+};
+
+export type OpenstackDnsRecordsetsPartialUpdateResponses = {
+    200: OpenStackDnsRecordSet;
+};
+
+export type OpenstackDnsRecordsetsPartialUpdateResponse = OpenstackDnsRecordsetsPartialUpdateResponses[keyof OpenstackDnsRecordsetsPartialUpdateResponses];
+
+export type OpenstackDnsRecordsetsUpdateData = {
+    body: OpenStackDnsRecordSetRequest;
+    path: {
+        uuid: string;
+    };
+    query?: never;
+    url: '/api/openstack-dns-recordsets/{uuid}/';
+};
+
+export type OpenstackDnsRecordsetsUpdateResponses = {
+    200: OpenStackDnsRecordSet;
+};
+
+export type OpenstackDnsRecordsetsUpdateResponse = OpenstackDnsRecordsetsUpdateResponses[keyof OpenstackDnsRecordsetsUpdateResponses];
+
+export type OpenstackDnsRecordsetsPullData = {
+    body?: never;
+    path: {
+        uuid: string;
+    };
+    query?: never;
+    url: '/api/openstack-dns-recordsets/{uuid}/pull/';
+};
+
+export type OpenstackDnsRecordsetsPullErrors = {
+    409: Detail;
+};
+
+export type OpenstackDnsRecordsetsPullError = OpenstackDnsRecordsetsPullErrors[keyof OpenstackDnsRecordsetsPullErrors];
+
+export type OpenstackDnsRecordsetsPullResponses = {
+    202: Detail;
+};
+
+export type OpenstackDnsRecordsetsPullResponse = OpenstackDnsRecordsetsPullResponses[keyof OpenstackDnsRecordsetsPullResponses];
+
+export type OpenstackDnsRecordsetsSetErredData = {
+    body?: SetErredRequest;
+    path: {
+        uuid: string;
+    };
+    query?: never;
+    url: '/api/openstack-dns-recordsets/{uuid}/set_erred/';
+};
+
+export type OpenstackDnsRecordsetsSetErredResponses = {
+    200: Detail;
+};
+
+export type OpenstackDnsRecordsetsSetErredResponse = OpenstackDnsRecordsetsSetErredResponses[keyof OpenstackDnsRecordsetsSetErredResponses];
+
+export type OpenstackDnsRecordsetsSetOkData = {
+    body?: never;
+    path: {
+        uuid: string;
+    };
+    query?: never;
+    url: '/api/openstack-dns-recordsets/{uuid}/set_ok/';
+};
+
+export type OpenstackDnsRecordsetsSetOkResponses = {
+    200: Detail;
+};
+
+export type OpenstackDnsRecordsetsSetOkResponse = OpenstackDnsRecordsetsSetOkResponses[keyof OpenstackDnsRecordsetsSetOkResponses];
+
+export type OpenstackDnsRecordsetsUnlinkData = {
+    body?: never;
+    path: {
+        uuid: string;
+    };
+    query?: never;
+    url: '/api/openstack-dns-recordsets/{uuid}/unlink/';
+};
+
+export type OpenstackDnsRecordsetsUnlinkResponses = {
+    /**
+     * No response body
+     */
+    204: void;
+};
+
+export type OpenstackDnsRecordsetsUnlinkResponse = OpenstackDnsRecordsetsUnlinkResponses[keyof OpenstackDnsRecordsetsUnlinkResponses];
+
+export type OpenstackDnsZonesListData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Backend ID
+         */
+        backend_id?: string;
+        /**
+         * Can manage
+         */
+        can_manage?: boolean;
+        /**
+         * Customer UUID
+         */
+        customer?: string;
+        /**
+         * Customer abbreviation
+         */
+        customer_abbreviation?: string;
+        /**
+         * Customer name
+         */
+        customer_name?: string;
+        /**
+         * Customer native name
+         */
+        customer_native_name?: string;
+        /**
+         * Customer UUID
+         */
+        customer_uuid?: string;
+        /**
+         * Description
+         */
+        description?: string;
+        /**
+         * External IP
+         */
+        external_ip?: string;
+        field?: Array<OpenStackDnsZoneFieldEnum>;
+        /**
+         * Name
+         */
+        name?: string;
+        /**
+         * Name (exact)
+         */
+        name_exact?: string;
+        /**
+         * A page number within the paginated result set.
+         */
+        page?: number;
+        /**
+         * Number of results to return per page.
+         */
+        page_size?: number;
+        /**
+         * Project UUID
+         */
+        project?: string;
+        /**
+         * Project name
+         */
+        project_name?: string;
+        /**
+         * Project UUID
+         */
+        project_uuid?: string;
+        /**
+         * Service settings name
+         */
+        service_settings_name?: string;
+        /**
+         * Service settings UUID
+         */
+        service_settings_uuid?: string;
+        /**
+         * State
+         *
+         *
+         */
+        state?: Array<CoreStates>;
+        /**
+         * Tenant URL
+         */
+        tenant?: string;
+        /**
+         * Tenant UUID
+         */
+        tenant_uuid?: string;
+    };
+    url: '/api/openstack-dns-zones/';
+};
+
+export type OpenstackDnsZonesListResponses = {
+    200: Array<OpenStackDnsZone>;
+};
+
+export type OpenstackDnsZonesListResponse = OpenstackDnsZonesListResponses[keyof OpenstackDnsZonesListResponses];
+
+export type OpenstackDnsZonesCountData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Backend ID
+         */
+        backend_id?: string;
+        /**
+         * Can manage
+         */
+        can_manage?: boolean;
+        /**
+         * Customer UUID
+         */
+        customer?: string;
+        /**
+         * Customer abbreviation
+         */
+        customer_abbreviation?: string;
+        /**
+         * Customer name
+         */
+        customer_name?: string;
+        /**
+         * Customer native name
+         */
+        customer_native_name?: string;
+        /**
+         * Customer UUID
+         */
+        customer_uuid?: string;
+        /**
+         * Description
+         */
+        description?: string;
+        /**
+         * External IP
+         */
+        external_ip?: string;
+        /**
+         * Name
+         */
+        name?: string;
+        /**
+         * Name (exact)
+         */
+        name_exact?: string;
+        /**
+         * A page number within the paginated result set.
+         */
+        page?: number;
+        /**
+         * Number of results to return per page.
+         */
+        page_size?: number;
+        /**
+         * Project UUID
+         */
+        project?: string;
+        /**
+         * Project name
+         */
+        project_name?: string;
+        /**
+         * Project UUID
+         */
+        project_uuid?: string;
+        /**
+         * Service settings name
+         */
+        service_settings_name?: string;
+        /**
+         * Service settings UUID
+         */
+        service_settings_uuid?: string;
+        /**
+         * State
+         *
+         *
+         */
+        state?: Array<CoreStates>;
+        /**
+         * Tenant URL
+         */
+        tenant?: string;
+        /**
+         * Tenant UUID
+         */
+        tenant_uuid?: string;
+    };
+    url: '/api/openstack-dns-zones/';
+};
+
+export type OpenstackDnsZonesCountResponses = {
+    /**
+     * No response body
+     */
+    200: unknown;
+};
+
+export type OpenstackDnsZonesDestroyData = {
+    body?: never;
+    path: {
+        uuid: string;
+    };
+    query?: never;
+    url: '/api/openstack-dns-zones/{uuid}/';
+};
+
+export type OpenstackDnsZonesDestroyResponses = {
+    /**
+     * No response body
+     */
+    204: void;
+};
+
+export type OpenstackDnsZonesDestroyResponse = OpenstackDnsZonesDestroyResponses[keyof OpenstackDnsZonesDestroyResponses];
+
+export type OpenstackDnsZonesRetrieveData = {
+    body?: never;
+    path: {
+        uuid: string;
+    };
+    query?: {
+        field?: Array<OpenStackDnsZoneFieldEnum>;
+    };
+    url: '/api/openstack-dns-zones/{uuid}/';
+};
+
+export type OpenstackDnsZonesRetrieveResponses = {
+    200: OpenStackDnsZone;
+};
+
+export type OpenstackDnsZonesRetrieveResponse = OpenstackDnsZonesRetrieveResponses[keyof OpenstackDnsZonesRetrieveResponses];
+
+export type OpenstackDnsZonesPartialUpdateData = {
+    body?: PatchedOpenStackDnsZoneRequest;
+    path: {
+        uuid: string;
+    };
+    query?: never;
+    url: '/api/openstack-dns-zones/{uuid}/';
+};
+
+export type OpenstackDnsZonesPartialUpdateResponses = {
+    200: OpenStackDnsZone;
+};
+
+export type OpenstackDnsZonesPartialUpdateResponse = OpenstackDnsZonesPartialUpdateResponses[keyof OpenstackDnsZonesPartialUpdateResponses];
+
+export type OpenstackDnsZonesUpdateData = {
+    body: OpenStackDnsZoneRequest;
+    path: {
+        uuid: string;
+    };
+    query?: never;
+    url: '/api/openstack-dns-zones/{uuid}/';
+};
+
+export type OpenstackDnsZonesUpdateResponses = {
+    200: OpenStackDnsZone;
+};
+
+export type OpenstackDnsZonesUpdateResponse = OpenstackDnsZonesUpdateResponses[keyof OpenstackDnsZonesUpdateResponses];
+
+export type OpenstackDnsZonesCreateRecordsetData = {
+    body: OpenStackDnsRecordSetRequest;
+    path: {
+        uuid: string;
+    };
+    query?: never;
+    url: '/api/openstack-dns-zones/{uuid}/create_recordset/';
+};
+
+export type OpenstackDnsZonesCreateRecordsetResponses = {
+    201: OpenStackDnsRecordSet;
+};
+
+export type OpenstackDnsZonesCreateRecordsetResponse = OpenstackDnsZonesCreateRecordsetResponses[keyof OpenstackDnsZonesCreateRecordsetResponses];
+
+export type OpenstackDnsZonesPullData = {
+    body?: never;
+    path: {
+        uuid: string;
+    };
+    query?: never;
+    url: '/api/openstack-dns-zones/{uuid}/pull/';
+};
+
+export type OpenstackDnsZonesPullErrors = {
+    409: Detail;
+};
+
+export type OpenstackDnsZonesPullError = OpenstackDnsZonesPullErrors[keyof OpenstackDnsZonesPullErrors];
+
+export type OpenstackDnsZonesPullResponses = {
+    202: Detail;
+};
+
+export type OpenstackDnsZonesPullResponse = OpenstackDnsZonesPullResponses[keyof OpenstackDnsZonesPullResponses];
+
+export type OpenstackDnsZonesSetErredData = {
+    body?: SetErredRequest;
+    path: {
+        uuid: string;
+    };
+    query?: never;
+    url: '/api/openstack-dns-zones/{uuid}/set_erred/';
+};
+
+export type OpenstackDnsZonesSetErredResponses = {
+    200: Detail;
+};
+
+export type OpenstackDnsZonesSetErredResponse = OpenstackDnsZonesSetErredResponses[keyof OpenstackDnsZonesSetErredResponses];
+
+export type OpenstackDnsZonesSetOkData = {
+    body?: never;
+    path: {
+        uuid: string;
+    };
+    query?: never;
+    url: '/api/openstack-dns-zones/{uuid}/set_ok/';
+};
+
+export type OpenstackDnsZonesSetOkResponses = {
+    200: Detail;
+};
+
+export type OpenstackDnsZonesSetOkResponse = OpenstackDnsZonesSetOkResponses[keyof OpenstackDnsZonesSetOkResponses];
+
+export type OpenstackDnsZonesShareData = {
+    body: DnsZoneShareCreateRequest;
+    path: {
+        uuid: string;
+    };
+    query?: never;
+    url: '/api/openstack-dns-zones/{uuid}/share/';
+};
+
+export type OpenstackDnsZonesShareResponses = {
+    202: Status;
+};
+
+export type OpenstackDnsZonesShareResponse = OpenstackDnsZonesShareResponses[keyof OpenstackDnsZonesShareResponses];
+
+export type OpenstackDnsZonesUnlinkData = {
+    body?: never;
+    path: {
+        uuid: string;
+    };
+    query?: never;
+    url: '/api/openstack-dns-zones/{uuid}/unlink/';
+};
+
+export type OpenstackDnsZonesUnlinkResponses = {
+    /**
+     * No response body
+     */
+    204: void;
+};
+
+export type OpenstackDnsZonesUnlinkResponse = OpenstackDnsZonesUnlinkResponses[keyof OpenstackDnsZonesUnlinkResponses];
+
+export type OpenstackDnsZonesUnshareData = {
+    body: DnsZoneShareDeleteRequest;
+    path: {
+        uuid: string;
+    };
+    query?: never;
+    url: '/api/openstack-dns-zones/{uuid}/unshare/';
+};
+
+export type OpenstackDnsZonesUnshareResponses = {
+    202: Status;
+};
+
+export type OpenstackDnsZonesUnshareResponse = OpenstackDnsZonesUnshareResponses[keyof OpenstackDnsZonesUnshareResponses];
+
 export type OpenstackExternalNetworksListData = {
     body?: never;
     path?: never;
@@ -122349,6 +123395,21 @@ export type OpenstackTenantsChangePasswordResponses = {
 
 export type OpenstackTenantsChangePasswordResponse = OpenstackTenantsChangePasswordResponses[keyof OpenstackTenantsChangePasswordResponses];
 
+export type OpenstackTenantsCreateDnsZoneData = {
+    body: OpenStackDnsZoneRequest;
+    path: {
+        uuid: string;
+    };
+    query?: never;
+    url: '/api/openstack-tenants/{uuid}/create_dns_zone/';
+};
+
+export type OpenstackTenantsCreateDnsZoneResponses = {
+    201: OpenStackDnsZone;
+};
+
+export type OpenstackTenantsCreateDnsZoneResponse = OpenstackTenantsCreateDnsZoneResponses[keyof OpenstackTenantsCreateDnsZoneResponses];
+
 export type OpenstackTenantsCreateFloatingIpData = {
     body?: OpenStackFloatingIpRequest;
     path: {
@@ -122429,6 +123490,21 @@ export type OpenstackTenantsPullResponses = {
 };
 
 export type OpenstackTenantsPullResponse = OpenstackTenantsPullResponses[keyof OpenstackTenantsPullResponses];
+
+export type OpenstackTenantsPullDnsZonesData = {
+    body?: never;
+    path: {
+        uuid: string;
+    };
+    query?: never;
+    url: '/api/openstack-tenants/{uuid}/pull_dns_zones/';
+};
+
+export type OpenstackTenantsPullDnsZonesResponses = {
+    202: Status;
+};
+
+export type OpenstackTenantsPullDnsZonesResponse = OpenstackTenantsPullDnsZonesResponses[keyof OpenstackTenantsPullDnsZonesResponses];
 
 export type OpenstackTenantsPullFloatingIpsData = {
     body?: never;
